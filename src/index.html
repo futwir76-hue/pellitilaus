@@ -352,8 +352,9 @@ const pname=(p,lang=S.lang)=>(p.name||'').trim()||(NAMES[p.key]&&NAMES[p.key][la
 function strips(n,lang){if(lang==='ru'){const a=n%10,b=n%100;return `${n} ${a===1&&b!==11?'полоса':a>=2&&a<=4&&(b<10||b>=20)?'полосы':'полос'}`}if(lang==='fi')return `${n} ${n===1?'kaista':'kaistaa'}`;return `${n} ${n===1?'strip':'strips'}`}
 
 /* ---------- geometry ---------- */
-function geom(p){
-  const segs=p.segs.map(v=>Math.max(0,num(v))),n=segs.length,tot=segs.reduce((a,b)=>a+b,0)||1,g=Math.max(2,tot*.02);
+/* g — зазор загиба 180° в единицах модели; svgProfile подбирает его так, чтобы на чертеже он был одинаковым в пикселях */
+function geom(p,g){
+  const segs=p.segs.map(v=>Math.max(0,num(v))),n=segs.length,tot=segs.reduce((a,b)=>a+b,0)||1;if(!(g>0))g=Math.max(2,tot*.02);
   let x=0,y=0,h=(p.rot||0)*RAD;const G=[],C=[],H=[];
   for(let i=0;i<n;i++){
     const L=segs[i],dx=Math.cos(h),dy=Math.sin(h),a=[x,y];x+=L*dx;y+=L*dy;G.push({a,b:[x,y],h,L});
@@ -367,18 +368,21 @@ function geom(p){
 }
 const blank=p=>p.segs.reduce((a,v)=>a+Math.max(0,num(v)),0);
 function svgProfile(p,W,H,o){
-  const {G,C,H:HM}=geom(p),fs=o.fs||14,lab=o.labels!==false,m=o.m??(lab?fs*3.2:8),f=v=>v.toFixed(1),lg=o.lang||S.lang;
+  const fs=o.fs||14,lab=o.labels!==false,m=o.m??(lab?fs*3.2:8),f=v=>v.toFixed(1),lg=o.lang||S.lang,off=o.off||(lab?5:2.5);
   const head=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  // зазор загиба на чертеже постоянный: ~3 отступа красной линии, чтобы окраска помещалась и внутри, и снаружи
+  const gapPx=off*3.2,fit=g=>{const r=geom(p,g),pts=[];r.G.forEach(s=>pts.push(s.a,s.b));r.H.forEach(h=>h&&pts.push(h.c));
+    let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    const bw=Math.max(x1-x0,1e-6),bh=Math.max(y1-y0,1e-6);return{...r,x0,y1,bw,bh,k:Math.min((W-2*m)/bw,(H-2*m)/bh)}};
+  let R=fit(0);if(R.H.some(Boolean))for(let it=0;it<3;it++)R=fit(gapPx/Math.max(R.k,1e-6));
+  const {G,C,H:HM,x0,y1,bw,bh,k}=R;
   if(!G.length)return head+'</svg>';
-  const pts=[];G.forEach(s=>pts.push(s.a,s.b));HM.forEach(h=>h&&pts.push(h.c));
-  let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-  const bw=Math.max(x1-x0,1e-6),bh=Math.max(y1-y0,1e-6),k=Math.min((W-2*m)/bw,(H-2*m)/bh);
   const ox=(W-bw*k)/2-x0*k,oy=(H-bh*k)/2+y1*k,T=([x,y])=>[ox+x*k,oy-y*k];
   const SS=G.map(s=>{const a=T(s.a),b=T(s.b),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return{a,b,u:[dx/l,dy/l],L:s.L}});
   const ink=o.ink,txt=`font-family:${o.font};font-size:${fs}px;fill:${ink};paint-order:stroke;stroke:${o.bg};stroke-width:4px;stroke-linejoin:round`;
   let out=head;
   if(o.hl>=0&&SS[o.hl])out+=`<line x1="${f(SS[o.hl].a[0])}" y1="${f(SS[o.hl].a[1])}" x2="${f(SS[o.hl].b[0])}" y2="${f(SS[o.hl].b[1])}" style="stroke:${o.hv};stroke-width:12;stroke-linecap:round;opacity:.9"/>`;
-  const ps=p.paint<0?-1:1,off=o.off||(lab?5:2.5);
+  const ps=p.paint<0?-1:1;
   const OL=SS.map(s=>{const n=[s.u[1]*ps,-s.u[0]*ps];return{a:[s.a[0]+n[0]*off,s.a[1]+n[1]*off],b:[s.b[0]+n[0]*off,s.b[1]+n[1]*off],u:s.u}});
   for(let i=0;i<OL.length-1;i++){if(HM[i])continue;const A=OL[i],B=OL[i+1],den=A.u[0]*B.u[1]-A.u[1]*B.u[0];if(Math.abs(den)<1e-6)continue;const wx=B.a[0]-A.a[0],wy=B.a[1]-A.a[1],tt=(wx*B.u[1]-wy*B.u[0])/den,X=[A.a[0]+A.u[0]*tt,A.a[1]+A.u[1]*tt];if(Math.hypot(X[0]-A.b[0],X[1]-A.b[1])<off*4){A.b=X;B.a=X}}
   out+=`<path d="${OL.map(s=>`M${f(s.a[0])} ${f(s.a[1])}L${f(s.b[0])} ${f(s.b[1])}`).join('')}" style="fill:none;stroke:${o.paint};stroke-width:${lab?3:2};stroke-linecap:round"/>`;
