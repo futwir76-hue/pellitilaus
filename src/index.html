@@ -122,6 +122,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .instbar span{flex:1 1 14em}
 .instbar .btn{background:#fff;color:#121518;border-color:#121518}
 .tplio{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.marks{margin:12px 0 0;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;font-size:15px}
+.marks b{font-variant-numeric:tabular-nums;word-spacing:2px}
+.marks .hint{display:block}
+label.fl.err{color:var(--paint)}
+label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
+.warnt{color:var(--paint);font-weight:600}
 .foot{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) 28px;font-size:13px;color:var(--mute)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);transition:opacity .2s}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
@@ -168,6 +174,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
       <h2><span data-t="sides"></span> <span class="hint" data-t="sidesHint"></span></h2>
       <label class="fl"><span data-t="pname"></span><input id="pname" autocomplete="off"></label>
       <div id="segs"></div>
+      <p class="marks"><span class="k" data-t="marks"></span><b id="rMarks">—</b><span class="hint" data-t="marksLeg"></span></p>
       <div class="tools">
         <button class="btn" data-act="addSide" data-t="addSide"></button>
         <button class="btn" data-act="hemStart" data-t="hemStart"></button>
@@ -180,12 +187,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
       </div>
       <h2 data-t="orderItem"></h2>
       <div class="g2">
-        <label class="fl"><span data-t="len"></span><input id="ilen" inputmode="numeric" autocomplete="off"></label>
+        <label class="fl"><span data-t="len"></span><input id="ilen" inputmode="numeric" autocomplete="off" required aria-required="true"></label>
         <label class="fl"><span data-t="qty"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
         <label class="fl"><span data-t="color"></span><input id="icol" list="cols" autocomplete="off"></label>
         <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option></select></label>
       </div>
       <label class="fl"><span data-t="inote"></span><input id="inote" autocomplete="off" data-tp="inotePh"></label>
+      <div class="g2">
+        <label class="fl"><span data-t="sheetW"></span><input id="shW" inputmode="numeric" autocomplete="off"></label>
+        <label class="fl"><span data-t="sheetL"></span><input id="shL" inputmode="numeric" autocomplete="off"></label>
+      </div>
       <div class="acts"><button class="btn pri" data-act="add" id="bAdd"></button><button class="btn" data-act="saveLib" data-t="saveLib"></button></div>
     </div>
   </div>
@@ -215,7 +226,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
       <p class="note" id="sampleNote" data-t="sampleNote" hidden></p>
       <div class="tot" id="tot"></div>
       <div class="rows" id="rows"></div>
-      <div class="acts" style="margin-top:12px"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn" data-act="clear" id="bClear" data-t="clear"></button></div>
+      <div class="acts" style="margin-top:12px"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn" data-act="pdfImport" id="bPdfIn" data-t="pdfOpen"></button><button class="btn" data-act="clear" id="bClear" data-t="clear"></button><input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden></div>
     </div>
   </div>
 </section>
@@ -260,10 +271,10 @@ const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
 /* ---------- interface text ---------- */
 const UI={
 ru:{title:'Заказ жестянки',intro:'Рисуешь профиль по сторонам и углам, собираешь заказ и отправляешь лист поставщику.',langGroup:'Язык',sections:'Разделы',tabProfile:'Профиль',tabOrder:'Заказ',tabSheet:'Лист заказа',figLabel:'Чертёж профиля',
- blankW:'Развёртка',mm:'мм',fromSheet:'Из листа {w} мм',wider:'шире листа!',waste:'отход {x} мм',onePiece:'1 шт этой длины',kg:'кг',m2:'м²',legPaint:'окрашенная сторона',legStart:'начало: сторона 1',
+ blankW:'Развёртка',mm:'мм',fromSheet:'Из листа {w}×{l} мм',wider:'шире листа!',waste:'отход {x} мм',onePiece:'1 шт этой длины',kg:'кг',m2:'м²',legPaint:'окрашенная сторона',legStart:'начало: сторона 1',
  editing:'Редактируешь позицию {n}',cancel:'Отменить',templates:'Шаблоны',sides:'Стороны и гибы',sidesHint:'наружные размеры, мм',pname:'Название профиля',side:'Сторона {i}',delSide:'Удалить сторону {i}',bend:'гиб {i}–{j}',angleAria:'Угол между сторонами {i} и {j}',left:'↶ влево',right:'↷ вправо',hemTag:'загиб 180°',hem:'загиб',
  addSide:'+ Сторона',hemStart:'+ Загиб в начале',hemEnd:'+ Загиб в конце',mirror:'Зеркально',rot:'Повернуть вид',flipPaint:'Окраска на другую сторону',undo:'↩ Отменить',newp:'Новый профиль',
- orderItem:'Позиция заказа',len:'Длина, мм',qty:'Кол-во, шт',color:'Цвет (RR / RAL)',thick:'Толщина стали',inote:'Примечание к позиции',inotePh:'например: концы с подрезкой',add:'Добавить в заказ',saveItem:'Сохранить позицию {n}',saveLib:'Сохранить в шаблоны',
+ orderItem:'Позиция заказа',len:'Длина детали, мм *',qty:'Кол-во, шт',color:'Цвет (RR / RAL)',thick:'Толщина стали',inote:'Примечание к позиции',inotePh:'например: концы с подрезкой',add:'Добавить в заказ',saveItem:'Сохранить позицию {n}',saveLib:'Сохранить в шаблоны',
  tplSaved:'Шаблон «{n}» сохранён',added:'Добавлено в заказ: позиция {n}',updated:'Позиция {n} обновлена',myProfile:'Мой профиль',untitled:'Без названия',profile:'Профиль',delTpl:'Удалить шаблон {n}',
  details:'Данные заказа',hSite:'Объект, адрес',hClient:'Заказчик, фирма',hContact:'Контактное лицо',hPhone:'Телефон',hDate:'Дата доставки',hNote:'Примечание',
  cost:'Стоимость, ориентир',pBasis:'Цена считается',pM2:'€ за м² развёртки',pJm:'€ за погонный метр',pVal:'Цена, €',addVat:'Добавить ALV 25,5 %',exVat:'Без ALV',vat:'ALV 25,5 %',total:'Итого',priceX:'Цена × {x}',jm:'пог. м',enterPrice:'Впиши цену поставщика, чтобы прикинуть сумму заказа.',
@@ -271,12 +282,12 @@ ru:{title:'Заказ жестянки',intro:'Рисуешь профиль п�
  empty:'Заказ пуст. Нарисуй профиль во вкладке «Профиль» и нажми «Добавить в заказ».',newItem:'+ Новая позиция',clear:'Очистить заказ',clearSure:'Точно очистить?',
  sheetTitle:'Лист заказа',sheetLang:'Язык листа',sheetNote:'PDF с чертежами для поставщика или гибочного цеха. Красная линия — окрашенная сторона, точка — начало отсчёта сторон.',dlPdf:'Скачать PDF',dlPng:'Скачать картинку',copy:'Копировать текст',
  dlNote:'Если кнопки скачивания не появились, удерживай картинку листа ниже, чтобы сохранить её.',preparing:'Готовлю файл…',saved:'Файл сохранён',declined:'Сохранение отменено',noHost:'Это приложение не сохраняет файлы, открой страницу в браузере',rate:'Подожди пару секунд и нажми ещё раз',saveFail:'Не получилось сохранить файл',pdfLib:' (не загрузилась библиотека PDF)',
- copied:'Текст скопирован, вставь его в письмо или сообщение',copyFail:'Не получилось скопировать в этом окне',drawing:'Готовлю лист…',drawFail:'Не удалось нарисовать лист.',pageAlt:'Лист заказа, страница {n}',install:'Установить',installTxt:'Поставь приложение на телефон, оно будет работать без интернета.',iosHint:'Чтобы установить: нажми «Поделиться», затем «На экран „Домой“».',gotIt:'Понятно',sharePdf:'Отправить PDF',downloading:'Файл скачивается',shareDone:'Готово',tplExport:'Экспорт шаблонов',tplImport:'Импорт шаблонов',tplImported:'Добавлено шаблонов: {n}',tplBad:'Это не файл шаблонов',tplNone:'Сначала сохрани хотя бы один свой шаблон',localOnly:'Все данные хранятся только на этом устройстве'},
+ copied:'Текст скопирован, вставь его в письмо или сообщение',copyFail:'Не получилось скопировать в этом окне',drawing:'Готовлю лист…',drawFail:'Не удалось нарисовать лист.',pageAlt:'Лист заказа, страница {n}',install:'Установить',installTxt:'Поставь приложение на телефон, оно будет работать без интернета.',iosHint:'Чтобы установить: нажми «Поделиться», затем «На экран „Домой“».',gotIt:'Понятно',sharePdf:'Отправить PDF',downloading:'Файл скачивается',shareDone:'Готово',tplExport:'Экспорт шаблонов',tplImport:'Импорт шаблонов',tplImported:'Добавлено шаблонов: {n}',tplBad:'Это не файл шаблонов',tplNone:'Сначала сохрани хотя бы один свой шаблон',localOnly:'Все данные хранятся только на этом устройстве',sheetW:'Ширина листа, мм',sheetL:'Длина листа, мм',perSheetV:'{n} шт',stripsHint:'впиши длину детали',sheetsFor:'на {q} шт: {s}',tooLong:'длиннее листа, нужен стык',sheetsTot:'Листов {w}×{l}',marks:'Гибы от края, мм',marksLeg:'↑ к окрашенной стороне, ↓ от неё, угол внутренний',needLen:'Впиши длину детали',needQty:'Укажи количество',noLen:'нет длины',pdfOpen:'Открыть из PDF',pdfReplace:'Заменить текущий заказ?',pdfLoaded:'Заказ загружен из PDF, позиций: {n}',pdfBad:'В этом PDF нет данных заказа'},
 en:{title:'Flashing order',intro:'Draw a profile from its sides and angles, build the order and send the sheet to your supplier.',langGroup:'Language',sections:'Sections',tabProfile:'Profile',tabOrder:'Order',tabSheet:'Order sheet',figLabel:'Profile drawing',
- blankW:'Blank width',mm:'mm',fromSheet:'From a {w} mm sheet',wider:'wider than the sheet!',waste:'waste {x} mm',onePiece:'1 piece at this length',kg:'kg',m2:'m²',legPaint:'painted side',legStart:'start: side 1',
+ blankW:'Blank width',mm:'mm',fromSheet:'From a {w}×{l} mm sheet',wider:'wider than the sheet!',waste:'waste {x} mm',onePiece:'1 piece at this length',kg:'kg',m2:'m²',legPaint:'painted side',legStart:'start: side 1',
  editing:'Editing item {n}',cancel:'Cancel',templates:'Templates',sides:'Sides and bends',sidesHint:'outside dimensions, mm',pname:'Profile name',side:'Side {i}',delSide:'Remove side {i}',bend:'bend {i}–{j}',angleAria:'Angle between sides {i} and {j}',left:'↶ left',right:'↷ right',hemTag:'hem 180°',hem:'hem',
  addSide:'+ Side',hemStart:'+ Hem at start',hemEnd:'+ Hem at end',mirror:'Mirror',rot:'Rotate view',flipPaint:'Flip painted side',undo:'↩ Undo',newp:'New profile',
- orderItem:'Order item',len:'Length, mm',qty:'Quantity, pcs',color:'Colour (RR / RAL)',thick:'Steel thickness',inote:'Item note',inotePh:'e.g. notched ends',add:'Add to order',saveItem:'Save item {n}',saveLib:'Save as template',
+ orderItem:'Order item',len:'Piece length, mm *',qty:'Quantity, pcs',color:'Colour (RR / RAL)',thick:'Steel thickness',inote:'Item note',inotePh:'e.g. notched ends',add:'Add to order',saveItem:'Save item {n}',saveLib:'Save as template',
  tplSaved:'Template “{n}” saved',added:'Added to order: item {n}',updated:'Item {n} updated',myProfile:'My profile',untitled:'Untitled',profile:'Profile',delTpl:'Delete template {n}',
  details:'Order details',hSite:'Site, address',hClient:'Customer, company',hContact:'Contact person',hPhone:'Phone',hDate:'Delivery date',hNote:'Notes',
  cost:'Cost estimate',pBasis:'Price basis',pM2:'€ per m² of blank',pJm:'€ per running metre',pVal:'Price, €',addVat:'Add VAT 25.5 %',exVat:'Excl. VAT',vat:'VAT 25.5 %',total:'Total',priceX:'Price × {x}',jm:'m',enterPrice:'Enter the supplier’s price to estimate the order total.',
@@ -284,12 +295,12 @@ en:{title:'Flashing order',intro:'Draw a profile from its sides and angles, buil
  empty:'The order is empty. Draw a profile on the Profile tab and press Add to order.',newItem:'+ New item',clear:'Clear order',clearSure:'Really clear?',
  sheetTitle:'Order sheet',sheetLang:'Sheet language',sheetNote:'A PDF with drawings for the supplier or bending shop. Red line = painted side, dot = where side numbering starts.',dlPdf:'Download PDF',dlPng:'Download image',copy:'Copy text',
  dlNote:'If the download buttons don’t appear, press and hold the sheet image below to save it.',preparing:'Preparing the file…',saved:'File saved',declined:'Save cancelled',noHost:'This app can’t save files, open the page in a browser',rate:'Wait a couple of seconds and try again',saveFail:'Couldn’t save the file',pdfLib:' (the PDF library didn’t load)',
- copied:'Text copied, paste it into an email or message',copyFail:'Couldn’t copy in this window',drawing:'Preparing the sheet…',drawFail:'Couldn’t draw the sheet.',pageAlt:'Order sheet, page {n}',install:'Install',installTxt:'Install the app on your phone so it works offline.',iosHint:'To install: tap Share, then Add to Home Screen.',gotIt:'Got it',sharePdf:'Share PDF',downloading:'Downloading the file',shareDone:'Done',tplExport:'Export templates',tplImport:'Import templates',tplImported:'Templates added: {n}',tplBad:'This isn’t a templates file',tplNone:'Save at least one template of your own first',localOnly:'All data stays on this device only'},
+ copied:'Text copied, paste it into an email or message',copyFail:'Couldn’t copy in this window',drawing:'Preparing the sheet…',drawFail:'Couldn’t draw the sheet.',pageAlt:'Order sheet, page {n}',install:'Install',installTxt:'Install the app on your phone so it works offline.',iosHint:'To install: tap Share, then Add to Home Screen.',gotIt:'Got it',sharePdf:'Share PDF',downloading:'Downloading the file',shareDone:'Done',tplExport:'Export templates',tplImport:'Import templates',tplImported:'Templates added: {n}',tplBad:'This isn’t a templates file',tplNone:'Save at least one template of your own first',localOnly:'All data stays on this device only',sheetW:'Sheet width, mm',sheetL:'Sheet length, mm',perSheetV:'{n} pcs',stripsHint:'enter the piece length',sheetsFor:'for {q} pcs: {s}',tooLong:'longer than the sheet, needs a joint',sheetsTot:'Sheets {w}×{l}',marks:'Bends from the edge, mm',marksLeg:'↑ towards the painted side, ↓ away from it, inside angle',needLen:'Enter the piece length',needQty:'Enter the quantity',noLen:'no length',pdfOpen:'Open from PDF',pdfReplace:'Replace the current order?',pdfLoaded:'Order loaded from PDF, items: {n}',pdfBad:'This PDF has no order data'},
 fi:{title:'Pellitilaus',intro:'Piirrä profiili sivujen ja kulmien mukaan, kokoa tilaus ja lähetä lomake toimittajalle.',langGroup:'Kieli',sections:'Osiot',tabProfile:'Profiili',tabOrder:'Tilaus',tabSheet:'Lomake',figLabel:'Profiilin piirros',
- blankW:'Levennys',mm:'mm',fromSheet:'{w} mm levystä',wider:'levyä leveämpi!',waste:'hukka {x} mm',onePiece:'1 kpl tällä pituudella',kg:'kg',m2:'m²',legPaint:'maalipinta',legStart:'alku: sivu 1',
+ blankW:'Levennys',mm:'mm',fromSheet:'{w}×{l} mm levystä',wider:'levyä leveämpi!',waste:'hukka {x} mm',onePiece:'1 kpl tällä pituudella',kg:'kg',m2:'m²',legPaint:'maalipinta',legStart:'alku: sivu 1',
  editing:'Muokkaat riviä {n}',cancel:'Peruuta',templates:'Mallit',sides:'Sivut ja kulmat',sidesHint:'ulkomitat, mm',pname:'Profiilin nimi',side:'Sivu {i}',delSide:'Poista sivu {i}',bend:'kulma {i}–{j}',angleAria:'Sivujen {i} ja {j} välinen kulma',left:'↶ vasen',right:'↷ oikea',hemTag:'taite 180°',hem:'taite',
  addSide:'+ Sivu',hemStart:'+ Taite alkuun',hemEnd:'+ Taite loppuun',mirror:'Peilaa',rot:'Käännä näkymää',flipPaint:'Vaihda maalipinta',undo:'↩ Kumoa',newp:'Uusi profiili',
- orderItem:'Tilausrivi',len:'Pituus, mm',qty:'Määrä, kpl',color:'Väri (RR / RAL)',thick:'Teräksen paksuus',inote:'Rivin lisätieto',inotePh:'esim. lovetut päät',add:'Lisää tilaukseen',saveItem:'Tallenna rivi {n}',saveLib:'Tallenna malliksi',
+ orderItem:'Tilausrivi',len:'Kappaleen pituus, mm *',qty:'Määrä, kpl',color:'Väri (RR / RAL)',thick:'Teräksen paksuus',inote:'Rivin lisätieto',inotePh:'esim. lovetut päät',add:'Lisää tilaukseen',saveItem:'Tallenna rivi {n}',saveLib:'Tallenna malliksi',
  tplSaved:'Malli ”{n}” tallennettu',added:'Lisätty tilaukseen: rivi {n}',updated:'Rivi {n} päivitetty',myProfile:'Oma profiili',untitled:'Nimetön',profile:'Profiili',delTpl:'Poista malli {n}',
  details:'Tilauksen tiedot',hSite:'Työmaa, osoite',hClient:'Tilaaja, yritys',hContact:'Yhteyshenkilö',hPhone:'Puhelin',hDate:'Toimituspäivä',hNote:'Lisätiedot',
  cost:'Kustannusarvio',pBasis:'Hintaperuste',pM2:'€ / m² aihiota',pJm:'€ / juoksumetri',pVal:'Hinta, €',addVat:'Lisää ALV 25,5 %',exVat:'ALV 0 %',vat:'ALV 25,5 %',total:'Yhteensä',priceX:'Hinta × {x}',jm:'jm',enterPrice:'Syötä toimittajan hinta, niin näet tilauksen arviohinnan.',
@@ -297,16 +308,16 @@ fi:{title:'Pellitilaus',intro:'Piirrä profiili sivujen ja kulmien mukaan, kokoa
  empty:'Tilaus on tyhjä. Piirrä profiili Profiili-välilehdellä ja paina Lisää tilaukseen.',newItem:'+ Uusi rivi',clear:'Tyhjennä tilaus',clearSure:'Tyhjennetäänkö?',
  sheetTitle:'Tilauslomake',sheetLang:'Lomakkeen kieli',sheetNote:'PDF piirroksineen toimittajalle tai särmäämölle. Punainen viiva = maalipinta, piste = sivujen numeroinnin alku.',dlPdf:'Lataa PDF',dlPng:'Lataa kuva',copy:'Kopioi teksti',
  dlNote:'Jos latauspainikkeet eivät näy, tallenna lomake painamalla alla olevaa kuvaa pitkään.',preparing:'Valmistellaan tiedostoa…',saved:'Tiedosto tallennettu',declined:'Tallennus peruttu',noHost:'Tämä sovellus ei tallenna tiedostoja, avaa sivu selaimessa',rate:'Odota hetki ja yritä uudelleen',saveFail:'Tiedoston tallennus ei onnistunut',pdfLib:' (PDF-kirjasto ei latautunut)',
- copied:'Teksti kopioitu, liitä se sähköpostiin tai viestiin',copyFail:'Kopiointi ei onnistunut tässä ikkunassa',drawing:'Valmistellaan lomaketta…',drawFail:'Lomakkeen piirto ei onnistunut.',pageAlt:'Tilauslomake, sivu {n}',install:'Asenna',installTxt:'Asenna sovellus puhelimeen, niin se toimii ilman verkkoa.',iosHint:'Asennus: napauta Jaa ja valitse Lisää Koti-valikkoon.',gotIt:'Selvä',sharePdf:'Jaa PDF',downloading:'Tiedosto ladataan',shareDone:'Valmis',tplExport:'Vie mallit',tplImport:'Tuo mallit',tplImported:'Malleja lisätty: {n}',tplBad:'Tiedosto ei ole mallitiedosto',tplNone:'Tallenna ensin vähintään yksi oma malli',localOnly:'Kaikki tiedot tallentuvat vain tähän laitteeseen'}
+ copied:'Teksti kopioitu, liitä se sähköpostiin tai viestiin',copyFail:'Kopiointi ei onnistunut tässä ikkunassa',drawing:'Valmistellaan lomaketta…',drawFail:'Lomakkeen piirto ei onnistunut.',pageAlt:'Tilauslomake, sivu {n}',install:'Asenna',installTxt:'Asenna sovellus puhelimeen, niin se toimii ilman verkkoa.',iosHint:'Asennus: napauta Jaa ja valitse Lisää Koti-valikkoon.',gotIt:'Selvä',sharePdf:'Jaa PDF',downloading:'Tiedosto ladataan',shareDone:'Valmis',tplExport:'Vie mallit',tplImport:'Tuo mallit',tplImported:'Malleja lisätty: {n}',tplBad:'Tiedosto ei ole mallitiedosto',tplNone:'Tallenna ensin vähintään yksi oma malli',localOnly:'Kaikki tiedot tallentuvat vain tähän laitteeseen',sheetW:'Levyn leveys, mm',sheetL:'Levyn pituus, mm',perSheetV:'{n} kpl',stripsHint:'syötä kappaleen pituus',sheetsFor:'{q} kpl: {s}',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsTot:'Levyjä {w}×{l}',marks:'Taivutukset reunasta, mm',marksLeg:'↑ maalipinnan puolelle, ↓ toiselle puolelle, sisäkulma',needLen:'Syötä kappaleen pituus',needQty:'Syötä määrä',noLen:'pituus puuttuu',pdfOpen:'Avaa PDF:stä',pdfReplace:'Korvataanko nykyinen tilaus?',pdfLoaded:'Tilaus ladattu PDF:stä, rivejä: {n}',pdfBad:'Tässä PDF:ssä ei ole tilaustietoja'}
 };
 /* ---------- order sheet text ---------- */
 const SH={
 fi:{title:'PELTILISTATILAUS',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
- foot:'Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.',att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'},
+ foot:['Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.','Taivutukset: etäisyys reunasta, ↑ taivutus maalipinnan puolelle, ↓ toiselle puolelle; kulma = sisäkulma.'],bends:'Taivutukset reunasta',sheets:'Levyt',perSheet:'kpl/levy',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsWord:n=>sheetsWord(n,'fi'),att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'},
 en:{title:'FLASHING ORDER',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
- foot:'Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.',att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'},
+ foot:['Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.','Bends: distance from the edge, ↑ towards the painted side, ↓ away from it; angle = inside angle.'],bends:'Bends from edge',sheets:'Sheets',perSheet:'pcs/sheet',tooLong:'longer than the sheet, needs a joint',sheetsWord:n=>sheetsWord(n,'en'),att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'},
 ru:{title:'ЗАКАЗ ЖЕСТЯНКИ',page:'Стр.',site:'Объект',delivery:'Доставка',client:'Заказчик',contact:'Контакт',phone:'Телефон',total:'Итого',notes:'Примечание',pcs:'шт',jm:'пог. м',mm:'мм',m2:'м²',blank:'Развёртка',length:'Длина',color:'Цвет',thick:'Толщина',sides:'Размеры',angles:'Углы',note:'Прим.',hem:'загиб',profile:'Профиль',noColor:'цвет ?',
- foot:'Наружные размеры в мм, отсчёт от точки. Красная линия — окрашенная сторона. Загиб — 180°.',att:'Размеры наружные. Чертежи профилей в приложенном PDF.',file:'zakaz-zhestyanki'}
+ foot:['Наружные размеры в мм, отсчёт от точки. Красная линия — окрашенная сторона. Загиб — 180°.','Гибы: расстояние от края, ↑ к окрашенной стороне, ↓ от неё; угол внутренний.'],bends:'Гибы от края',sheets:'Листы',perSheet:'шт/лист',tooLong:'длиннее листа, нужен стык',sheetsWord:n=>sheetsWord(n,'ru'),att:'Размеры наружные. Чертежи профилей в приложенном PDF.',file:'zakaz-zhestyanki'}
 };
 const NAMES={
  angle:{ru:'Уголок 50×50',en:'Angle 50×50',fi:'Kulmalista 50×50'},
@@ -332,7 +343,7 @@ const sample=()=>withIds({id:uid(),createdAt:now(),head:{site:'Halli B',client:'
   {prof:{...preset(1),key:'sCorner'},len:3000,qty:4,color:'RAL 9002',t:0.5,note:''},
   {prof:{...preset(2),key:'sCap'},len:2500,qty:10,color:'RAL 9006',t:0.5,note:''}]});
 const nl=(navigator.language||'').slice(0,2);
-const S={lang:LANGS.includes(nl)?nl:'en',sheetLang:'fi',prof:{...preset(4),key:'sSill'},item:{len:1800,qty:1,color:'RAL 9002',t:0.5,note:''},order:sample(),lib:[],coil:1250,price:{mode:'m2',val:'',alv:false},editIdx:-1,hl:-1,hist:[],ts:0};
+const S={lang:LANGS.includes(nl)?nl:'en',sheetLang:'fi',prof:{...preset(4),key:'sSill'},item:{len:'',qty:1,color:'RAL 9002',t:0.5,note:''},order:sample(),lib:[],sheet:{w:1250,l:2500},price:{mode:'m2',val:'',alv:false},editIdx:-1,hl:-1,hist:[],ts:0};
 const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(m,k)=>v&&v[k]!=null?v[k]:m);
 const t=(k,v)=>fill((UI[S.lang]||UI.en)[k]??UI.en[k]??k,v);
 const fmt=(n,dec=0,lang=S.lang)=>Number(n||0).toLocaleString(LOCALE[lang]||'fi-FI',{minimumFractionDigits:dec,maximumFractionDigits:dec});
@@ -387,16 +398,23 @@ function svgProfile(p,W,H,o){
 const pageSvg={ink:'var(--ink)',paint:'var(--paint)',hv:'var(--hv)',bg:'var(--sheet)',mute:'var(--mute)',font:"'Fira Sans',Arial,sans-serif"};
 const angText=(p,hem,lang)=>p.bends.slice(0,p.segs.length-1).map(b=>num(b.a)<1?hem:fmtD(num(b.a),lang)+'°').join(' / ')||'—';
 const sidesText=(p,lang)=>p.segs.map(v=>fmtD(num(v),lang)).join(' / ');
-function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),m2=b*L*q/1e6;return{b,jm:L*q/1000,m2,kg:m2*th*7.85,q}}
-function totals(){return S.order.items.reduce((a,it)=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;return a},{q:0,jm:0,m2:0,kg:0})}
+/* sheet use: strips are cut along either side of the sheet, whichever gives more pieces */
+const shW=()=>num(S.sheet.w,1250)||1250,shL=()=>num(S.sheet.l,2500)||2500;
+function perSheet(b,len){if(!(b>0&&len>0))return 0;const W=shW(),Lg=shL();return Math.max(Math.floor(W/b)*Math.floor(Lg/len),Math.floor(Lg/b)*Math.floor(W/len))}
+function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),m2=b*L*q/1e6,per=perSheet(b,L);return{b,L,jm:L*q/1000,m2,kg:m2*th*7.85,q,per,sheets:per>0?Math.ceil(q/per):null,noLen:!(L>0),tooLong:L>Math.max(shW(),shL())}}
+function totals(){return S.order.items.reduce((a,it)=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null)a.unknown=true;else a.sheets+=c.sheets;return a},{q:0,jm:0,m2:0,kg:0,sheets:0,unknown:false})}
+/* bend lines measured from the start edge (the dot), with direction relative to the painted side */
+function bendMarks(p){const out=[];let pos=0;const n=p.segs.length,ps=p.paint<0?-1:1;for(let i=0;i<n-1;i++){pos+=Math.max(0,num(p.segs[i]));const b=p.bends[i];if(!b)continue;const A=Math.min(180,Math.max(0,num(b.a,90)));if(A>179.5)continue;out.push({pos,A,up:(b.d<0?-1:1)===ps})}return out}
+const marksText=(p,hem,lang)=>bendMarks(p).map(m=>`${fmtD(m.pos,lang)} ${m.up?'↑':'↓'}${m.A<1?hem:fmtD(m.A,lang)+'°'}`).join('  ·  ')||'—';
+function sheetsWord(n,lang){if(lang==='ru'){const a=n%10,b=n%100;return `${n} ${a===1&&b!==11?'лист':a>=2&&a<=4&&(b<10||b>=20)?'листа':'листов'}`}if(lang==='fi')return `${n} ${n===1?'levy':'levyä'}`;return `${n} ${n===1?'sheet':'sheets'}`}
 
 /* ---------- persistence ---------- */
 
-const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,coil:S.coil,price:S.price});
+const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
 /* every saved template, order and order line carries an id and timestamps, ready for a server database */
 function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
 function tplIds(p){const t0=now();p.id=p.id||uid();p.createdAt=p.createdAt||t0;p.updatedAt=p.updatedAt||p.createdAt;return p}
-function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','coil','price'])if(d[k]!=null)S[k]=clone(d[k]);if(LANGS.includes(d.lang))S.lang=d.lang;if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
+function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','price'])if(d[k]!=null)S[k]=clone(d[k]);if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet={w:num(d.sheet.w),l:num(d.sheet.l)};else if(num(d.coil)>0)S.sheet.w=num(d.coil);if(LANGS.includes(d.lang))S.lang=d.lang;if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
   if(S.order.sample)S.order=sample();withIds(S.order);S.lib.forEach(tplIds);S.ts=d.ts||0}
 function persist(){S.ts=Date.now();Store.save(dataObj())}
 
@@ -416,10 +434,15 @@ const fig=$('#fig');
 function drawMain(){const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;fig.innerHTML=svgProfile(S.prof,W,H,{...pageSvg,fs:W<520?13:15,hl:S.hl})}
 const figRO=new ResizeObserver(drawMain);figRO.observe(fig);
 function renderRead(){
-  const b=blank(S.prof),cw=num(S.coil,1250),n=b>0?Math.floor(cw/b):0,L=num(S.item.len),m2=b*L/1e6;
-  $('#rBlank').textContent=fmtD(b);$('#rCoil').textContent=t('fromSheet',{w:fmt(cw)});
-  const st=$('#rStrips');st.className=n<1?'warn':'';st.textContent=n<1?t('wider'):strips(n,S.lang);
-  $('#rWaste').textContent=n>=1?t('waste',{x:fmtD(cw-n*b)}):'';
+  const b=blank(S.prof),W=shW(),Lg=shL(),L=num(S.item.len),q=Math.max(1,num(S.item.qty,1)),m2=b*L/1e6,n=b>0?Math.max(Math.floor(W/b),Math.floor(Lg/b)):0,per=perSheet(b,L);
+  $('#rBlank').textContent=fmtD(b);$('#rCoil').textContent=t('fromSheet',{w:W,l:Lg});
+  const st=$('#rStrips'),wt=$('#rWaste');
+  if(!(b>0)){st.className='';st.textContent='—';wt.textContent=''}
+  else if(b>Math.max(W,Lg)){st.className='warn';st.textContent=t('wider');wt.textContent=''}
+  else if(!(L>0)){st.className='';st.textContent=strips(Math.floor(W/b)||n,S.lang);wt.textContent=t('stripsHint')}
+  else if(L>Math.max(W,Lg)){st.className='warn';st.textContent=t('tooLong');wt.textContent=''}
+  else{st.className='';st.textContent=t('perSheetV',{n:per});wt.textContent=t('sheetsFor',{q:fmt(q),s:sheetsWord(Math.ceil(q/per),S.lang)})}
+  $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang);
   $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,.5)*7.85,1)} ${t('kg')}`:'—';
 }
 function renderChips(){
@@ -437,7 +460,7 @@ function renderEditor(){
   $('#bUndo').disabled=!S.hist.length;
   const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';$('#bAdd').textContent=e?t('saveItem',{n:S.editIdx+1}):t('add');
 }
-function renderItem(){const it=S.item;$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||''}
+function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||''}
 function push(){S.hist.push(JSON.stringify(S.prof));if(S.hist.length>60)S.hist.shift()}
 function profChanged(full){if(full)renderEditor();drawMain();renderRead();persist()}
 let snap=null;
@@ -447,7 +470,8 @@ $('#segs').addEventListener('input',e=>{const tg=e.target,i=+tg.dataset.i;if(tg.
 $('#segs').addEventListener('change',e=>{const tg=e.target,i=+tg.dataset.i;if(tg.dataset.k==='L')S.prof.segs[i]=num(tg.value);else if(tg.dataset.k==='A'){const a=Math.min(180,Math.max(0,num(tg.value,90)));S.prof.bends[i].a=a;tg.value=a}if(snap&&snap!==JSON.stringify(S.prof)){S.hist.push(snap);$('#bUndo').disabled=false}snap=JSON.stringify(S.prof);drawMain();renderRead();persist()});
 $('#pname').addEventListener('input',e=>{S.prof.name=e.target.value;persist()});
 const itemKeys={ilen:'len',iqty:'qty',icol:'color',ithk:'t',inote:'note'};
-for(const id in itemKeys)$('#'+id).addEventListener('input',e=>{S.item[itemKeys[id]]=e.target.value;renderRead();persist()});
+for(const id in itemKeys)$('#'+id).addEventListener('input',e=>{S.item[itemKeys[id]]=e.target.value;e.target.closest('label').classList.remove('err');renderRead();persist()});
+for(const[id,k]of[['shW','w'],['shL','l']])$('#'+id).addEventListener('input',e=>{const v=num(e.target.value);if(v>0){S.sheet[k]=v;renderRead();renderTotals();persist()}});
 
 /* ---------- order ---------- */
 const HEAD=[['site','hSite'],['client','hClient'],['contact','hContact'],['phone','hPhone'],['date','hDate'],['note','hNote']];
@@ -458,13 +482,14 @@ function renderOrder(){
   $('#rows').innerHTML=it.length?it.map((x,i)=>{const c=itemCalc(x);return`<article class="row"><div class="thumb">${svgProfile(x.prof,128,88,{...pageSvg,labels:false,m:8})}</div><div><h3>${i+1}. ${esc(pname(x.prof)||t('profile'))}</h3>
     <div class="meta">${esc(sidesText(x.prof,S.lang))} ${esc(t('mm'))} · ${esc(angText(x.prof,t('hem'),S.lang))}</div>
     <div class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${esc(t('mm'))}</b> · ${esc(t('length'))} <b>${fmt(num(x.len))} ${esc(t('mm'))}</b> · ${esc(x.color||t('noColor'))} · ${fmt(num(x.t,.5),1)} ${esc(t('mm'))}${x.note?' · '+esc(x.note):''}</div>
+    <div class="meta">${c.noLen?`<span class="warnt">${esc(t('noLen'))}</span>`:c.tooLong?`<span class="warnt">${esc(t('tooLong'))}</span>`:esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>'}</div>
     <div class="rowacts"><label class="meta">${esc(t('pcsShort'))} <input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria',{n:i+1}))}"></label><button class="btn sm" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn sm" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn sm" data-act="rm" data-i="${i}">${esc(t('del'))}</button></div></div></article>`}).join('')
     :`<div class="empty">${esc(t('empty'))}</div>`;
   renderTotals();
 }
 function renderTotals(){
   const tt=totals(),pr=S.price;
-  $('#tot').innerHTML=`<div><span class="k">${esc(t('pcs'))}</span><span class="big">${fmt(tt.q)}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm,1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2,2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg,0)}</span></div>`;
+  $('#tot').innerHTML=`<div><span class="k">${esc(t('pcs'))}</span><span class="big">${fmt(tt.q)}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm,1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2,2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg,0)}</span></div><div><span class="k">${esc(t('sheetsTot',{w:shW(),l:shL()}))}</span><span class="big">${tt.unknown?'≥ ':''}${fmt(tt.sheets)}</span></div>`;
   $('#pMode').value=pr.mode;if(document.activeElement!==$('#pVal'))$('#pVal').value=pr.val;$('#pAlv').checked=!!pr.alv;
   const v=num(pr.val),net=(pr.mode==='m2'?tt.m2:tt.jm)*v,vat=pr.alv?net*ALV:0;
   $('#pSum').innerHTML=v>0?`<p><span>${esc(t('exVat'))}</span><b>${fmt(net,2)} €</b></p>${pr.alv?`<p><span>${esc(t('vat'))}</span><b>${fmt(vat,2)} €</b></p><p><span>${esc(t('total'))}</span><b>${fmt(net+vat,2)} €</b></p>`:''}<p class="note">${esc(t('priceX',{x:pr.mode==='m2'?fmt(tt.m2,2)+' '+t('m2'):fmt(tt.jm,1)+' '+t('jm')}))}</p>`:`<p class="note">${esc(t('enterPrice'))}</p>`;
@@ -477,8 +502,9 @@ $('#pAlv').addEventListener('change',e=>{S.price.alv=e.target.checked;renderTota
 $('#sLang').addEventListener('change',e=>{S.sheetLang=e.target.value;persist();renderSheet()});
 
 /* ---------- actions ---------- */
-let toastT=0;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
-let clearArm=0,clearT=0;
+function fieldErr(id){const el=$('#'+id);el.closest('label').classList.add('err');el.focus();el.scrollIntoView({block:'center',behavior:'smooth'})}
+let toastT=0;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;toastT=setTimeout(()=>el.textContent='',400)},2600)}
+let clearArm=0,clearT=0,pdfArm=0,pdfT=0;
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),items:[]});
 const A={
@@ -496,16 +522,19 @@ const A={
   lib(i){push();S.prof=clone(S.lib[i]);profChanged(true)},
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
   saveLib(){const p=clone(S.prof);delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))},
-  add(){const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
+  add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}
+    const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
     if(S.order.sample)S.order=newOrder();
     if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;toast(t('updated',{n:S.editIdx+1}));S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);toast(t('added',{n:S.order.items.length}))}
-    renderEditor();renderOrder();persist()},
+    S.item.len='';S.item.qty=1;S.item.note='';renderItem();renderRead();renderEditor();renderOrder();persist()},
   cancelEdit(){S.editIdx=-1;renderEditor()},
   edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,color:it.color,t:it.t,note:it.note||''};S.editIdx=i;S.hist=[];renderEditor();renderItem();drawMain();renderRead();location.hash='profile'},
   dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
   rm(i){S.order.items.splice(i,1);if(S.editIdx===i)S.editIdx=-1;else if(S.editIdx>i)S.editIdx--;renderOrder();renderEditor();persist()},
   clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>b.textContent=t('clear'),4000);return}
     clearArm=0;S.order=newOrder();S.editIdx=-1;b.textContent=t('clear');renderOrder();renderEditor();persist()},
+  pdfImport(){const b=$('#bPdfIn');if(S.order.items.length&&!S.order.sample&&Date.now()-pdfArm>4000){pdfArm=Date.now();b.textContent=t('pdfReplace');clearTimeout(pdfT);pdfT=setTimeout(()=>b.textContent=t('pdfOpen'),4000);return}
+    pdfArm=0;b.textContent=t('pdfOpen');$('#pdfFile').click()},
   pdf(){exportFile('pdf')},png(){exportFile('png')},sharePdf(){exportFile('pdf',true)},
   tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
   copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
@@ -521,8 +550,8 @@ const today=lang=>new Date().toLocaleDateString(LOCALE[lang]);
 function orderText(){
   const L=S.sheetLang,s=SH[L],h=S.order.head,tt=totals(),out=[`${s.title} ${today(L)}`];
   [[s.site,h.site],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.delivery,fiDate(h.date,L)],[s.notes,h.note]].forEach(([k,v])=>v&&out.push(`${k}: ${v}`));out.push('');
-  S.order.items.forEach((it,i)=>{const c=itemCalc(it);out.push(`${i+1}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);if(it.note)out.push(`   ${s.note} ${it.note}`)});
-  out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}`,s.att);return out.join('\n');
+  S.order.items.forEach((it,i)=>{const c=itemCalc(it);out.push(`${i+1}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);out.push(`   ${s.sheets} ${shW()}×${shL()}: ${c.per>0?`${c.per} ${s.perSheet} → ${s.sheetsWord(c.sheets)}`:s.tooLong}`);if(it.note)out.push(`   ${s.note} ${it.note}`)});
+  out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,s.foot[1],s.att);return out.join('\n');
 }
 const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
 const expSvg={ink:'#121518',paint:'#d2341a',hv:'#000',bg:'#ffffff',mute:'#3b4146',font:'Arial,Helvetica,sans-serif'};
@@ -538,27 +567,28 @@ async function renderPages(){
     x.font=`400 22px ${FT}`;x.textAlign='right';x.fillText(`${today(L)}   ${s.page} ${pg+1}/${n}`,W-M,M+36);x.textAlign='left';
     let y=M+64;x.fillRect(M,y,W-2*M,3);y+=14;
     if(pg===0){
-      const cells=[[s.site,h.site],[s.delivery,fiDate(h.date,L)],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.total,`${fmt(tt.q,0,L)} ${s.pcs} · ${fmt(tt.jm,1,L)} ${s.jm} · ${fmt(tt.m2,2,L)} ${s.m2}`]],cw=(W-2*M-30)/2;
+      const cells=[[s.site,h.site],[s.delivery,fiDate(h.date,L)],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.total,`${fmt(tt.q,0,L)} ${s.pcs} · ${fmt(tt.jm,1,L)} ${s.jm} · ${fmt(tt.m2,2,L)} ${s.m2} · ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`]],cw=(W-2*M-30)/2;
       cells.forEach(([k,v],i)=>{const cx=M+(i%2)*(cw+30),cy=y+Math.floor(i/2)*62;x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(k,cx,cy+20);x.fillStyle='#121518';x.font=`600 25px ${FT}`;x.fillText(clip(x,v||'—',cw),cx,cy+50)});
       y+=3*62;x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(s.notes,M,y+20);x.fillStyle='#121518';x.font=`400 23px ${FT}`;x.fillText(clip(x,h.note||'—',W-2*M),M,y+48);y+=66;
     }else{x.font=`600 24px ${FT}`;x.fillText(clip(x,[h.site,h.client].filter(Boolean).join(' · ')||' ',W-2*M),M,y+28);y+=44}
     x.fillStyle='#121518';x.fillRect(M,y,W-2*M,1);y+=20;
     const gap=24,cw=(W-2*M-gap)/2,ch=(H-M-60-y-gap)/2,slice=items.slice(pg*per,pg*per+per);
-    const imgs=await Promise.all(slice.map(it=>svgImg(svgProfile(it.prof,Math.round(cw-32),Math.round(ch-222),{...expSvg,fs:21,m:54,lang:L}))));
+    const imgs=await Promise.all(slice.map(it=>svgImg(svgProfile(it.prof,Math.round(cw-32),Math.round(ch-252),{...expSvg,fs:21,m:54,lang:L}))));
     slice.forEach((it,j)=>{
       const idx=pg*per+j,c=itemCalc(it),cx=M+(j%2)*(cw+gap),cy=y+Math.floor(j/2)*(ch+gap);
       x.strokeStyle='#bfc3bd';x.lineWidth=2;x.strokeRect(cx,cy,cw,ch);
       x.fillStyle='#121518';x.fillRect(cx,cy,54,46);x.fillStyle='#fff';x.font=`700 30px ${FB}`;x.textAlign='center';x.fillText(String(idx+1),cx+27,cy+34);x.textAlign='left';
       x.fillStyle='#121518';x.font=`600 24px ${FT}`;x.fillText(clip(x,pname(it.prof,L)||s.profile,cw-80),cx+68,cy+32);
       x.drawImage(imgs[j],cx+16,cy+52);
-      let ty=cy+ch-148;const line=(k,v,b)=>{x.fillStyle='#5a6065';x.font=`400 19px ${FT}`;x.fillText(k,cx+16,ty);const kw=x.measureText(k+' ').width;x.fillStyle='#121518';x.font=`${b?700:500} 21px ${FT}`;x.fillText(clip(x,v,cw-32-kw),cx+16+kw,ty);ty+=29};
+      let ty=cy+ch-177;const line=(k,v,b)=>{x.fillStyle='#5a6065';x.font=`400 19px ${FT}`;x.fillText(k,cx+16,ty);const kw=x.measureText(k+' ').width;x.fillStyle='#121518';x.font=`${b?700:500} 21px ${FT}`;x.fillText(clip(x,v,cw-32-kw),cx+16+kw,ty);ty+=29};
       line(s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${s.length} ${fmt(num(it.len),0,L)} ${s.mm}   ·   ${fmt(c.q,0,L)} ${s.pcs}`,true);
       line(s.color,`${it.color||'—'}   ·   ${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
       line(s.sides,`${sidesText(it.prof,L)} ${s.mm}`);
-      line(s.angles,angText(it.prof,s.hem,L));
+      line(s.bends,marksText(it.prof,s.hem,L),true);
+      line(`${s.sheets} ${shW()}×${shL()}`,c.noLen?'—':c.per>0?`${c.per} ${s.perSheet}  →  ${s.sheetsWord(c.sheets)}`:s.tooLong);
       line(s.note,it.note||'—');
     });
-    x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(clip(x,s.foot,W-2*M),M,H-M+10);
+    x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(clip(x,s.foot[0],W-2*M),M,H-M-14);x.fillText(clip(x,s.foot[1],W-2*M),M,H-M+12);
     out.push(cv);
   }
   return out;
@@ -570,9 +600,25 @@ const fname=ext=>`${SH[S.sheetLang].file}-${(S.order.head.site||'').replace(/[^\
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
 const canShareFiles=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}))}catch(e){return false}};
 async function shareBlob(blob,name,type){const f=new File([blob],name,{type});if(!(navigator.canShare&&navigator.canShare({files:[f]})))return false;try{await navigator.share({files:[f],title:name})}catch(e){if(e&&e.name==='AbortError')return true;throw e}return true}
+/* the order travels inside every PDF (document keywords), so a PDF can be opened again here or imported into a database later */
+function b64urlEncode(str){const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64urlDecode(v){v=v.replace(/-/g,'+').replace(/_/g,'/');while(v.length%4)v+='=';const bin=atob(v),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new TextDecoder().decode(bytes)}
+const orderPayload=()=>({app:'pellitilaus',kind:'order',v:DATA_V,appVersion:APP_VERSION,exportedAt:now(),sheetLang:S.sheetLang,sheet:S.sheet,order:{id:S.order.id,createdAt:S.order.createdAt,head:S.order.head,items:S.order.items}});
+const str=(v,n)=>String(v??'').slice(0,n);
+function sanitizeProf(raw){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)return null;const p={key:typeof raw.key==='string'?raw.key.slice(0,20):'',name:str(raw.name,80),segs:raw.segs.slice(0,40).map(v=>Math.max(0,num(v))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};fixProf(p);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;return p}
+function sanitizeItem(raw){const prof=raw&&sanitizeProf(raw.prof);if(!prof)return null;const it={prof,len:Math.max(0,num(raw.len)),qty:Math.max(1,Math.round(num(raw.qty,1))),color:str(raw.color,40),t:num(raw.t,.5)||.5,note:str(raw.note,200)};if(typeof raw.id==='string'&&raw.id.length<=64)it.id=raw.id;if(typeof raw.createdAt==='string')it.createdAt=raw.createdAt.slice(0,40);return it}
+$('#pdfFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const txt=new TextDecoder('latin1').decode(await f.arrayBuffer()),m=txt.match(/pellitilaus-data:v(\d+):([A-Za-z0-9_-]+)/);if(!m)throw 0;
+    const d=JSON.parse(b64urlDecode(m[2]));if(!d||d.kind!=='order'||!d.order||!Array.isArray(d.order.items))throw 0;
+    const items=d.order.items.slice(0,500).map(sanitizeItem).filter(Boolean),h=d.order.head||{},head={};for(const k of HEAD.map(x=>x[0]))head[k]=str(h[k],300);
+    S.order=withIds({id:typeof d.order.id==='string'?d.order.id.slice(0,64):uid(),createdAt:typeof d.order.createdAt==='string'?d.order.createdAt.slice(0,40):now(),head,items});
+    if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet={w:num(d.sheet.w),l:num(d.sheet.l)};if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
+    S.editIdx=-1;persist();renderAll();if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',{n:items.length}))}
+  catch(err){toast(t('pdfBad'))}});
 async function buildFile(kind){
   const pages=await renderPages();
-  if(kind==='pdf'){const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});pages.forEach((c,i)=>{if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,210,297)});return doc.output('blob')}
+  if(kind==='pdf'){const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+    doc.setDocumentProperties({title:'Pellitilaus '+new Date().toISOString().slice(0,10),subject:'Pellitilaus order',creator:'Pellitilaus '+APP_VERSION,keywords:`pellitilaus-data:v${DATA_V}:`+b64urlEncode(JSON.stringify(orderPayload()))});pages.forEach((c,i)=>{if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,210,297)});return doc.output('blob')}
   const all=document.createElement('canvas');all.width=1240;all.height=1754*pages.length;const x=all.getContext('2d');pages.forEach((c,i)=>x.drawImage(c,0,i*1754));return await new Promise(r=>all.toBlob(r,'image/png'))
 }
 async function exportFile(kind,share){
@@ -590,8 +636,8 @@ async function tplExport(){
 }
 $('#tplFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d&&Array.isArray(d.templates)?d.templates:null;if(!list)throw 0;let n=0;
-    for(const raw of list){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)continue;const p={key:typeof raw.key==='string'?raw.key:'',name:String(raw.name||'').slice(0,80),segs:raw.segs.slice(0,40).map(v=>Math.max(0,num(v))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};fixProf(p);
-      const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;if(j>=0){p.id=p.id||S.lib[j].id;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));n++}
+    for(const raw of list){const p=sanitizeProf(raw);if(!p)continue;
+      const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(j>=0){p.id=p.id||S.lib[j].id;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));n++}
     if(!n)throw 0;renderChips();persist();toast(t('tplImported',{n}))}catch(err){toast(t('tplBad'))}});
 
 /* ---------- tabs ---------- */
