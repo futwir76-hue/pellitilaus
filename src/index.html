@@ -800,6 +800,14 @@ function sketchRecognize(raw){
   return{key:'',name:'',segs,bends,paint:-1,rot,_pts:V.map(([x,y])=>[x,-y]),_hs:hemS?hemS.d:0,_he:hemE?hemE.d:0}}
 // цвета темы для canvas: light-dark() canvas не понимает, поэтому берём вычисленный цвет
 const skCol=v=>{skc.style.color=`var(${v})`;return getComputedStyle(skc).color};
+// загибы на рисунке: короткая линия назад вдоль первой/последней стороны, сбоку по направлению загиба
+function skHemDraw(c,P,col){if(!P||P.length<2)return;const L=20,g=7,hook=(M,Q,d)=>{
+    // M — конец стороны, Q — соседняя точка той же стороны; в математических координатах (y вверх)
+    const mx=M[0],my=-M[1],h=Math.atan2(-Q[1]-my,Q[0]-mx)+Math.PI,nx=-Math.sin(h)*d,ny=Math.cos(h)*d,
+      X=[mx+nx*g,my+ny*g],T=[X[0]-Math.cos(h)*L,X[1]-Math.sin(h)*L];
+    c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(mx,-my);c.quadraticCurveTo(mx+Math.cos(h)*g*.8+nx*g/2,-(my+Math.sin(h)*g*.8+ny*g/2),X[0],-X[1]);c.lineTo(T[0],-T[1]);c.stroke()};
+  // начало: идём от загиба к стороне, поэтому направление стороны «назад» и знак поворота обратный
+  if(SK.hs)hook(P[0],P[1],-SK.hs);if(SK.he)hook(P[P.length-1],P[P.length-2],SK.he)}
 function skPaint(){const c=skc.getContext('2d'),k=devicePixelRatio||1;
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,skc.width,skc.height);c.setTransform(k,0,0,k,0,0);c.lineCap=c.lineJoin='round';
   const line=(P,col,w)=>{if(P.length<2)return;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(P[0][0],P[0][1]);P.slice(1).forEach(p=>c.lineTo(p[0],p[1]));c.stroke()};
@@ -809,9 +817,9 @@ function skPaint(){const c=skc.getContext('2d'),k=devicePixelRatio||1;
       const q=V[V.length-1],h=Math.atan2(SK.cur[1]-q[1],SK.cur[0]-q[0]);let txt;
       if(V.length>1){const p0=V[V.length-2];let tt=(h-Math.atan2(q[1]-p0[1],q[0]-p0[0]))/RAD;while(tt>180)tt-=360;while(tt<-180)tt+=360;txt=Math.round(180-Math.abs(tt))+'°'}else txt=((Math.round(-h/RAD)%360+360)%360)+'°';
       c.font='600 14px "Fira Sans",Arial,sans-serif';c.fillStyle=ink;c.fillText(txt,SK.cur[0]+10,SK.cur[1]-10)}
-    c.fillStyle=ink;V.forEach(([x,y],i)=>{c.beginPath();c.arc(x,y,i?4:5.5,0,7);c.fill()});$('#skPh').hidden=V.length>0;return}
+    skHemDraw(c,V,skCol('--paint'));c.fillStyle=ink;V.forEach(([x,y],i)=>{c.beginPath();c.arc(x,y,i?4:5.5,0,7);c.fill()});$('#skPh').hidden=V.length>0;return}
   line(SK.pts,skCol(SK.prof?'--mute':'--ink'),SK.prof?3:4);
-  if(SK.prof)line(SK.prof._pts,skCol('--paint'),3);
+  if(SK.prof)line(SK.prof._pts,skCol('--paint'),3);if(SK.base)skHemDraw(c,SK.base._pts,skCol('--paint'));
   $('#skPh').hidden=SK.pts.length>0}
 function skSetMode(m){if(S.skMode!==m){S.skMode=m;persist();A.skClear()}skMode()}
 function skMode(){const pts=S.skMode==='pts';$('#skMF').setAttribute('aria-pressed',String(!pts));$('#skMP').setAttribute('aria-pressed',String(pts));
