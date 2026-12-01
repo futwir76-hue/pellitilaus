@@ -143,6 +143,18 @@ async def run(url):
             for(let i=1;i<=30;i++)P.push([240,200+i*4]);const p=sketchRecognize(P);return p&&p.bends.map(b=>b.a).join()})()""")
         check(r == '0,90', 'набросок: крючок на конце → загиб', str(r))
 
+        # эскиз «по точкам»: три касания → 2 стороны, угол 90° (линии с привязкой)
+        await ev("location.hash='draw'")
+        await page.wait_for_timeout(300)
+        await page.click('#skMP')
+        bx = await page.locator('#skc').bounding_box()
+        for x, y in [(60, 60), (62, 200), (220, 203)]:
+            await page.mouse.click(bx['x'] + x, bx['y'] + y)
+        r = await ev("[...document.querySelectorAll('[data-sk]')].length+'/'+[...document.querySelectorAll('[data-ska]')].map(i=>i.value).join()")
+        check(r == '2/90', 'эскиз по точкам: ровные линии и угол', r)
+        await page.click('#skMF')
+        await ev("location.hash='profile'")
+
         # без сети
         await ctx.set_offline(True)
         await page.reload()
