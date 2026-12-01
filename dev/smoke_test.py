@@ -70,6 +70,21 @@ async def run(url):
         check(await ev("document.querySelector('#ver').textContent") ==
               open(os.path.join(ROOT, 'VERSION')).read().strip(), 'версия в подвале')
 
+        # язык по умолчанию и тема
+        check(await ev("document.documentElement.lang") == 'fi', 'по умолчанию финский (браузер ru-RU)')
+        check(await ev("[...document.querySelectorAll('.lang button')].map(b=>b.dataset.lang).join()") == 'fi,en,ru',
+              'порядок языков FI EN RU')
+        t0 = await ev("document.documentElement.dataset.theme||''")
+        await page.click('#bTheme')
+        t1 = await ev("document.documentElement.dataset.theme")
+        await page.click('#bTheme')
+        t2 = await ev("document.documentElement.dataset.theme")
+        saved = await ev("JSON.parse(localStorage.getItem('pellitilaus.v1')).theme")
+        check(t0 == '' and t1 in ('light', 'dark') and t2 != t1 and saved == t2, 'переключатель темы', f'{t0}/{t1}/{t2}/{saved}')
+        await page.reload()
+        await page.wait_for_timeout(800)
+        check(await ev("document.documentElement.dataset.theme") == t2, 'тема запоминается')
+
         # обязательная длина
         await page.click('#bAdd')
         check(await ev("document.querySelector('#ilen').closest('label').classList.contains('err')"),

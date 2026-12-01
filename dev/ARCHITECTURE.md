@@ -44,7 +44,7 @@
 ## Сохранённые данные (`localStorage['pellitilaus.v1']`, `v: 2`)
 
 ```js
-{ v: 2, app: '1.1.0', ts, lang, sheetLang,
+{ v: 2, app: '1.1.0', ts, lang, theme, sheetLang,   // theme: '' | 'light' | 'dark'
   prof, item: {len, qty, color, t, note},   // редактор и поля позиции
   order: { id, createdAt, sample?, head: {site, client, contact, phone, date, note},
            items: [{ id, createdAt, updatedAt?, prof, len, qty, color, t, note }] },
