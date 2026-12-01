@@ -46,6 +46,12 @@ h1,h2,.big{font-family:"Fira Sans Condensed","Fira Sans",Arial,sans-serif}
 .badge{background:var(--hv);color:var(--hvink);border-radius:99px;padding:0 8px;font-size:14px;line-height:22px}
 main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
 .view[hidden]{display:none}
+.skw{position:relative;height:min(58vh,480px);background-color:var(--sheet);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);background-size:40px 40px;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+.skw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+/* .ph[hidden] иначе перебивается display:flex */
+.skw .ph[hidden]{display:none}
+.skw .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--mute);pointer-events:none;font-size:15px}
+.skprev{height:200px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--sheet)}
 .pgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
 .sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:12px;z-index:2}
 .fig{position:relative;height:min(60vh,500px);background-color:var(--sheet);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
@@ -158,6 +164,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
     <a href="#profile" id="t-profile"><span data-t="tabProfile">Профиль</span></a>
     <a href="#order" id="t-order"><span data-t="tabOrder">Заказ</span> <span class="badge" id="cnt">0</span></a>
     <a href="#sheet" id="t-sheet"><span data-t="tabSheet">Лист заказа</span></a>
+    <a href="#draw" id="t-draw" data-ta="tabDraw"><span aria-hidden="true">✎ β</span></a>
   </nav>
 </header>
 <main>
@@ -238,6 +245,25 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
   </div>
 </section>
 
+<section class="view" id="v-draw" aria-labelledby="t-draw" hidden>
+  <div class="pgrid">
+    <div>
+      <div class="skw" id="skw"><canvas id="skc"></canvas><div class="ph" id="skPh" data-t="skHint"></div></div>
+      <div class="acts"><button class="btn" data-act="skClear" data-t="skClear"></button></div>
+    </div>
+    <div class="panel">
+      <h2 data-t="skTitle"></h2>
+      <p class="note" data-t="skNote"></p>
+      <p class="status" id="skMsg" aria-live="polite"></p>
+      <div id="skRes" hidden>
+        <div class="skprev" id="skPrev" role="img" data-ta="figLabel"></div>
+        <div id="skSegs"></div>
+        <div class="acts"><button class="btn pri" data-act="skUse" data-t="skUse"></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="view" id="v-sheet" aria-labelledby="t-sheet" hidden>
   <div class="panel">
     <h2 data-t="sheetTitle"></h2>
@@ -277,7 +303,7 @@ const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
 
 /* ---------- interface text ---------- */
 const UI={
-ru:{themeLight:'Светлая тема',themeDark:'Тёмная тема',title:'Заказ жестянки',intro:'Рисуешь профиль по сторонам и углам, собираешь заказ и отправляешь лист поставщику.',langGroup:'Язык',sections:'Разделы',tabProfile:'Профиль',tabOrder:'Заказ',tabSheet:'Лист заказа',figLabel:'Чертёж профиля',
+ru:{tabDraw:'Набросок пальцем (эксперимент)',skTitle:'Набросок пальцем · эксперимент',skNote:'Нарисуй профиль одной линией: прямые участки, углы, загиб — крючком на конце. Приложение выпрямит линии, подберёт углы и предложит размеры. Впиши свои размеры и перенеси в профиль.',skHint:'Рисуй здесь пальцем',skClear:'Очистить',skUse:'Перенести в профиль',skFound:'Распознано сторон: {n}. Впиши размеры.',skFail:'Не получилось распознать. Нарисуй крупнее, одной линией.',themeLight:'Светлая тема',themeDark:'Тёмная тема',title:'Заказ жестянки',intro:'Рисуешь профиль по сторонам и углам, собираешь заказ и отправляешь лист поставщику.',langGroup:'Язык',sections:'Разделы',tabProfile:'Профиль',tabOrder:'Заказ',tabSheet:'Лист заказа',figLabel:'Чертёж профиля',
  blankW:'Развёртка',mm:'мм',fromSheet:'Из листа {w}×{l} мм',wider:'шире листа!',waste:'отход {x} мм',onePiece:'1 шт этой длины',kg:'кг',m2:'м²',legPaint:'красная линия — лицевая (окрашенная) сторона',legStart:'начало: сторона 1',
  editing:'Редактируешь позицию {n}',cancel:'Отменить',templates:'Шаблоны',sides:'Стороны и гибы',sidesHint:'наружные размеры, мм',pname:'Название профиля',side:'Сторона {i}',delSide:'Удалить сторону {i}',bend:'гиб {i}–{j}',angleAria:'Угол между сторонами {i} и {j}',left:'↶ влево',right:'↷ вправо',hemTag:'загиб 180°',hem:'загиб',
  addSide:'+ Сторона',hemStart:'+ Загиб в начале',hemEnd:'+ Загиб в конце',mirror:'Зеркально',rot:'Повернуть вид',flipPaint:'Окраска на другую сторону',undo:'↩ Отменить',newp:'Новый профиль',
@@ -290,7 +316,7 @@ ru:{themeLight:'Светлая тема',themeDark:'Тёмная тема',title
  sheetTitle:'Лист заказа',sheetLang:'Язык листа',sheetNote:'PDF с чертежами для поставщика или гибочного цеха. Красная линия — окрашенная сторона, точка — начало отсчёта сторон.',dlPdf:'Скачать PDF',dlPng:'Скачать картинку',copy:'Копировать текст',
  dlNote:'Если кнопки скачивания не появились, удерживай картинку листа ниже, чтобы сохранить её.',preparing:'Готовлю файл…',saved:'Файл сохранён',declined:'Сохранение отменено',noHost:'Это приложение не сохраняет файлы, открой страницу в браузере',rate:'Подожди пару секунд и нажми ещё раз',saveFail:'Не получилось сохранить файл',pdfLib:' (не загрузилась библиотека PDF)',
  copied:'Текст скопирован, вставь его в письмо или сообщение',copyFail:'Не получилось скопировать в этом окне',drawing:'Готовлю лист…',drawFail:'Не удалось нарисовать лист.',pageAlt:'Лист заказа, страница {n}',install:'Установить',installTxt:'Поставь приложение на телефон, оно будет работать без интернета.',iosHint:'Чтобы установить: нажми «Поделиться», затем «На экран „Домой“».',gotIt:'Понятно',sharePdf:'Отправить PDF',downloading:'Файл скачивается',shareDone:'Готово',tplExport:'Экспорт шаблонов',tplImport:'Импорт шаблонов',tplImported:'Добавлено шаблонов: {n}',tplBad:'Это не файл шаблонов',tplNone:'Сначала сохрани хотя бы один свой шаблон',localOnly:'Все данные хранятся только на этом устройстве',sheetW:'Ширина листа, мм',sheetL:'Длина листа, мм',perSheetV:'{n} шт',stripsHint:'впиши длину детали',sheetsFor:'на {q} шт: {s}',tooLong:'длиннее листа, нужен стык',sheetsTot:'Листов {w}×{l}',marks:'Гибы от края, мм',marksLeg:'↑ к окрашенной стороне, ↓ от неё, угол внутренний',needLen:'Впиши длину детали',needQty:'Укажи количество',noLen:'нет длины',pdfOpen:'Открыть из PDF',pdfReplace:'Заменить текущий заказ?',pdfLoaded:'Заказ загружен из PDF, позиций: {n}',pdfBad:'В этом PDF нет данных заказа'},
-en:{themeLight:'Light theme',themeDark:'Dark theme',title:'Flashing order',intro:'Draw a profile from its sides and angles, build the order and send the sheet to your supplier.',langGroup:'Language',sections:'Sections',tabProfile:'Profile',tabOrder:'Order',tabSheet:'Order sheet',figLabel:'Profile drawing',
+en:{tabDraw:'Finger sketch (experimental)',skTitle:'Finger sketch · experimental',skNote:'Draw the profile in one stroke: straight runs, corners, a hem as a small hook at the end. The app straightens the lines, picks the angles and suggests sizes. Enter your sizes and move it to the profile.',skHint:'Draw here with your finger',skClear:'Clear',skUse:'Move to profile',skFound:'Sides found: {n}. Enter the sizes.',skFail:'Could not recognise it. Draw bigger, in one stroke.',themeLight:'Light theme',themeDark:'Dark theme',title:'Flashing order',intro:'Draw a profile from its sides and angles, build the order and send the sheet to your supplier.',langGroup:'Language',sections:'Sections',tabProfile:'Profile',tabOrder:'Order',tabSheet:'Order sheet',figLabel:'Profile drawing',
  blankW:'Blank width',mm:'mm',fromSheet:'From a {w}×{l} mm sheet',wider:'wider than the sheet!',waste:'waste {x} mm',onePiece:'1 piece at this length',kg:'kg',m2:'m²',legPaint:'red line = face (painted) side',legStart:'start: side 1',
  editing:'Editing item {n}',cancel:'Cancel',templates:'Templates',sides:'Sides and bends',sidesHint:'outside dimensions, mm',pname:'Profile name',side:'Side {i}',delSide:'Remove side {i}',bend:'bend {i}–{j}',angleAria:'Angle between sides {i} and {j}',left:'↶ left',right:'↷ right',hemTag:'hem 180°',hem:'hem',
  addSide:'+ Side',hemStart:'+ Hem at start',hemEnd:'+ Hem at end',mirror:'Mirror',rot:'Rotate view',flipPaint:'Flip painted side',undo:'↩ Undo',newp:'New profile',
@@ -303,7 +329,7 @@ en:{themeLight:'Light theme',themeDark:'Dark theme',title:'Flashing order',intro
  sheetTitle:'Order sheet',sheetLang:'Sheet language',sheetNote:'A PDF with drawings for the supplier or bending shop. Red line = painted side, dot = where side numbering starts.',dlPdf:'Download PDF',dlPng:'Download image',copy:'Copy text',
  dlNote:'If the download buttons don’t appear, press and hold the sheet image below to save it.',preparing:'Preparing the file…',saved:'File saved',declined:'Save cancelled',noHost:'This app can’t save files, open the page in a browser',rate:'Wait a couple of seconds and try again',saveFail:'Couldn’t save the file',pdfLib:' (the PDF library didn’t load)',
  copied:'Text copied, paste it into an email or message',copyFail:'Couldn’t copy in this window',drawing:'Preparing the sheet…',drawFail:'Couldn’t draw the sheet.',pageAlt:'Order sheet, page {n}',install:'Install',installTxt:'Install the app on your phone so it works offline.',iosHint:'To install: tap Share, then Add to Home Screen.',gotIt:'Got it',sharePdf:'Share PDF',downloading:'Downloading the file',shareDone:'Done',tplExport:'Export templates',tplImport:'Import templates',tplImported:'Templates added: {n}',tplBad:'This isn’t a templates file',tplNone:'Save at least one template of your own first',localOnly:'All data stays on this device only',sheetW:'Sheet width, mm',sheetL:'Sheet length, mm',perSheetV:'{n} pcs',stripsHint:'enter the piece length',sheetsFor:'for {q} pcs: {s}',tooLong:'longer than the sheet, needs a joint',sheetsTot:'Sheets {w}×{l}',marks:'Bends from the edge, mm',marksLeg:'↑ towards the painted side, ↓ away from it, inside angle',needLen:'Enter the piece length',needQty:'Enter the quantity',noLen:'no length',pdfOpen:'Open from PDF',pdfReplace:'Replace the current order?',pdfLoaded:'Order loaded from PDF, items: {n}',pdfBad:'This PDF has no order data'},
-fi:{themeLight:'Vaalea teema',themeDark:'Tumma teema',title:'Pellitilaus',intro:'Piirrä profiili sivujen ja kulmien mukaan, kokoa tilaus ja lähetä lomake toimittajalle.',langGroup:'Kieli',sections:'Osiot',tabProfile:'Profiili',tabOrder:'Tilaus',tabSheet:'Lomake',figLabel:'Profiilin piirros',
+fi:{tabDraw:'Luonnos sormella (kokeilu)',skTitle:'Luonnos sormella · kokeilu',skNote:'Piirrä profiili yhdellä vedolla: suorat osat, kulmat, taite pienenä koukkuna päässä. Sovellus suoristaa viivat, valitsee kulmat ja ehdottaa mittoja. Kirjoita omat mitat ja siirrä profiiliin.',skHint:'Piirrä tähän sormella',skClear:'Tyhjennä',skUse:'Siirrä profiiliin',skFound:'Sivuja tunnistettu: {n}. Kirjoita mitat.',skFail:'Tunnistus ei onnistunut. Piirrä isommin, yhdellä vedolla.',themeLight:'Vaalea teema',themeDark:'Tumma teema',title:'Pellitilaus',intro:'Piirrä profiili sivujen ja kulmien mukaan, kokoa tilaus ja lähetä lomake toimittajalle.',langGroup:'Kieli',sections:'Osiot',tabProfile:'Profiili',tabOrder:'Tilaus',tabSheet:'Lomake',figLabel:'Profiilin piirros',
  blankW:'Levennys',mm:'mm',fromSheet:'{w}×{l} mm levystä',wider:'levyä leveämpi!',waste:'hukka {x} mm',onePiece:'1 kpl tällä pituudella',kg:'kg',m2:'m²',legPaint:'punainen viiva = maalipinta (näkyvä puoli)',legStart:'alku: sivu 1',
  editing:'Muokkaat riviä {n}',cancel:'Peruuta',templates:'Mallit',sides:'Sivut ja kulmat',sidesHint:'ulkomitat, mm',pname:'Profiilin nimi',side:'Sivu {i}',delSide:'Poista sivu {i}',bend:'kulma {i}–{j}',angleAria:'Sivujen {i} ja {j} välinen kulma',left:'↶ vasen',right:'↷ oikea',hemTag:'taite 180°',hem:'taite',
  addSide:'+ Sivu',hemStart:'+ Taite alkuun',hemEnd:'+ Taite loppuun',mirror:'Peilaa',rot:'Käännä näkymää',flipPaint:'Vaihda maalipinta',undo:'↩ Kumoa',newp:'Uusi profiili',
@@ -583,13 +609,15 @@ const A={
     pdfArm=0;b.textContent=t('pdfOpen');$('#pdfFile').click()},
   pdf(){exportFile('pdf')},png(){exportFile('png')},sharePdf(){exportFile('pdf',true)},
   tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
-  theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist()},
+  theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist();skPaint()},
+  skClear(){SK.pts=[];SK.prof=null;skPaint();skShow()},
+  skUse(){if(!SK.prof)return;push();const{_pts,...p}=SK.prof;p.segs=p.segs.map(v=>Math.max(0,num(v)));S.prof=clone(p);S.editIdx=-1;profChanged(true);location.hash='profile'},
   copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
 };
 document.addEventListener('click',e=>{
   const lb=e.target.closest('.lang button');if(lb){setLang(lb.dataset.lang);return}
   const b=e.target.closest('[data-act]');if(!b)return;const fn=A[b.dataset.act];if(fn){e.preventDefault();fn(b.dataset.i!=null?+b.dataset.i:undefined)}});
-function setLang(l){if(!LANGS.includes(l)||l===S.lang)return;S.lang=l;applyLang();const ib=$('#instBar');if(!ib.hidden&&ib.dataset.k)$('#instTxt').textContent=t(ib.dataset.k);renderChips();renderEditor();renderRead();renderOrder();drawMain();$('#bClear').textContent=t('clear');status('');persist()}
+function setLang(l){if(!LANGS.includes(l)||l===S.lang)return;S.lang=l;applyLang();const ib=$('#instBar');if(!ib.hidden&&ib.dataset.k)$('#instTxt').textContent=t(ib.dataset.k);renderChips();renderEditor();renderRead();renderOrder();drawMain();$('#bClear').textContent=t('clear');if(SK.prof||SK.pts.length)skShow();status('');persist()}
 
 /* ---------- order sheet ---------- */
 const fiDate=(s,lang)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(LOCALE[lang]):''};
@@ -688,9 +716,86 @@ $('#tplFile').addEventListener('change',async e=>{const f=e.target.files&&e.targ
     if(!n)throw 0;renderChips();persist();toast(t('tplImported',{n}))}catch(err){toast(t('tplBad'))}});
 
 /* ---------- tabs ---------- */
-const VIEWS=['profile','order','sheet'];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'profile';VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==v;const tb=$('#t-'+k);if(k===v)tb.setAttribute('aria-current','page');else tb.removeAttribute('aria-current')});if(v==='profile')requestAnimationFrame(drawMain);if(v==='order')renderOrder();if(v==='sheet')renderSheet()}
+const VIEWS=['profile','order','sheet','draw'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'profile';VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==v;const tb=$('#t-'+k);if(k===v)tb.setAttribute('aria-current','page');else tb.removeAttribute('aria-current')});if(v==='profile')requestAnimationFrame(drawMain);if(v==='order')renderOrder();if(v==='sheet')renderSheet();if(v==='draw')requestAnimationFrame(skFit)}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+
+/* ---------- набросок пальцем (эксперимент) ---------- */
+// Распознавание: упрощение линии (Рамер — Дуглас — Пекер), склейка почти прямых участков,
+// крючок на конце → загиб 180°, углы округляются до типовых. Размеры — оценка по пропорциям.
+const SK={pts:[],draw:false,prof:null};
+const skc=$('#skc');
+function skFit(){const r=skc.getBoundingClientRect();if(!r.width)return;const k=devicePixelRatio||1;skc.width=Math.round(r.width*k);skc.height=Math.round(r.height*k);skPaint()}
+function rdp(P,eps){if(P.length<3)return P.slice();const[a,b]=[P[0],P[P.length-1]],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;let im=0,dm=-1;
+  for(let i=1;i<P.length-1;i++){const d=Math.abs((P[i][0]-a[0])*dy-(P[i][1]-a[1])*dx)/l;if(d>dm){dm=d;im=i}}
+  if(dm<=eps)return[a,b];return rdp(P.slice(0,im+1),eps).slice(0,-1).concat(rdp(P.slice(im),eps))}
+const SK_ANG=[45,90,120,135,150];
+function sketchRecognize(raw){
+  // raw — точки экрана (y вниз); дальше математические координаты (y вверх)
+  const P=raw.map(([x,y])=>[x,-y]);if(P.length<2)return null;
+  let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;P.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+  const diag=Math.hypot(x1-x0,y1-y0);if(diag<30)return null;
+  const segsOf=V=>V.slice(1).map((p,i)=>{const dx=p[0]-V[i][0],dy=p[1]-V[i][1];return{l:Math.hypot(dx,dy),h:Math.atan2(dy,dx)}});
+  const turn=(a,b)=>{let t=(b.h-a.h)/RAD;while(t>180)t-=360;while(t<-180)t+=360;return t};
+  // 1) крючки ищем на подробной линии: короткий кусок у конца, где направление разворачивается на ≥ 135°
+  let F=rdp(P,Math.max(1.5,diag*.008));
+  // дрожание пальца: убрать крошечные отрезки, особенно на концах (у них случайное направление)
+  const minL=Math.max(3,diag*.01),d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  while(F.length>2&&d2(F[0],F[1])<minL)F.splice(1,1);while(F.length>2&&d2(F[F.length-1],F[F.length-2])<minL)F.splice(F.length-2,1);
+  for(let i=1;i<F.length-1;)if(d2(F[i],F[i-1])<minL)F.splice(i,1);else i++;
+  const FG=segsOf(F),total=FG.reduce((a,g)=>a+g.l,0);
+  const hookAt=(idx)=>{let len=0,tt=0;for(let k=1;k<FG.length;k++){const a=FG[idx(k-1)],b=FG[idx(k)];len+=a.l;tt+=idx===I?turn(a,b):turn(b,a);if(len>total*.15)break;if(Math.abs(tt)>=135)return{k,d:tt>0?1:-1}}return null};
+  const I=k=>k,R=k=>FG.length-1-k;
+  const hemS=hookAt(I);if(hemS)F=F.slice(hemS.k);
+  const hemE=FG.length-(hemS?hemS.k:0)>1?hookAt(R):null;if(hemE)F=F.slice(0,F.length-hemE.k);
+  if(F.length<2)return null;
+  // 2) основная линия: упрощение, без крошек, почти прямые участки склеиваются
+  let V=rdp(F,Math.max(4,diag*.025));
+  for(let ch=true;ch;){ch=false;const S2=segsOf(V);
+    for(let i=0;i<S2.length;i++)if(S2.length>1&&S2[i].l<diag*.04){V.splice(i===S2.length-1?i:i+1,1);ch=true;break}
+    if(ch)continue;
+    for(let i=0;i<S2.length-1;i++)if(Math.abs(turn(S2[i],S2[i+1]))<15){V.splice(i+1,1);ch=true;break}
+    if(ch)continue;
+    // короткий хвостик у конца с небольшим поворотом — это не сторона, а смазанный конец
+    const n2=S2.length;if(n2>1){if(S2[0].l<diag*.08&&Math.abs(turn(S2[0],S2[1]))<45){V.splice(1,1);ch=true;continue}
+      if(S2[n2-1].l<diag*.08&&Math.abs(turn(S2[n2-2],S2[n2-1]))<45){V.splice(n2-1,1);ch=true;continue}}
+    // скруглённый угол: короткий кусок между поворотами в одну сторону, в сумме ≤ 120° → один угол
+    for(let i=1;i<n2-1;i++){const t1=turn(S2[i-1],S2[i]),t2=turn(S2[i],S2[i+1]);
+      if(S2[i].l<total*.05&&t1*t2>0&&Math.abs(t1+t2)<=120){const A=V[i-1],B=V[i],C=V[i+1],D=V[i+2],ux=B[0]-A[0],uy=B[1]-A[1],vx=D[0]-C[0],vy=D[1]-C[1],den=ux*vy-uy*vx;
+        if(Math.abs(den)<1e-9)continue;const tt=((C[0]-A[0])*vy-(C[1]-A[1])*vx)/den;V.splice(i,2,[A[0]+ux*tt,A[1]+uy*tt]);ch=true;break}}}
+  const G=segsOf(V);
+  if(!G.length)return null;
+  const segs=[],bends=[];
+  const big=Math.max(...G.map(g=>g.l)),est=l=>Math.max(5,Math.round(l/big*100/5)*5);
+  if(hemS){segs.push(10);bends.push({a:0,d:hemS.d})}
+  G.forEach((g,i)=>{segs.push(est(g.l));if(i<G.length-1){const tt=turn(g,G[i+1]),A=180-Math.abs(tt);
+    bends.push({a:A<25?0:SK_ANG.reduce((m,v)=>Math.abs(v-A)<Math.abs(m-A)?v:m),d:tt>0?1:-1})}});
+  if(hemE){bends.push({a:0,d:hemE.d});segs.push(10)}
+  // вид: направление первой стороны, округлено до 15°; при загибе в начале первая сторона идёт назад
+  const h0=G[0].h/RAD,r45=Math.round(h0/45)*45;let rot=(Math.abs(h0-r45)<10?r45:Math.round(h0/15)*15)+(hemS?180:0);rot=((rot%360)+360)%360;
+  return{key:'',name:'',segs,bends,paint:-1,rot,_pts:V.map(([x,y])=>[x,-y])}}
+// цвета темы для canvas: light-dark() canvas не понимает, поэтому берём вычисленный цвет
+const skCol=v=>{skc.style.color=`var(${v})`;return getComputedStyle(skc).color};
+function skPaint(){const c=skc.getContext('2d'),k=devicePixelRatio||1;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,skc.width,skc.height);c.setTransform(k,0,0,k,0,0);c.lineCap=c.lineJoin='round';
+  const line=(P,col,w)=>{if(P.length<2)return;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(P[0][0],P[0][1]);P.slice(1).forEach(p=>c.lineTo(p[0],p[1]));c.stroke()};
+  line(SK.pts,skCol(SK.prof?'--mute':'--ink'),SK.prof?3:4);
+  if(SK.prof)line(SK.prof._pts,skCol('--paint'),3);
+  $('#skPh').hidden=SK.pts.length>0}
+function skShow(){const p=SK.prof,res=$('#skRes');res.hidden=!p;
+  if(!p){$('#skMsg').textContent=SK.pts.length?t('skFail'):'';return}
+  $('#skMsg').textContent=t('skFound',{n:p.segs.length});
+  $('#skSegs').innerHTML=p.segs.map((L,i)=>{const hem=(i===0&&p.bends[0]&&num(p.bends[0].a)<1)||(i===p.segs.length-1&&p.bends[i-1]&&num(p.bends[i-1].a)<1);
+    return`<div class="seg"><span class="lab">${esc(t('side',{i:i+1}))}</span><span class="inp"><input data-sk="${i}" inputmode="decimal" autocomplete="off" value="${esc(L)}" aria-label="${esc(t('side',{i:i+1}))}, ${esc(t('mm'))}"><span>${esc(t('mm'))}</span></span>${hem?`<span class="hint">${esc(t('hem'))}</span>`:'<span></span>'}</div>`}).join('');
+  skPrev()}
+function skPrev(){const f=$('#skPrev'),W=f.clientWidth,H=f.clientHeight;if(!SK.prof||!W)return;f.innerHTML=svgProfile(SK.prof,W,H,{...pageSvg,fs:13})}
+const skXY=e=>{const r=skc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+skc.addEventListener('pointerdown',e=>{e.preventDefault();skc.setPointerCapture(e.pointerId);SK.draw=true;SK.prof=null;SK.pts=[skXY(e)];skPaint();$('#skRes').hidden=true;$('#skMsg').textContent=''});
+skc.addEventListener('pointermove',e=>{if(!SK.draw)return;const p=skXY(e),q=SK.pts[SK.pts.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>=2){SK.pts.push(p);skPaint()}});
+const skEnd=()=>{if(!SK.draw)return;SK.draw=false;SK.prof=sketchRecognize(SK.pts);skPaint();skShow()};
+skc.addEventListener('pointerup',skEnd);skc.addEventListener('pointercancel',skEnd);
+$('#skSegs').addEventListener('input',e=>{const i=e.target.dataset.sk;if(i==null||!SK.prof)return;SK.prof.segs[+i]=e.target.value;skPrev()});
+new ResizeObserver(()=>{if(!$('#v-draw').hidden)skFit()}).observe(skc);
 
 /* ---------- boot ---------- */
 function renderAll(){applyLang();renderChips();renderEditor();renderItem();renderRead();renderOrder();drawMain()}

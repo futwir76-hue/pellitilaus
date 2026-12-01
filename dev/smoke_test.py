@@ -65,7 +65,7 @@ async def run(url):
         ev = page.evaluate
 
         check(await ev("typeof window.jspdf?.jsPDF") == 'function', 'jsPDF встроен')
-        check(await ev("document.fonts.check('700 20px \"Fira Sans Condensed\"','Ж')"), 'шрифты загружены')
+        check(await ev("document.fonts.load('700 20px \"Fira Sans Condensed\"','Ж').then(f=>f.length>0)"), 'шрифты загружены')
         check(await ev("navigator.serviceWorker.getRegistration().then(r=>!!r)"), 'service worker')
         check(await ev("document.querySelector('#ver').textContent") ==
               open(os.path.join(ROOT, 'VERSION')).read().strip(), 'версия в подвале')
@@ -125,7 +125,7 @@ async def run(url):
         await page.wait_for_timeout(3200)  # дать уведомлению исчезнуть
         for lang in ['en', 'fi', 'ru']:
             await page.click(f'.lang button[data-lang={lang}]')
-            for tab in ['profile', 'order', 'sheet']:
+            for tab in ['profile', 'order', 'sheet', 'draw']:
                 await ev(f"location.hash='{tab}'")
                 await page.wait_for_timeout(900 if tab == 'sheet' else 200)
                 txt = await ev("document.body.innerText")
@@ -134,6 +134,14 @@ async def run(url):
                 else:
                     left = set(re.findall(r'[А-Яа-яЁё]+', txt)) - {'Русский'}
                 check(not left, f'нет чужих слов: {lang}/{tab}', ', '.join(sorted(left))[:120])
+
+        # набросок пальцем (эксперимент): Г-образная линия → 2 стороны и гиб 90°
+        r = await ev("""(()=>{const P=[];for(let i=0;i<=50;i++)P.push([50,50+i*4]);for(let i=1;i<=50;i++)P.push([50+i*4,250]);
+            const p=sketchRecognize(P);return p&&p.segs.length+'/'+p.bends.map(b=>b.a).join()})()""")
+        check(r == '2/90', 'набросок: распознаётся уголок', str(r))
+        r = await ev("""(()=>{const P=[[52,212],[46,212],[40,212],[35,209],[34,206],[35,203],[40,200]];for(let i=1;i<=50;i++)P.push([40+i*4,200]);
+            for(let i=1;i<=30;i++)P.push([240,200+i*4]);const p=sketchRecognize(P);return p&&p.bends.map(b=>b.a).join()})()""")
+        check(r == '0,90', 'набросок: крючок на конце → загиб', str(r))
 
         # без сети
         await ctx.set_offline(True)
