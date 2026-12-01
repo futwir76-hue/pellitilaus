@@ -1,6 +1,6 @@
 /* Pellitilaus service worker: keeps the app working offline.
    Cache first for speed on site, refresh in the background so the next launch gets updates. */
-const CACHE = 'pellitilaus-1.3.0';
+const CACHE = 'pellitilaus-1.4.0';
 const FILES = [
   './',
   'index.html',

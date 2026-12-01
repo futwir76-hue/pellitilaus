@@ -611,7 +611,7 @@ const A={
   tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
   theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist();skPaint()},
   skClear(){SK.pts=[];SK.prof=null;skPaint();skShow()},
-  skUse(){if(!SK.prof)return;push();const{_pts,...p}=SK.prof;p.segs=p.segs.map(v=>Math.max(0,num(v)));S.prof=clone(p);S.editIdx=-1;profChanged(true);location.hash='profile'},
+  skUse(){if(!SK.prof)return;push();const{_pts,...p}=SK.prof;p.segs=p.segs.map(v=>Math.max(0,num(v)));p.bends=p.bends.map(b=>({a:Math.min(180,Math.max(0,num(b.a,90))),d:b.d}));S.prof=clone(p);S.editIdx=-1;profChanged(true);location.hash='profile'},
   copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
 };
 document.addEventListener('click',e=>{
@@ -786,7 +786,9 @@ function skShow(){const p=SK.prof,res=$('#skRes');res.hidden=!p;
   if(!p){$('#skMsg').textContent=SK.pts.length?t('skFail'):'';return}
   $('#skMsg').textContent=t('skFound',{n:p.segs.length});
   $('#skSegs').innerHTML=p.segs.map((L,i)=>{const hem=(i===0&&p.bends[0]&&num(p.bends[0].a)<1)||(i===p.segs.length-1&&p.bends[i-1]&&num(p.bends[i-1].a)<1);
-    return`<div class="seg"><span class="lab">${esc(t('side',{i:i+1}))}</span><span class="inp"><input data-sk="${i}" inputmode="decimal" autocomplete="off" value="${esc(L)}" aria-label="${esc(t('side',{i:i+1}))}, ${esc(t('mm'))}"><span>${esc(t('mm'))}</span></span>${hem?`<span class="hint">${esc(t('hem'))}</span>`:'<span></span>'}</div>`}).join('');
+    return`<div class="seg"><span class="lab">${esc(t('side',{i:i+1}))}</span><span class="inp"><input data-sk="${i}" inputmode="decimal" autocomplete="off" value="${esc(L)}" aria-label="${esc(t('side',{i:i+1}))}, ${esc(t('mm'))}"><span>${esc(t('mm'))}</span></span>${hem?`<span class="hint">${esc(t('hem'))}</span>`:'<span></span>'}</div>`+
+      // угол после стороны: можно поправить (0 = загиб 180°)
+      (i<p.segs.length-1?`<div class="bend"><span class="lab">${esc(t('bend',{i:i+1,j:i+2}))}</span><span class="inp"><input data-ska="${i}" inputmode="decimal" list="angs" autocomplete="off" value="${esc(p.bends[i].a)}" aria-label="${esc(t('angleAria',{i:i+1,j:i+2}))}"><span>°</span></span><span></span></div>`:'')}).join('');
   skPrev()}
 function skPrev(){const f=$('#skPrev'),W=f.clientWidth,H=f.clientHeight;if(!SK.prof||!W)return;f.innerHTML=svgProfile(SK.prof,W,H,{...pageSvg,fs:13})}
 const skXY=e=>{const r=skc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -794,7 +796,8 @@ skc.addEventListener('pointerdown',e=>{e.preventDefault();skc.setPointerCapture(
 skc.addEventListener('pointermove',e=>{if(!SK.draw)return;const p=skXY(e),q=SK.pts[SK.pts.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>=2){SK.pts.push(p);skPaint()}});
 const skEnd=()=>{if(!SK.draw)return;SK.draw=false;SK.prof=sketchRecognize(SK.pts);skPaint();skShow()};
 skc.addEventListener('pointerup',skEnd);skc.addEventListener('pointercancel',skEnd);
-$('#skSegs').addEventListener('input',e=>{const i=e.target.dataset.sk;if(i==null||!SK.prof)return;SK.prof.segs[+i]=e.target.value;skPrev()});
+$('#skSegs').addEventListener('input',e=>{if(!SK.prof)return;const i=e.target.dataset.sk,j=e.target.dataset.ska;
+  if(i!=null)SK.prof.segs[+i]=e.target.value;else if(j!=null)SK.prof.bends[+j].a=e.target.value;else return;skPrev()});
 new ResizeObserver(()=>{if(!$('#v-draw').hidden)skFit()}).observe(skc);
 
 /* ---------- boot ---------- */
