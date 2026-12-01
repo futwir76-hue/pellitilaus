@@ -775,11 +775,35 @@ function svgProfile(p,W,H,o){
   out+=`<path d="${d}" style="fill:none;stroke:${ink};stroke-width:${lab?2.6:1.8};stroke-linejoin:round;stroke-linecap:round"/>`;
   out+=`<circle cx="${f(SS[0].a[0])}" cy="${f(SS[0].a[1])}" r="${lab?4.5:2.5}" style="fill:${ink}"/>`;
   if(lab){
+    // подписи без наложений: у каждой несколько мест-кандидатов, берётся место с наименьшим штрафом
+    // (налезает на другую подпись, пересекает линию, выходит за чертёж). Далеко отодвинутая — с выноской.
+    const lines=[...OL.map(s=>[s.a,s.b]),...SS.map(s=>[s.a,s.b])],boxes=[],pad=2,hh=fs*1.15,tw=t=>t.length*fs*.6+4;
+    const segHit=(a,b,r)=>{let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1];
+      for(const[pp,q]of[[-dx,a[0]-r.x0],[dx,r.x1-a[0]],[-dy,a[1]-r.y0],[dy,r.y1-a[1]]]){if(Math.abs(pp)<1e-9){if(q<0)return false;continue}const t=q/pp;if(pp<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}return true};
+    const cost=r=>{let c=0;if(r.x0<1||r.y0<1||r.x1>W-1||r.y1>H-1)c+=1e4;
+      for(const b of boxes){const ix=Math.min(r.x1,b.x1)-Math.max(r.x0,b.x0),iy=Math.min(r.y1,b.y1)-Math.max(r.y0,b.y0);if(ix>0&&iy>0)c+=1e3+ix*iy}
+      for(const[a,b]of lines)if(segHit(a,b,r))c+=500;return c};
+    let leads='',texts='';
+    // cands: [x, y, ax, ay] — центр подписи и точка, к которой ведёт выноска; near — дальше этого рисуется выноска
+    const place=(str,cands,near,st,dot)=>{const w=tw(str);let best=null;
+      cands.forEach(([x,y,ax,ay],k)=>{const r={x0:x-w/2-pad,x1:x+w/2+pad,y0:y-hh/2-pad,y1:y+hh/2+pad},c=cost(r)+k*.3+Math.hypot(x-ax,y-ay)*.05;if(!best||c<best.c)best={c,x,y,ax,ay,r}});
+      boxes.push(best.r);const{x,y,ax,ay,r}=best;
+      if(Math.hypot(x-ax,y-ay)>near){const ex=Math.max(r.x0,Math.min(ax,r.x1)),ey=Math.max(r.y0,Math.min(ay,r.y1));
+        leads+=`<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(ex)}" y2="${f(ey)}" style="stroke:${o.mute||ink};stroke-width:1"/>`;if(dot)leads+=`<circle cx="${f(ax)}" cy="${f(ay)}" r="1.8" style="fill:${o.mute||ink}"/>`}
+      texts+=`<text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" style="${st}">${esc(str)}</text>`};
     let cx=0,cy=0;SS.forEach(s=>{cx+=(s.a[0]+s.b[0])/2;cy+=(s.a[1]+s.b[1])/2});cx/=SS.length;cy/=SS.length;
-    SS.forEach(s=>{if(!s.L)return;const mx=(s.a[0]+s.b[0])/2,my=(s.a[1]+s.b[1])/2;let n=[s.u[1],-s.u[0]];if((mx-cx)*n[0]+(my-cy)*n[1]<0)n=[-n[0],-n[1]];const dd=fs*1.15+(n[0]*s.u[1]*ps-n[1]*s.u[0]*ps>0?off+2:3);
-      out+=`<text x="${f(mx+n[0]*dd)}" y="${f(my+n[1]*dd)}" text-anchor="middle" dominant-baseline="central" style="${txt};font-weight:600">${esc(fmtD(s.L,lg))}</text>`});
-    C.forEach(c=>{if(c.A<1||c.A>179)return;const V=T(c.v),bx=-Math.cos(c.hin)+Math.cos(c.hout),by=Math.sin(c.hin)-Math.sin(c.hout),l=Math.hypot(bx,by);if(l<.05)return;const r=fs*2.1;
-      out+=`<text x="${f(V[0]+bx/l*r)}" y="${f(V[1]+by/l*r)}" text-anchor="middle" dominant-baseline="central" style="${txt};fill:${o.mute||ink}">${esc(fmtD(c.A,lg))}°</text>`});
+    // сначала короткие стороны: им труднее найти место
+    SS.map((s,i)=>({s,i,l:Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])})).filter(e=>e.s.L).sort((a,b)=>a.l-b.l).forEach(({s,l})=>{
+      const str=fmtD(s.L,lg),w=tw(str),mx=(s.a[0]+s.b[0])/2,my=(s.a[1]+s.b[1])/2;let n=[s.u[1],-s.u[0]];if((mx-cx)*n[0]+(my-cy)*n[1]<0)n=[-n[0],-n[1]];
+      const cl=v=>Math.abs(v[0])*(w/2+pad)+Math.abs(v[1])*(hh/2+pad)+off+3,shifts=[0];if(l>w*1.6)shifts.push(.25,-.25,.4,-.4);
+      const cands=[],d0=cl(n);
+      for(const k of[0,1,2,3.2,4.5])for(const sg of[1,-1])for(const t of shifts){const v=[n[0]*sg,n[1]*sg],dd=cl(v)+k*fs,ax=mx+s.u[0]*l*t,ay=my+s.u[1]*l*t;cands.push([ax+v[0]*dd,ay+v[1]*dd,ax,ay])}
+      place(str,cands,d0+fs*.7,`${txt};font-weight:600`,true)});
+    C.forEach(c=>{if(c.A<1||c.A>179)return;const V=T(c.v),bx=-Math.cos(c.hin)+Math.cos(c.hout),by=Math.sin(c.hin)-Math.sin(c.hout),l=Math.hypot(bx,by);if(l<.05)return;
+      const b0=Math.atan2(by,bx),cands=[];
+      for(const r of[2.1,3,4,5.2])for(const da of[0,25,-25,50,-50]){const a=b0+da*RAD;cands.push([V[0]+Math.cos(a)*r*fs,V[1]+Math.sin(a)*r*fs,V[0],V[1]])}
+      place(fmtD(c.A,lg)+'°',cands,fs*2.8,`${txt};fill:${o.mute||ink}`,false)});
+    out+=leads+texts;
   }
   return out+'</svg>';
 }
