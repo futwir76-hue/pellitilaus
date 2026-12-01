@@ -1,0 +1,16 @@
+{
+  "name": "Pellitilaus",
+  "short_name": "Pellitilaus",
+  "description": "Flashing order tool: draw sheet-metal profiles, build an order, export a PDF. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1c2125",
+  "theme_color": "#1c2125",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

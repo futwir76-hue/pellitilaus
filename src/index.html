@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pellitilaus</title>
+<meta name="theme-color" content="#1c2125">
+<meta name="description" content="Flashing order tool: draw sheet-metal profiles, build an order, export a PDF. Works offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pellitilaus">
+<style>/*FONTS*/</style>
+<style>
+/* VOICE work tool for a cladding installer on site: plain, exact, quick with gloves on
+   IDEA the tinsmith's paper order form with a squared drawing field, sent to the bending shop
+   PICTURE the live profile cross-section, large on squared paper: dimensions, angles, painted side in red
+   COLOUR graphite band, white sheet with faint grid, black ink, marker red for the painted side, hi-vis yellow for actions
+   TYPE Fira Sans Condensed 700 for titles and figures, Fira Sans for text (bundled, Latin + Cyrillic)
+   LAYOUT laptop: drawing left and sticky, editor right; phone: title, sticky drawing, readout, editor */
+:root{color-scheme:light dark;--bg:light-dark(#e8e8e3,#111416);--sheet:light-dark(#ffffff,#1b1f22);--ink:light-dark(#121518,#eceeec);--mute:light-dark(#575d62,#a3aaaf);--line:light-dark(#cdd0ca,#363c41);--grid:light-dark(#eaeeec,#22272b);--grid2:light-dark(#d5dcd8,#2e3439);--paint:light-dark(#d2341a,#ff6d4f);--hv:#d6ef1d;--hvink:#121518;--band:#1c2125;--field:light-dark(#ffffff,#15181b);--soft:light-dark(#f3f3ef,#202528)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Fira Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Fira Sans Condensed","Fira Sans",Arial,sans-serif}
+.top{background:var(--band);color:#f1f3f0;padding:18px max(4vw,16px) 0}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top h1{margin:0;font-size:clamp(30px,4vw,42px);line-height:1.05;letter-spacing:-.01em}
+.top p{margin:4px 0 12px;color:#b8bfc3;font-size:15px}
+.lang{display:flex;border:1px solid #4a5258;border-radius:8px;overflow:hidden;flex:none}
+.lang button{font:600 15px "Fira Sans",Arial,sans-serif;min-width:48px;min-height:44px;background:none;border:0;color:#dfe3e0;cursor:pointer;padding:0 10px}
+.lang button+button{border-left:1px solid #4a5258}
+.lang button[aria-pressed=true]{background:var(--hv);color:var(--hvink)}
+.lang button:focus-visible{outline:3px solid var(--hv);outline-offset:-3px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tabs a{color:#dfe3e0;text-decoration:none;padding:8px 16px;min-height:44px;display:inline-flex;align-items:center;gap:8px;border-radius:8px 8px 0 0;font-weight:600}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:3px solid var(--hv);outline-offset:-3px}
+.badge{background:var(--hv);color:var(--hvink);border-radius:99px;padding:0 8px;font-size:14px;line-height:22px}
+main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
+.view[hidden]{display:none}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:12px;z-index:2}
+.fig{position:relative;height:min(60vh,500px);background-color:var(--sheet);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.read>div{padding:10px 14px;border-left:1px solid var(--line)}
+.read>div:first-child{border-left:0}
+.k{display:block;font-size:13px;color:var(--mute)}
+.big{font-size:clamp(26px,3.4vw,36px);font-weight:700;line-height:1.05;white-space:nowrap}
+.read b{white-space:nowrap}
+.warn{color:var(--paint);font-weight:600}
+.leg{margin:0;padding:6px 14px 10px;font-size:13px;color:var(--mute)}
+.leg i{display:inline-block;width:18px;height:3px;background:var(--paint);vertical-align:middle;margin:0 4px 0 0}
+.leg i.d{width:8px;height:8px;border-radius:50%;background:var(--ink);margin-left:14px}
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel h2{font-size:20px;margin:18px 0 8px;line-height:1.1}
+.panel h2:first-child,.editing[hidden]+h2{margin-top:0}
+.hint{font:400 14px "Fira Sans",Arial,sans-serif;color:var(--mute)}
+label.fl{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}
+input,select,textarea{font:16px "Fira Sans",Arial,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+label.fl input,label.fl select,label.fl textarea{margin-top:3px;display:block}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--hv);outline-offset:1px;border-color:var(--ink)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.btn{font:600 16px "Fira Sans",Arial,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn:hover{border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--hv);color:var(--hvink);border-color:#9fb30f}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:15px}
+.tools,.acts,.chips{display:flex;flex-wrap:wrap;gap:8px}
+.tools{margin-top:10px}
+.acts{margin-top:6px}
+.chip{font:500 15px "Fira Sans",Arial,sans-serif;min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.own{border-style:dashed}
+.cb{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;min-height:36px}
+.cb.del{font-weight:700;color:var(--mute);padding:0 4px;font-size:18px}
+.seg,.bend{display:grid;align-items:center;gap:8px}
+.seg{grid-template-columns:6.5em minmax(0,1fr) 44px;padding:4px 0}
+.seg.on .lab{color:var(--ink);font-weight:600}
+.bend{grid-template-columns:4.6em 7.5em auto;padding:2px 0 2px 1.2em;border-left:3px solid var(--line);margin-left:.6em}
+.lab{font-size:15px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inp{display:flex;align-items:center;gap:6px}
+.inp span{color:var(--mute);font-size:15px}
+.inp input{text-align:right}
+.x{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--mute);font-size:22px;cursor:pointer}
+.dir{min-height:40px;white-space:nowrap}
+.tag{grid-column:2/-1;justify-self:start;font-size:13px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.editing{background:var(--hv);color:var(--hvink);border-radius:8px;padding:8px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:600}
+.editing .btn{background:#fff;color:#121518}
+.editing[hidden]{display:none}
+.ogrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px;align-items:start}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:10px}
+.thumb{background:var(--field);border:1px solid var(--line);border-radius:6px;height:88px}
+.thumb svg{display:block;width:100%;height:100%}
+.row h3{margin:0;font-size:18px;line-height:1.2}
+.row .meta{font-size:15px;color:var(--mute)}
+.row .meta b{color:var(--ink);font-weight:600;white-space:nowrap}
+.rowacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.rowacts input{width:5.5em;min-height:36px;padding:4px 8px;text-align:right}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:14px 0}
+.tot div{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.price{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 12px;align-items:end}
+.check{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+.check input{width:22px;height:22px;min-height:0}
+.sum{font-variant-numeric:tabular-nums;margin:6px 0 0;display:grid;gap:2px}
+.sum p{margin:0;display:flex;justify-content:space-between;gap:12px}
+.sum p b{white-space:nowrap}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);background:var(--sheet);border:1px dashed var(--line);border-radius:10px}
+.note{font-size:14px;color:var(--mute);margin:8px 0}
+.sl{max-width:16em}
+.pages{display:grid;gap:16px;margin-top:14px}
+.pages img{width:100%;max-width:820px;display:block;border:1px solid var(--line);border-radius:4px;background:#fff;box-shadow:0 2px 0 var(--line)}
+.status{min-height:24px;font-weight:600}
+.instbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--hv);color:var(--hvink);border-radius:10px;padding:8px 8px 8px 14px;margin-bottom:14px;font-weight:600}
+.instbar[hidden]{display:none}
+.instbar span{flex:1 1 14em}
+.instbar .btn{background:#fff;color:#121518;border-color:#121518}
+.tplio{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.foot{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) 28px;font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);transition:opacity .2s}
+.toast[hidden]{display:block;opacity:0;pointer-events:none}
+@media(max-width:860px){.ogrid{grid-template-columns:minmax(0,1fr)}.ogrid>div:last-child{order:-1}}
+@media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr)}.sheet{top:0;border-radius:0 0 10px 10px;margin:0 calc(-1*max(4vw,16px))}.fig{height:min(40vh,260px)}.leg{display:none}.read>div{padding:6px 10px}.big{font-size:26px}}
+@media(max-width:600px){.top p{display:none}.top{padding-top:12px}.hrow{margin-bottom:8px}.top h1{font-size:clamp(22px,7vw,28px)}.tabs{gap:2px}.tabs a{padding:8px 11px}.lang button{min-width:40px;padding:0 5px}}
+@media(max-width:420px){.read{grid-template-columns:repeat(2,minmax(0,1fr))}.read>div:last-child{display:none}.bend{grid-template-columns:4.6em 6.2em auto;margin-left:0;padding-left:.6em}.seg{grid-template-columns:5.4em minmax(0,1fr) 44px}.row{grid-template-columns:96px minmax(0,1fr)}.thumb{height:72px}.price{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hrow">
+    <h1 data-t="title">Заказ жестянки</h1>
+    <div class="lang" role="group" data-ta="langGroup" aria-label="Язык">
+      <button data-lang="ru" lang="ru" aria-pressed="true">RU</button><button data-lang="en" lang="en" aria-pressed="false">EN</button><button data-lang="fi" lang="fi" aria-pressed="false">FI</button>
+    </div>
+  </div>
+  <p data-t="intro"></p>
+  <nav class="tabs" data-ta="sections">
+    <a href="#profile" id="t-profile"><span data-t="tabProfile">Профиль</span></a>
+    <a href="#order" id="t-order"><span data-t="tabOrder">Заказ</span> <span class="badge" id="cnt">0</span></a>
+    <a href="#sheet" id="t-sheet"><span data-t="tabSheet">Лист заказа</span></a>
+  </nav>
+</header>
+<main>
+<div class="instbar" id="instBar" hidden><span id="instTxt"></span><button class="btn sm" id="bInstall" hidden data-t="install"></button><button class="btn sm" id="bInstX" data-t="gotIt"></button></div>
+<section class="view" id="v-profile" aria-labelledby="t-profile">
+  <div class="pgrid">
+    <div class="sheet">
+      <div class="fig" id="fig" role="img" data-ta="figLabel"></div>
+      <div class="read">
+        <div><span class="k" data-t="blankW"></span><span class="big" id="rBlank">0</span> <span data-t="mm"></span></div>
+        <div><span class="k" id="rCoil"></span><b id="rStrips">—</b><br><span class="k" id="rWaste"></span></div>
+        <div><span class="k" data-t="onePiece"></span><b id="rPiece">—</b></div>
+      </div>
+      <p class="leg"><i></i><span data-t="legPaint"></span><i class="d"></i> <span data-t="legStart"></span></p>
+    </div>
+    <div class="panel">
+      <div class="editing" id="editing" hidden><span id="eTxt"></span><button class="btn sm" data-act="cancelEdit" data-t="cancel"></button></div>
+      <h2 data-t="templates"></h2>
+      <div class="chips" id="chips"></div>
+      <div class="tplio"><button class="btn sm" data-act="tplExport" data-t="tplExport"></button><button class="btn sm" data-act="tplImport" data-t="tplImport"></button><input type="file" id="tplFile" accept=".json,application/json" hidden></div>
+      <h2><span data-t="sides"></span> <span class="hint" data-t="sidesHint"></span></h2>
+      <label class="fl"><span data-t="pname"></span><input id="pname" autocomplete="off"></label>
+      <div id="segs"></div>
+      <div class="tools">
+        <button class="btn" data-act="addSide" data-t="addSide"></button>
+        <button class="btn" data-act="hemStart" data-t="hemStart"></button>
+        <button class="btn" data-act="hemEnd" data-t="hemEnd"></button>
+        <button class="btn" data-act="mirror" data-t="mirror"></button>
+        <button class="btn" data-act="rot" data-t="rot"></button>
+        <button class="btn" data-act="paint" data-t="flipPaint"></button>
+        <button class="btn" data-act="undo" id="bUndo" data-t="undo"></button>
+        <button class="btn" data-act="newp" data-t="newp"></button>
+      </div>
+      <h2 data-t="orderItem"></h2>
+      <div class="g2">
+        <label class="fl"><span data-t="len"></span><input id="ilen" inputmode="numeric" autocomplete="off"></label>
+        <label class="fl"><span data-t="qty"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
+        <label class="fl"><span data-t="color"></span><input id="icol" list="cols" autocomplete="off"></label>
+        <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option></select></label>
+      </div>
+      <label class="fl"><span data-t="inote"></span><input id="inote" autocomplete="off" data-tp="inotePh"></label>
+      <div class="acts"><button class="btn pri" data-act="add" id="bAdd"></button><button class="btn" data-act="saveLib" data-t="saveLib"></button></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-order" aria-labelledby="t-order" hidden>
+  <div class="ogrid">
+    <div class="panel">
+      <h2 data-t="details"></h2>
+      <label class="fl"><span data-t="hSite"></span><input id="hSite" autocomplete="off"></label>
+      <label class="fl"><span data-t="hClient"></span><input id="hClient" autocomplete="off"></label>
+      <div class="g2">
+        <label class="fl"><span data-t="hContact"></span><input id="hContact" autocomplete="off"></label>
+        <label class="fl"><span data-t="hPhone"></span><input id="hPhone" inputmode="tel" autocomplete="off"></label>
+      </div>
+      <label class="fl"><span data-t="hDate"></span><input id="hDate" type="date"></label>
+      <label class="fl"><span data-t="hNote"></span><textarea id="hNote" rows="2"></textarea></label>
+      <h2 data-t="cost"></h2>
+      <div class="price">
+        <label class="fl"><span data-t="pBasis"></span><select id="pMode"><option value="m2" data-t="pM2"></option><option value="jm" data-t="pJm"></option></select></label>
+        <label class="fl"><span data-t="pVal"></span><input id="pVal" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="pAlv"> <span data-t="addVat"></span></label>
+      <div class="sum" id="pSum"></div>
+    </div>
+    <div>
+      <p class="note" id="sampleNote" data-t="sampleNote" hidden></p>
+      <div class="tot" id="tot"></div>
+      <div class="rows" id="rows"></div>
+      <div class="acts" style="margin-top:12px"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn" data-act="clear" id="bClear" data-t="clear"></button></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-sheet" aria-labelledby="t-sheet" hidden>
+  <div class="panel">
+    <h2 data-t="sheetTitle"></h2>
+    <label class="fl sl"><span data-t="sheetLang"></span><select id="sLang"><option value="fi">Suomi</option><option value="en">English</option><option value="ru">Русский</option></select></label>
+    <p class="note" data-t="sheetNote"></p>
+    <div class="acts">
+      <button class="btn pri" data-act="sharePdf" id="bShare" data-t="sharePdf" hidden></button>
+      <button class="btn" data-act="pdf" id="bPdf" data-t="dlPdf"></button>
+      <button class="btn" data-act="png" data-t="dlPng"></button>
+      <button class="btn" data-act="copy" data-t="copy"></button>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+  </div>
+  <div class="pages" id="pages"></div>
+</section>
+</main>
+<p class="foot"><span data-t="localOnly"></span> · v<span id="ver"></span></p>
+<datalist id="angs"><option value="90"><option value="135"><option value="45"><option value="120"><option value="0"></datalist>
+<datalist id="cols"><option value="RAL 9002"><option value="RAL 9010"><option value="RAL 9006"><option value="RAL 7016"><option value="RAL 9005"><option value="RR20"><option value="RR33"></datalist>
+<div class="toast" id="toast" hidden role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['ru','en','fi'],APP_VERSION='__VERSION__',DATA_V=2;
+const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
+const now=()=>new Date().toISOString();
+/* Storage adapter. Today: this device only (localStorage). The server version will add a
+   second adapter with the same load/save shape plus sync, so the rest of the app stays as is. */
+const Store={
+  load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}},
+  save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+};
+const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
+
+/* ---------- interface text ---------- */
+const UI={
+ru:{title:'Заказ жестянки',intro:'Рисуешь профиль по сторонам и углам, собираешь заказ и отправляешь лист поставщику.',langGroup:'Язык',sections:'Разделы',tabProfile:'Профиль',tabOrder:'Заказ',tabSheet:'Лист заказа',figLabel:'Чертёж профиля',
+ blankW:'Развёртка',mm:'мм',fromSheet:'Из листа {w} мм',wider:'шире листа!',waste:'отход {x} мм',onePiece:'1 шт этой длины',kg:'кг',m2:'м²',legPaint:'окрашенная сторона',legStart:'начало: сторона 1',
+ editing:'Редактируешь позицию {n}',cancel:'Отменить',templates:'Шаблоны',sides:'Стороны и гибы',sidesHint:'наружные размеры, мм',pname:'Название профиля',side:'Сторона {i}',delSide:'Удалить сторону {i}',bend:'гиб {i}–{j}',angleAria:'Угол между сторонами {i} и {j}',left:'↶ влево',right:'↷ вправо',hemTag:'загиб 180°',hem:'загиб',
+ addSide:'+ Сторона',hemStart:'+ Загиб в начале',hemEnd:'+ Загиб в конце',mirror:'Зеркально',rot:'Повернуть вид',flipPaint:'Окраска на другую сторону',undo:'↩ Отменить',newp:'Новый профиль',
+ orderItem:'Позиция заказа',len:'Длина, мм',qty:'Кол-во, шт',color:'Цвет (RR / RAL)',thick:'Толщина стали',inote:'Примечание к позиции',inotePh:'например: концы с подрезкой',add:'Добавить в заказ',saveItem:'Сохранить позицию {n}',saveLib:'Сохранить в шаблоны',
+ tplSaved:'Шаблон «{n}» сохранён',added:'Добавлено в заказ: позиция {n}',updated:'Позиция {n} обновлена',myProfile:'Мой профиль',untitled:'Без названия',profile:'Профиль',delTpl:'Удалить шаблон {n}',
+ details:'Данные заказа',hSite:'Объект, адрес',hClient:'Заказчик, фирма',hContact:'Контактное лицо',hPhone:'Телефон',hDate:'Дата доставки',hNote:'Примечание',
+ cost:'Стоимость, ориентир',pBasis:'Цена считается',pM2:'€ за м² развёртки',pJm:'€ за погонный метр',pVal:'Цена, €',addVat:'Добавить ALV 25,5 %',exVat:'Без ALV',vat:'ALV 25,5 %',total:'Итого',priceX:'Цена × {x}',jm:'пог. м',enterPrice:'Впиши цену поставщика, чтобы прикинуть сумму заказа.',
+ sampleNote:'Это пример заказа: замени позиции своими или очисти список.',pcs:'Штук',runM:'Погонных метров',blankM2:'Развёртка, м²',weight:'Вес стали, кг',blank:'Развёртка',length:'длина',noColor:'цвет не указан',pcsShort:'шт',qtyAria:'Количество, позиция {n}',edit:'Изменить',dup:'Копия',del:'Удалить',
+ empty:'Заказ пуст. Нарисуй профиль во вкладке «Профиль» и нажми «Добавить в заказ».',newItem:'+ Новая позиция',clear:'Очистить заказ',clearSure:'Точно очистить?',
+ sheetTitle:'Лист заказа',sheetLang:'Язык листа',sheetNote:'PDF с чертежами для поставщика или гибочного цеха. Красная линия — окрашенная сторона, точка — начало отсчёта сторон.',dlPdf:'Скачать PDF',dlPng:'Скачать картинку',copy:'Копировать текст',
+ dlNote:'Если кнопки скачивания не появились, удерживай картинку листа ниже, чтобы сохранить её.',preparing:'Готовлю файл…',saved:'Файл сохранён',declined:'Сохранение отменено',noHost:'Это приложение не сохраняет файлы, открой страницу в браузере',rate:'Подожди пару секунд и нажми ещё раз',saveFail:'Не получилось сохранить файл',pdfLib:' (не загрузилась библиотека PDF)',
+ copied:'Текст скопирован, вставь его в письмо или сообщение',copyFail:'Не получилось скопировать в этом окне',drawing:'Готовлю лист…',drawFail:'Не удалось нарисовать лист.',pageAlt:'Лист заказа, страница {n}',install:'Установить',installTxt:'Поставь приложение на телефон, оно будет работать без интернета.',iosHint:'Чтобы установить: нажми «Поделиться», затем «На экран „Домой“».',gotIt:'Понятно',sharePdf:'Отправить PDF',downloading:'Файл скачивается',shareDone:'Готово',tplExport:'Экспорт шаблонов',tplImport:'Импорт шаблонов',tplImported:'Добавлено шаблонов: {n}',tplBad:'Это не файл шаблонов',tplNone:'Сначала сохрани хотя бы один свой шаблон',localOnly:'Все данные хранятся только на этом устройстве'},
+en:{title:'Flashing order',intro:'Draw a profile from its sides and angles, build the order and send the sheet to your supplier.',langGroup:'Language',sections:'Sections',tabProfile:'Profile',tabOrder:'Order',tabSheet:'Order sheet',figLabel:'Profile drawing',
+ blankW:'Blank width',mm:'mm',fromSheet:'From a {w} mm sheet',wider:'wider than the sheet!',waste:'waste {x} mm',onePiece:'1 piece at this length',kg:'kg',m2:'m²',legPaint:'painted side',legStart:'start: side 1',
+ editing:'Editing item {n}',cancel:'Cancel',templates:'Templates',sides:'Sides and bends',sidesHint:'outside dimensions, mm',pname:'Profile name',side:'Side {i}',delSide:'Remove side {i}',bend:'bend {i}–{j}',angleAria:'Angle between sides {i} and {j}',left:'↶ left',right:'↷ right',hemTag:'hem 180°',hem:'hem',
+ addSide:'+ Side',hemStart:'+ Hem at start',hemEnd:'+ Hem at end',mirror:'Mirror',rot:'Rotate view',flipPaint:'Flip painted side',undo:'↩ Undo',newp:'New profile',
+ orderItem:'Order item',len:'Length, mm',qty:'Quantity, pcs',color:'Colour (RR / RAL)',thick:'Steel thickness',inote:'Item note',inotePh:'e.g. notched ends',add:'Add to order',saveItem:'Save item {n}',saveLib:'Save as template',
+ tplSaved:'Template “{n}” saved',added:'Added to order: item {n}',updated:'Item {n} updated',myProfile:'My profile',untitled:'Untitled',profile:'Profile',delTpl:'Delete template {n}',
+ details:'Order details',hSite:'Site, address',hClient:'Customer, company',hContact:'Contact person',hPhone:'Phone',hDate:'Delivery date',hNote:'Notes',
+ cost:'Cost estimate',pBasis:'Price basis',pM2:'€ per m² of blank',pJm:'€ per running metre',pVal:'Price, €',addVat:'Add VAT 25.5 %',exVat:'Excl. VAT',vat:'VAT 25.5 %',total:'Total',priceX:'Price × {x}',jm:'m',enterPrice:'Enter the supplier’s price to estimate the order total.',
+ sampleNote:'This is a sample order: replace the items with your own or clear the list.',pcs:'Pieces',runM:'Running metres',blankM2:'Blank area, m²',weight:'Steel weight, kg',blank:'Blank',length:'length',noColor:'no colour set',pcsShort:'pcs',qtyAria:'Quantity, item {n}',edit:'Edit',dup:'Copy',del:'Delete',
+ empty:'The order is empty. Draw a profile on the Profile tab and press Add to order.',newItem:'+ New item',clear:'Clear order',clearSure:'Really clear?',
+ sheetTitle:'Order sheet',sheetLang:'Sheet language',sheetNote:'A PDF with drawings for the supplier or bending shop. Red line = painted side, dot = where side numbering starts.',dlPdf:'Download PDF',dlPng:'Download image',copy:'Copy text',
+ dlNote:'If the download buttons don’t appear, press and hold the sheet image below to save it.',preparing:'Preparing the file…',saved:'File saved',declined:'Save cancelled',noHost:'This app can’t save files, open the page in a browser',rate:'Wait a couple of seconds and try again',saveFail:'Couldn’t save the file',pdfLib:' (the PDF library didn’t load)',
+ copied:'Text copied, paste it into an email or message',copyFail:'Couldn’t copy in this window',drawing:'Preparing the sheet…',drawFail:'Couldn’t draw the sheet.',pageAlt:'Order sheet, page {n}',install:'Install',installTxt:'Install the app on your phone so it works offline.',iosHint:'To install: tap Share, then Add to Home Screen.',gotIt:'Got it',sharePdf:'Share PDF',downloading:'Downloading the file',shareDone:'Done',tplExport:'Export templates',tplImport:'Import templates',tplImported:'Templates added: {n}',tplBad:'This isn’t a templates file',tplNone:'Save at least one template of your own first',localOnly:'All data stays on this device only'},
+fi:{title:'Pellitilaus',intro:'Piirrä profiili sivujen ja kulmien mukaan, kokoa tilaus ja lähetä lomake toimittajalle.',langGroup:'Kieli',sections:'Osiot',tabProfile:'Profiili',tabOrder:'Tilaus',tabSheet:'Lomake',figLabel:'Profiilin piirros',
+ blankW:'Levennys',mm:'mm',fromSheet:'{w} mm levystä',wider:'levyä leveämpi!',waste:'hukka {x} mm',onePiece:'1 kpl tällä pituudella',kg:'kg',m2:'m²',legPaint:'maalipinta',legStart:'alku: sivu 1',
+ editing:'Muokkaat riviä {n}',cancel:'Peruuta',templates:'Mallit',sides:'Sivut ja kulmat',sidesHint:'ulkomitat, mm',pname:'Profiilin nimi',side:'Sivu {i}',delSide:'Poista sivu {i}',bend:'kulma {i}–{j}',angleAria:'Sivujen {i} ja {j} välinen kulma',left:'↶ vasen',right:'↷ oikea',hemTag:'taite 180°',hem:'taite',
+ addSide:'+ Sivu',hemStart:'+ Taite alkuun',hemEnd:'+ Taite loppuun',mirror:'Peilaa',rot:'Käännä näkymää',flipPaint:'Vaihda maalipinta',undo:'↩ Kumoa',newp:'Uusi profiili',
+ orderItem:'Tilausrivi',len:'Pituus, mm',qty:'Määrä, kpl',color:'Väri (RR / RAL)',thick:'Teräksen paksuus',inote:'Rivin lisätieto',inotePh:'esim. lovetut päät',add:'Lisää tilaukseen',saveItem:'Tallenna rivi {n}',saveLib:'Tallenna malliksi',
+ tplSaved:'Malli ”{n}” tallennettu',added:'Lisätty tilaukseen: rivi {n}',updated:'Rivi {n} päivitetty',myProfile:'Oma profiili',untitled:'Nimetön',profile:'Profiili',delTpl:'Poista malli {n}',
+ details:'Tilauksen tiedot',hSite:'Työmaa, osoite',hClient:'Tilaaja, yritys',hContact:'Yhteyshenkilö',hPhone:'Puhelin',hDate:'Toimituspäivä',hNote:'Lisätiedot',
+ cost:'Kustannusarvio',pBasis:'Hintaperuste',pM2:'€ / m² aihiota',pJm:'€ / juoksumetri',pVal:'Hinta, €',addVat:'Lisää ALV 25,5 %',exVat:'ALV 0 %',vat:'ALV 25,5 %',total:'Yhteensä',priceX:'Hinta × {x}',jm:'jm',enterPrice:'Syötä toimittajan hinta, niin näet tilauksen arviohinnan.',
+ sampleNote:'Tämä on esimerkkitilaus: korvaa rivit omillasi tai tyhjennä lista.',pcs:'Kappaleet',runM:'Juoksumetrit',blankM2:'Aihio, m²',weight:'Teräksen paino, kg',blank:'Levennys',length:'pituus',noColor:'väri puuttuu',pcsShort:'kpl',qtyAria:'Määrä, rivi {n}',edit:'Muokkaa',dup:'Kopioi',del:'Poista',
+ empty:'Tilaus on tyhjä. Piirrä profiili Profiili-välilehdellä ja paina Lisää tilaukseen.',newItem:'+ Uusi rivi',clear:'Tyhjennä tilaus',clearSure:'Tyhjennetäänkö?',
+ sheetTitle:'Tilauslomake',sheetLang:'Lomakkeen kieli',sheetNote:'PDF piirroksineen toimittajalle tai särmäämölle. Punainen viiva = maalipinta, piste = sivujen numeroinnin alku.',dlPdf:'Lataa PDF',dlPng:'Lataa kuva',copy:'Kopioi teksti',
+ dlNote:'Jos latauspainikkeet eivät näy, tallenna lomake painamalla alla olevaa kuvaa pitkään.',preparing:'Valmistellaan tiedostoa…',saved:'Tiedosto tallennettu',declined:'Tallennus peruttu',noHost:'Tämä sovellus ei tallenna tiedostoja, avaa sivu selaimessa',rate:'Odota hetki ja yritä uudelleen',saveFail:'Tiedoston tallennus ei onnistunut',pdfLib:' (PDF-kirjasto ei latautunut)',
+ copied:'Teksti kopioitu, liitä se sähköpostiin tai viestiin',copyFail:'Kopiointi ei onnistunut tässä ikkunassa',drawing:'Valmistellaan lomaketta…',drawFail:'Lomakkeen piirto ei onnistunut.',pageAlt:'Tilauslomake, sivu {n}',install:'Asenna',installTxt:'Asenna sovellus puhelimeen, niin se toimii ilman verkkoa.',iosHint:'Asennus: napauta Jaa ja valitse Lisää Koti-valikkoon.',gotIt:'Selvä',sharePdf:'Jaa PDF',downloading:'Tiedosto ladataan',shareDone:'Valmis',tplExport:'Vie mallit',tplImport:'Tuo mallit',tplImported:'Malleja lisätty: {n}',tplBad:'Tiedosto ei ole mallitiedosto',tplNone:'Tallenna ensin vähintään yksi oma malli',localOnly:'Kaikki tiedot tallentuvat vain tähän laitteeseen'}
+};
+/* ---------- order sheet text ---------- */
+const SH={
+fi:{title:'PELTILISTATILAUS',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
+ foot:'Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.',att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'},
+en:{title:'FLASHING ORDER',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
+ foot:'Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.',att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'},
+ru:{title:'ЗАКАЗ ЖЕСТЯНКИ',page:'Стр.',site:'Объект',delivery:'Доставка',client:'Заказчик',contact:'Контакт',phone:'Телефон',total:'Итого',notes:'Примечание',pcs:'шт',jm:'пог. м',mm:'мм',m2:'м²',blank:'Развёртка',length:'Длина',color:'Цвет',thick:'Толщина',sides:'Размеры',angles:'Углы',note:'Прим.',hem:'загиб',profile:'Профиль',noColor:'цвет ?',
+ foot:'Наружные размеры в мм, отсчёт от точки. Красная линия — окрашенная сторона. Загиб — 180°.',att:'Размеры наружные. Чертежи профилей в приложенном PDF.',file:'zakaz-zhestyanki'}
+};
+const NAMES={
+ angle:{ru:'Уголок 50×50',en:'Angle 50×50',fi:'Kulmalista 50×50'},
+ corner:{ru:'Наружный угол с загибами',en:'Outside corner, hemmed',fi:'Ulkonurkkalista taitteilla'},
+ ucap:{ru:'Нащельник П',en:'U joint cover',fi:'U-saumalista'},
+ z:{ru:'Z-профиль',en:'Z flashing',fi:'Z-lista'},
+ sill:{ru:'Отлив с капельником',en:'Sill flashing with drip',fi:'Vesipelti tippanokalla'},
+ sSill:{ru:'Отлив окна',en:'Window sill flashing',fi:'Ikkunan vesipelti'},
+ sCorner:{ru:'Наружный угол',en:'Outside corner',fi:'Ulkonurkkalista'},
+ sCap:{ru:'Нащельник стыка',en:'Joint cover',fi:'Saumalista'}
+};
+const P=(key,segs,bends,paint,rot)=>({key,name:'',segs,bends:bends.map(([a,d])=>({a,d})),paint,rot});
+const PRESETS=[
+  P('angle',[50,50],[[90,1]],-1,0),
+  P('corner',[10,100,100,10],[[0,1],[90,1],[0,1]],-1,0),
+  P('ucap',[25,60,25],[[90,-1],[90,-1]],1,90),
+  P('z',[30,40,30],[[90,1],[90,-1]],-1,0),
+  P('sill',[30,150,30,10],[[95,1],[75,-1],[0,-1]],1,270)
+];
+const preset=i=>clone(PRESETS[i]);
+const sample=()=>withIds({id:uid(),createdAt:now(),head:{site:'Halli B',client:'Esimerkki Oy',contact:'',phone:'',date:'',note:''},sample:true,items:[
+  {prof:{...preset(4),key:'sSill'},len:1800,qty:6,color:'RAL 9002',t:0.5,note:''},
+  {prof:{...preset(1),key:'sCorner'},len:3000,qty:4,color:'RAL 9002',t:0.5,note:''},
+  {prof:{...preset(2),key:'sCap'},len:2500,qty:10,color:'RAL 9006',t:0.5,note:''}]});
+const nl=(navigator.language||'').slice(0,2);
+const S={lang:LANGS.includes(nl)?nl:'en',sheetLang:'fi',prof:{...preset(4),key:'sSill'},item:{len:1800,qty:1,color:'RAL 9002',t:0.5,note:''},order:sample(),lib:[],coil:1250,price:{mode:'m2',val:'',alv:false},editIdx:-1,hl:-1,hist:[],ts:0};
+const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(m,k)=>v&&v[k]!=null?v[k]:m);
+const t=(k,v)=>fill((UI[S.lang]||UI.en)[k]??UI.en[k]??k,v);
+const fmt=(n,dec=0,lang=S.lang)=>Number(n||0).toLocaleString(LOCALE[lang]||'fi-FI',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const fmtD=(n,lang)=>fmt(n,n%1?1:0,lang);
+const pname=(p,lang=S.lang)=>(p.name||'').trim()||(NAMES[p.key]&&NAMES[p.key][lang])||'';
+function strips(n,lang){if(lang==='ru'){const a=n%10,b=n%100;return `${n} ${a===1&&b!==11?'полоса':a>=2&&a<=4&&(b<10||b>=20)?'полосы':'полос'}`}if(lang==='fi')return `${n} ${n===1?'kaista':'kaistaa'}`;return `${n} ${n===1?'strip':'strips'}`}
+
+/* ---------- geometry ---------- */
+function geom(p){
+  const segs=p.segs.map(v=>Math.max(0,num(v))),n=segs.length,tot=segs.reduce((a,b)=>a+b,0)||1,g=Math.max(2,tot*.02);
+  let x=0,y=0,h=(p.rot||0)*RAD;const G=[],C=[],H=[];
+  for(let i=0;i<n;i++){
+    const L=segs[i],dx=Math.cos(h),dy=Math.sin(h),a=[x,y];x+=L*dx;y+=L*dy;G.push({a,b:[x,y],h,L});
+    const bd=p.bends[i];if(!bd||i===n-1)continue;
+    const A=Math.min(180,Math.max(0,num(bd.a,90))),d=bd.d<0?-1:1,tt=(180-A)*d*RAD;
+    C.push({v:[x,y],hin:h,hout:h+tt,A});
+    if(A<1){const nx=-Math.sin(h)*d,ny=Math.cos(h)*d;H[i]={c:[x+dx*g*.9+nx*g/2,y+dy*g*.9+ny*g/2],q:[x+nx*g,y+ny*g]};x+=nx*g;y+=ny*g}
+    h+=tt;
+  }
+  return{G,C,H};
+}
+const blank=p=>p.segs.reduce((a,v)=>a+Math.max(0,num(v)),0);
+function svgProfile(p,W,H,o){
+  const {G,C,H:HM}=geom(p),fs=o.fs||14,lab=o.labels!==false,m=o.m??(lab?fs*3.2:8),f=v=>v.toFixed(1),lg=o.lang||S.lang;
+  const head=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  if(!G.length)return head+'</svg>';
+  const pts=[];G.forEach(s=>pts.push(s.a,s.b));HM.forEach(h=>h&&pts.push(h.c));
+  let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const bw=Math.max(x1-x0,1e-6),bh=Math.max(y1-y0,1e-6),k=Math.min((W-2*m)/bw,(H-2*m)/bh);
+  const ox=(W-bw*k)/2-x0*k,oy=(H-bh*k)/2+y1*k,T=([x,y])=>[ox+x*k,oy-y*k];
+  const SS=G.map(s=>{const a=T(s.a),b=T(s.b),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return{a,b,u:[dx/l,dy/l],L:s.L}});
+  const ink=o.ink,txt=`font-family:${o.font};font-size:${fs}px;fill:${ink};paint-order:stroke;stroke:${o.bg};stroke-width:4px;stroke-linejoin:round`;
+  let out=head;
+  if(o.hl>=0&&SS[o.hl])out+=`<line x1="${f(SS[o.hl].a[0])}" y1="${f(SS[o.hl].a[1])}" x2="${f(SS[o.hl].b[0])}" y2="${f(SS[o.hl].b[1])}" style="stroke:${o.hv};stroke-width:12;stroke-linecap:round;opacity:.9"/>`;
+  const ps=p.paint<0?-1:1,off=o.off||(lab?5:2.5);
+  const OL=SS.map(s=>{const n=[s.u[1]*ps,-s.u[0]*ps];return{a:[s.a[0]+n[0]*off,s.a[1]+n[1]*off],b:[s.b[0]+n[0]*off,s.b[1]+n[1]*off],u:s.u}});
+  for(let i=0;i<OL.length-1;i++){if(HM[i])continue;const A=OL[i],B=OL[i+1],den=A.u[0]*B.u[1]-A.u[1]*B.u[0];if(Math.abs(den)<1e-6)continue;const wx=B.a[0]-A.a[0],wy=B.a[1]-A.a[1],tt=(wx*B.u[1]-wy*B.u[0])/den,X=[A.a[0]+A.u[0]*tt,A.a[1]+A.u[1]*tt];if(Math.hypot(X[0]-A.b[0],X[1]-A.b[1])<off*4){A.b=X;B.a=X}}
+  out+=`<path d="${OL.map(s=>`M${f(s.a[0])} ${f(s.a[1])}L${f(s.b[0])} ${f(s.b[1])}`).join('')}" style="fill:none;stroke:${o.paint};stroke-width:${lab?3:2};stroke-linecap:round"/>`;
+  let d=`M${f(SS[0].a[0])} ${f(SS[0].a[1])}`;
+  SS.forEach((s,i)=>{d+=`L${f(s.b[0])} ${f(s.b[1])}`;if(HM[i]){const c=T(HM[i].c),q=T(HM[i].q);d+=`Q${f(c[0])} ${f(c[1])} ${f(q[0])} ${f(q[1])}`}});
+  out+=`<path d="${d}" style="fill:none;stroke:${ink};stroke-width:${lab?2.6:1.8};stroke-linejoin:round;stroke-linecap:round"/>`;
+  out+=`<circle cx="${f(SS[0].a[0])}" cy="${f(SS[0].a[1])}" r="${lab?4.5:2.5}" style="fill:${ink}"/>`;
+  if(lab){
+    let cx=0,cy=0;SS.forEach(s=>{cx+=(s.a[0]+s.b[0])/2;cy+=(s.a[1]+s.b[1])/2});cx/=SS.length;cy/=SS.length;
+    SS.forEach(s=>{if(!s.L)return;const mx=(s.a[0]+s.b[0])/2,my=(s.a[1]+s.b[1])/2;let n=[s.u[1],-s.u[0]];if((mx-cx)*n[0]+(my-cy)*n[1]<0)n=[-n[0],-n[1]];const dd=fs*1.15+(n[0]*s.u[1]*ps-n[1]*s.u[0]*ps>0?off+2:3);
+      out+=`<text x="${f(mx+n[0]*dd)}" y="${f(my+n[1]*dd)}" text-anchor="middle" dominant-baseline="central" style="${txt};font-weight:600">${esc(fmtD(s.L,lg))}</text>`});
+    C.forEach(c=>{if(c.A<1||c.A>179)return;const V=T(c.v),bx=-Math.cos(c.hin)+Math.cos(c.hout),by=Math.sin(c.hin)-Math.sin(c.hout),l=Math.hypot(bx,by);if(l<.05)return;const r=fs*2.1;
+      out+=`<text x="${f(V[0]+bx/l*r)}" y="${f(V[1]+by/l*r)}" text-anchor="middle" dominant-baseline="central" style="${txt};fill:${o.mute||ink}">${esc(fmtD(c.A,lg))}°</text>`});
+  }
+  return out+'</svg>';
+}
+const pageSvg={ink:'var(--ink)',paint:'var(--paint)',hv:'var(--hv)',bg:'var(--sheet)',mute:'var(--mute)',font:"'Fira Sans',Arial,sans-serif"};
+const angText=(p,hem,lang)=>p.bends.slice(0,p.segs.length-1).map(b=>num(b.a)<1?hem:fmtD(num(b.a),lang)+'°').join(' / ')||'—';
+const sidesText=(p,lang)=>p.segs.map(v=>fmtD(num(v),lang)).join(' / ');
+function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),m2=b*L*q/1e6;return{b,jm:L*q/1000,m2,kg:m2*th*7.85,q}}
+function totals(){return S.order.items.reduce((a,it)=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;return a},{q:0,jm:0,m2:0,kg:0})}
+
+/* ---------- persistence ---------- */
+
+const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,coil:S.coil,price:S.price});
+/* every saved template, order and order line carries an id and timestamps, ready for a server database */
+function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
+function tplIds(p){const t0=now();p.id=p.id||uid();p.createdAt=p.createdAt||t0;p.updatedAt=p.updatedAt||p.createdAt;return p}
+function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','coil','price'])if(d[k]!=null)S[k]=clone(d[k]);if(LANGS.includes(d.lang))S.lang=d.lang;if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
+  if(S.order.sample)S.order=sample();withIds(S.order);S.lib.forEach(tplIds);S.ts=d.ts||0}
+function persist(){S.ts=Date.now();Store.save(dataObj())}
+
+/* ---------- static text ---------- */
+function applyLang(){
+  const r=document.documentElement;r.lang=S.lang;document.title=t('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
+  document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ta)));
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===S.lang)));
+  const th=$('#ithk');['0.5','0.6','0.7','1'].forEach((v,i)=>th.options[i].textContent=`${fmt(num(v),1)} ${t('mm')}`);
+  $('#sLang').value=S.sheetLang;
+}
+
+/* ---------- profile editor ---------- */
+const fig=$('#fig');
+function drawMain(){const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;fig.innerHTML=svgProfile(S.prof,W,H,{...pageSvg,fs:W<520?13:15,hl:S.hl})}
+const figRO=new ResizeObserver(drawMain);figRO.observe(fig);
+function renderRead(){
+  const b=blank(S.prof),cw=num(S.coil,1250),n=b>0?Math.floor(cw/b):0,L=num(S.item.len),m2=b*L/1e6;
+  $('#rBlank').textContent=fmtD(b);$('#rCoil').textContent=t('fromSheet',{w:fmt(cw)});
+  const st=$('#rStrips');st.className=n<1?'warn':'';st.textContent=n<1?t('wider'):strips(n,S.lang);
+  $('#rWaste').textContent=n>=1?t('waste',{x:fmtD(cw-n*b)}):'';
+  $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,.5)*7.85,1)} ${t('kg')}`:'—';
+}
+function renderChips(){
+  $('#chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-act="preset" data-i="${i}">${esc(NAMES[p.key][S.lang])}</button>`).join('')+
+    S.lib.map((p,i)=>{const n=pname(p)||t('untitled');return`<span class="chip own"><button class="cb" data-act="lib" data-i="${i}">${esc(n)}</button><button class="cb del" data-act="libDel" data-i="${i}" aria-label="${esc(t('delTpl',{n}))}">×</button></span>`}).join('');
+}
+function fixProf(p){if(!Array.isArray(p.segs)||!p.segs.length)p.segs=[50];if(!Array.isArray(p.bends))p.bends=[];p.bends=p.bends.slice(0,p.segs.length-1);while(p.bends.length<p.segs.length-1)p.bends.push({a:90,d:1});p.paint=p.paint<0?-1:1}
+function renderEditor(){
+  fixProf(S.prof);const p=S.prof,n=p.segs.length,pn=$('#pname');
+  if(document.activeElement!==pn)pn.value=p.name||'';pn.placeholder=(NAMES[p.key]&&NAMES[p.key][S.lang])||'';
+  $('#segs').innerHTML=p.segs.map((L,i)=>{
+    let h=`<div class="seg${S.hl===i?' on':''}"><span class="lab">${esc(t('side',{i:i+1}))}</span><span class="inp"><input id="L${i}" data-k="L" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(L)}" aria-label="${esc(t('side',{i:i+1}))}, ${esc(t('mm'))}"><span>${esc(t('mm'))}</span></span>${n>1?`<button class="x" data-act="del" data-i="${i}" aria-label="${esc(t('delSide',{i:i+1}))}">×</button>`:'<span></span>'}</div>`;
+    if(i<n-1){const b=p.bends[i];h+=`<div class="bend"><span class="lab">${esc(t('bend',{i:i+1,j:i+2}))}</span><span class="inp"><input id="A${i}" data-k="A" data-i="${i}" inputmode="decimal" list="angs" autocomplete="off" value="${esc(b.a)}" aria-label="${esc(t('angleAria',{i:i+1,j:i+2}))}"><span>°</span></span><button class="btn sm dir" data-act="dir" data-i="${i}">${esc(b.d>0?t('left'):t('right'))}</button><span class="tag" id="tg${i}"${num(b.a)<1?'':' hidden'}>${esc(t('hemTag'))}</span></div>`}
+    return h}).join('');
+  $('#bUndo').disabled=!S.hist.length;
+  const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';$('#bAdd').textContent=e?t('saveItem',{n:S.editIdx+1}):t('add');
+}
+function renderItem(){const it=S.item;$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||''}
+function push(){S.hist.push(JSON.stringify(S.prof));if(S.hist.length>60)S.hist.shift()}
+function profChanged(full){if(full)renderEditor();drawMain();renderRead();persist()}
+let snap=null;
+$('#segs').addEventListener('focusin',e=>{const tg=e.target;if(!tg.dataset.k)return;snap=JSON.stringify(S.prof);S.hl=tg.dataset.k==='L'?+tg.dataset.i:-1;document.querySelectorAll('.seg').forEach((r,i)=>r.classList.toggle('on',i===S.hl));drawMain()});
+$('#segs').addEventListener('focusout',e=>{if(!e.target.dataset.k)return;S.hl=-1;document.querySelectorAll('.seg').forEach(r=>r.classList.remove('on'));drawMain()});
+$('#segs').addEventListener('input',e=>{const tg=e.target,i=+tg.dataset.i;if(tg.dataset.k==='L')S.prof.segs[i]=tg.value;else if(tg.dataset.k==='A'){S.prof.bends[i].a=tg.value;const tag=$('#tg'+i);if(tag)tag.hidden=!(num(tg.value,90)<1)}profChanged(false)});
+$('#segs').addEventListener('change',e=>{const tg=e.target,i=+tg.dataset.i;if(tg.dataset.k==='L')S.prof.segs[i]=num(tg.value);else if(tg.dataset.k==='A'){const a=Math.min(180,Math.max(0,num(tg.value,90)));S.prof.bends[i].a=a;tg.value=a}if(snap&&snap!==JSON.stringify(S.prof)){S.hist.push(snap);$('#bUndo').disabled=false}snap=JSON.stringify(S.prof);drawMain();renderRead();persist()});
+$('#pname').addEventListener('input',e=>{S.prof.name=e.target.value;persist()});
+const itemKeys={ilen:'len',iqty:'qty',icol:'color',ithk:'t',inote:'note'};
+for(const id in itemKeys)$('#'+id).addEventListener('input',e=>{S.item[itemKeys[id]]=e.target.value;renderRead();persist()});
+
+/* ---------- order ---------- */
+const HEAD=[['site','hSite'],['client','hClient'],['contact','hContact'],['phone','hPhone'],['date','hDate'],['note','hNote']];
+function renderOrder(){
+  const it=S.order.items,h=S.order.head;$('#cnt').textContent=it.length;
+  for(const[k,id]of HEAD)if(document.activeElement!==$('#'+id))$('#'+id).value=h[k]||'';
+  $('#sampleNote').hidden=!S.order.sample;
+  $('#rows').innerHTML=it.length?it.map((x,i)=>{const c=itemCalc(x);return`<article class="row"><div class="thumb">${svgProfile(x.prof,128,88,{...pageSvg,labels:false,m:8})}</div><div><h3>${i+1}. ${esc(pname(x.prof)||t('profile'))}</h3>
+    <div class="meta">${esc(sidesText(x.prof,S.lang))} ${esc(t('mm'))} · ${esc(angText(x.prof,t('hem'),S.lang))}</div>
+    <div class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${esc(t('mm'))}</b> · ${esc(t('length'))} <b>${fmt(num(x.len))} ${esc(t('mm'))}</b> · ${esc(x.color||t('noColor'))} · ${fmt(num(x.t,.5),1)} ${esc(t('mm'))}${x.note?' · '+esc(x.note):''}</div>
+    <div class="rowacts"><label class="meta">${esc(t('pcsShort'))} <input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria',{n:i+1}))}"></label><button class="btn sm" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn sm" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn sm" data-act="rm" data-i="${i}">${esc(t('del'))}</button></div></div></article>`}).join('')
+    :`<div class="empty">${esc(t('empty'))}</div>`;
+  renderTotals();
+}
+function renderTotals(){
+  const tt=totals(),pr=S.price;
+  $('#tot').innerHTML=`<div><span class="k">${esc(t('pcs'))}</span><span class="big">${fmt(tt.q)}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm,1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2,2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg,0)}</span></div>`;
+  $('#pMode').value=pr.mode;if(document.activeElement!==$('#pVal'))$('#pVal').value=pr.val;$('#pAlv').checked=!!pr.alv;
+  const v=num(pr.val),net=(pr.mode==='m2'?tt.m2:tt.jm)*v,vat=pr.alv?net*ALV:0;
+  $('#pSum').innerHTML=v>0?`<p><span>${esc(t('exVat'))}</span><b>${fmt(net,2)} €</b></p>${pr.alv?`<p><span>${esc(t('vat'))}</span><b>${fmt(vat,2)} €</b></p><p><span>${esc(t('total'))}</span><b>${fmt(net+vat,2)} €</b></p>`:''}<p class="note">${esc(t('priceX',{x:pr.mode==='m2'?fmt(tt.m2,2)+' '+t('m2'):fmt(tt.jm,1)+' '+t('jm')}))}</p>`:`<p class="note">${esc(t('enterPrice'))}</p>`;
+}
+for(const[k,id]of HEAD)$('#'+id).addEventListener('input',e=>{S.order.head[k]=e.target.value;S.order.sample=false;$('#sampleNote').hidden=true;persist()});
+$('#rows').addEventListener('input',e=>{const i=e.target.dataset.q;if(i==null)return;S.order.items[+i].qty=e.target.value;renderTotals();persist()});
+$('#pMode').addEventListener('change',e=>{S.price.mode=e.target.value;renderTotals();persist()});
+$('#pVal').addEventListener('input',e=>{S.price.val=e.target.value;renderTotals();persist()});
+$('#pAlv').addEventListener('change',e=>{S.price.alv=e.target.checked;renderTotals();persist()});
+$('#sLang').addEventListener('change',e=>{S.sheetLang=e.target.value;persist();renderSheet()});
+
+/* ---------- actions ---------- */
+let toastT=0;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
+let clearArm=0,clearT=0;
+const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
+const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),items:[]});
+const A={
+  addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);profChanged(true)},
+  hemStart(){push();const p=S.prof;p.segs.unshift(10);p.bends.unshift({a:0,d:p.bends[0]?p.bends[0].d:1});profChanged(true)},
+  hemEnd(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:0,d:last?last.d:1});p.segs.push(10);profChanged(true)},
+  del(i){push();const p=S.prof;p.segs.splice(i,1);p.bends.splice(Math.min(i,p.bends.length-1),1);p.bends.length=Math.max(0,p.segs.length-1);profChanged(true)},
+  dir(i){push();S.prof.bends[i].d*=-1;profChanged(true)},
+  mirror(){push();S.prof.bends.forEach(b=>b.d*=-1);S.prof.paint*=-1;S.prof.rot=(540-(S.prof.rot||0))%360;profChanged(true)},
+  rot(){push();S.prof.rot=((S.prof.rot||0)+45)%360;profChanged(false)},
+  paint(){push();S.prof.paint*=-1;profChanged(false)},
+  undo(){const s=S.hist.pop();if(s){S.prof=JSON.parse(s);profChanged(true)}},
+  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:-1,rot:0};S.editIdx=-1;profChanged(true);$('#L0').focus()},
+  preset(i){push();S.prof=preset(i);profChanged(true)},
+  lib(i){push();S.prof=clone(S.lib[i]);profChanged(true)},
+  libDel(i){S.lib.splice(i,1);renderChips();persist()},
+  saveLib(){const p=clone(S.prof);delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))},
+  add(){const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
+    if(S.order.sample)S.order=newOrder();
+    if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;toast(t('updated',{n:S.editIdx+1}));S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);toast(t('added',{n:S.order.items.length}))}
+    renderEditor();renderOrder();persist()},
+  cancelEdit(){S.editIdx=-1;renderEditor()},
+  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,color:it.color,t:it.t,note:it.note||''};S.editIdx=i;S.hist=[];renderEditor();renderItem();drawMain();renderRead();location.hash='profile'},
+  dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
+  rm(i){S.order.items.splice(i,1);if(S.editIdx===i)S.editIdx=-1;else if(S.editIdx>i)S.editIdx--;renderOrder();renderEditor();persist()},
+  clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>b.textContent=t('clear'),4000);return}
+    clearArm=0;S.order=newOrder();S.editIdx=-1;b.textContent=t('clear');renderOrder();renderEditor();persist()},
+  pdf(){exportFile('pdf')},png(){exportFile('png')},sharePdf(){exportFile('pdf',true)},
+  tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
+  copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
+};
+document.addEventListener('click',e=>{
+  const lb=e.target.closest('.lang button');if(lb){setLang(lb.dataset.lang);return}
+  const b=e.target.closest('[data-act]');if(!b)return;const fn=A[b.dataset.act];if(fn){e.preventDefault();fn(b.dataset.i!=null?+b.dataset.i:undefined)}});
+function setLang(l){if(!LANGS.includes(l)||l===S.lang)return;S.lang=l;applyLang();const ib=$('#instBar');if(!ib.hidden&&ib.dataset.k)$('#instTxt').textContent=t(ib.dataset.k);renderChips();renderEditor();renderRead();renderOrder();drawMain();$('#bClear').textContent=t('clear');status('');persist()}
+
+/* ---------- order sheet ---------- */
+const fiDate=(s,lang)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(LOCALE[lang]):''};
+const today=lang=>new Date().toLocaleDateString(LOCALE[lang]);
+function orderText(){
+  const L=S.sheetLang,s=SH[L],h=S.order.head,tt=totals(),out=[`${s.title} ${today(L)}`];
+  [[s.site,h.site],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.delivery,fiDate(h.date,L)],[s.notes,h.note]].forEach(([k,v])=>v&&out.push(`${k}: ${v}`));out.push('');
+  S.order.items.forEach((it,i)=>{const c=itemCalc(it);out.push(`${i+1}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);if(it.note)out.push(`   ${s.note} ${it.note}`)});
+  out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}`,s.att);return out.join('\n');
+}
+const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
+const expSvg={ink:'#121518',paint:'#d2341a',hv:'#000',bg:'#ffffff',mute:'#3b4146',font:'Arial,Helvetica,sans-serif'};
+function clip(x,s,w){s=String(s);if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
+async function renderPages(){
+  try{await Promise.all([document.fonts.load('700 40px "Fira Sans Condensed"','AÄЖ'),document.fonts.load('400 20px "Fira Sans"','AÄЖ'),document.fonts.load('600 20px "Fira Sans"','AÄЖ')])}catch(e){}
+  const L=S.sheetLang,s=SH[L],items=S.order.items,per=4,n=Math.max(1,Math.ceil(items.length/per)),W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
+  const FB='"Fira Sans Condensed",Arial,sans-serif',FT='"Fira Sans",Arial,sans-serif';
+  for(let pg=0;pg<n;pg++){
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#121518';x.textBaseline='alphabetic';
+    x.font=`700 46px ${FB}`;x.fillText(s.title,M,M+40);
+    x.font=`400 22px ${FT}`;x.textAlign='right';x.fillText(`${today(L)}   ${s.page} ${pg+1}/${n}`,W-M,M+36);x.textAlign='left';
+    let y=M+64;x.fillRect(M,y,W-2*M,3);y+=14;
+    if(pg===0){
+      const cells=[[s.site,h.site],[s.delivery,fiDate(h.date,L)],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.total,`${fmt(tt.q,0,L)} ${s.pcs} · ${fmt(tt.jm,1,L)} ${s.jm} · ${fmt(tt.m2,2,L)} ${s.m2}`]],cw=(W-2*M-30)/2;
+      cells.forEach(([k,v],i)=>{const cx=M+(i%2)*(cw+30),cy=y+Math.floor(i/2)*62;x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(k,cx,cy+20);x.fillStyle='#121518';x.font=`600 25px ${FT}`;x.fillText(clip(x,v||'—',cw),cx,cy+50)});
+      y+=3*62;x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(s.notes,M,y+20);x.fillStyle='#121518';x.font=`400 23px ${FT}`;x.fillText(clip(x,h.note||'—',W-2*M),M,y+48);y+=66;
+    }else{x.font=`600 24px ${FT}`;x.fillText(clip(x,[h.site,h.client].filter(Boolean).join(' · ')||' ',W-2*M),M,y+28);y+=44}
+    x.fillStyle='#121518';x.fillRect(M,y,W-2*M,1);y+=20;
+    const gap=24,cw=(W-2*M-gap)/2,ch=(H-M-60-y-gap)/2,slice=items.slice(pg*per,pg*per+per);
+    const imgs=await Promise.all(slice.map(it=>svgImg(svgProfile(it.prof,Math.round(cw-32),Math.round(ch-222),{...expSvg,fs:21,m:54,lang:L}))));
+    slice.forEach((it,j)=>{
+      const idx=pg*per+j,c=itemCalc(it),cx=M+(j%2)*(cw+gap),cy=y+Math.floor(j/2)*(ch+gap);
+      x.strokeStyle='#bfc3bd';x.lineWidth=2;x.strokeRect(cx,cy,cw,ch);
+      x.fillStyle='#121518';x.fillRect(cx,cy,54,46);x.fillStyle='#fff';x.font=`700 30px ${FB}`;x.textAlign='center';x.fillText(String(idx+1),cx+27,cy+34);x.textAlign='left';
+      x.fillStyle='#121518';x.font=`600 24px ${FT}`;x.fillText(clip(x,pname(it.prof,L)||s.profile,cw-80),cx+68,cy+32);
+      x.drawImage(imgs[j],cx+16,cy+52);
+      let ty=cy+ch-148;const line=(k,v,b)=>{x.fillStyle='#5a6065';x.font=`400 19px ${FT}`;x.fillText(k,cx+16,ty);const kw=x.measureText(k+' ').width;x.fillStyle='#121518';x.font=`${b?700:500} 21px ${FT}`;x.fillText(clip(x,v,cw-32-kw),cx+16+kw,ty);ty+=29};
+      line(s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${s.length} ${fmt(num(it.len),0,L)} ${s.mm}   ·   ${fmt(c.q,0,L)} ${s.pcs}`,true);
+      line(s.color,`${it.color||'—'}   ·   ${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
+      line(s.sides,`${sidesText(it.prof,L)} ${s.mm}`);
+      line(s.angles,angText(it.prof,s.hem,L));
+      line(s.note,it.note||'—');
+    });
+    x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(clip(x,s.foot,W-2*M),M,H-M+10);
+    out.push(cv);
+  }
+  return out;
+}
+let sheetRun=0;
+async function renderSheet(){if($('#v-sheet').hidden)return;const run=++sheetRun,box=$('#pages');box.innerHTML=`<p class="note">${esc(t('drawing'))}</p>`;try{const pages=await renderPages();if(run!==sheetRun)return;box.innerHTML='';pages.forEach((c,i)=>{const im=new Image();im.alt=t('pageAlt',{n:i+1});im.src=c.toDataURL('image/png');box.appendChild(im)})}catch(e){box.innerHTML=`<p class="note">${esc(t('drawFail'))}</p>`}}
+function status(m){$('#status').textContent=m}
+const fname=ext=>`${SH[S.sheetLang].file}-${(S.order.head.site||'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,40)||'order'}-${new Date().toISOString().slice(0,10)}.${ext}`;
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
+const canShareFiles=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}))}catch(e){return false}};
+async function shareBlob(blob,name,type){const f=new File([blob],name,{type});if(!(navigator.canShare&&navigator.canShare({files:[f]})))return false;try{await navigator.share({files:[f],title:name})}catch(e){if(e&&e.name==='AbortError')return true;throw e}return true}
+async function buildFile(kind){
+  const pages=await renderPages();
+  if(kind==='pdf'){const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});pages.forEach((c,i)=>{if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,210,297)});return doc.output('blob')}
+  const all=document.createElement('canvas');all.width=1240;all.height=1754*pages.length;const x=all.getContext('2d');pages.forEach((c,i)=>x.drawImage(c,0,i*1754));return await new Promise(r=>all.toBlob(r,'image/png'))
+}
+async function exportFile(kind,share){
+  status(t('preparing'));
+  try{const blob=await buildFile(kind),name=fname(kind);
+    if(share&&await shareBlob(blob,name,kind==='pdf'?'application/pdf':'image/png')){status(t('shareDone'));return}
+    saveBlob(blob,name);status(t('downloading'))}
+  catch(e){status(t('saveFail')+(kind==='pdf'&&!window.jspdf?t('pdfLib'):''))}
+}
+async function tplExport(){
+  if(!S.lib.length){toast(t('tplNone'));return}
+  const blob=new Blob([JSON.stringify({app:'pellitilaus',kind:'templates',v:DATA_V,appVersion:APP_VERSION,exportedAt:now(),templates:S.lib},null,1)],{type:'application/json'}),name=`pellitilaus-templates-${new Date().toISOString().slice(0,10)}.json`;
+  try{if(await shareBlob(blob,name,'application/json'))return}catch(e){}
+  saveBlob(blob,name)
+}
+$('#tplFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d&&Array.isArray(d.templates)?d.templates:null;if(!list)throw 0;let n=0;
+    for(const raw of list){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)continue;const p={key:typeof raw.key==='string'?raw.key:'',name:String(raw.name||'').slice(0,80),segs:raw.segs.slice(0,40).map(v=>Math.max(0,num(v))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};fixProf(p);
+      const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;if(j>=0){p.id=p.id||S.lib[j].id;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));n++}
+    if(!n)throw 0;renderChips();persist();toast(t('tplImported',{n}))}catch(err){toast(t('tplBad'))}});
+
+/* ---------- tabs ---------- */
+const VIEWS=['profile','order','sheet'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'profile';VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==v;const tb=$('#t-'+k);if(k===v)tb.setAttribute('aria-current','page');else tb.removeAttribute('aria-current')});if(v==='profile')requestAnimationFrame(drawMain);if(v==='order')renderOrder();if(v==='sheet')renderSheet()}
+window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+
+/* ---------- boot ---------- */
+function renderAll(){applyLang();renderChips();renderEditor();renderItem();renderRead();renderOrder();drawMain()}
+function start(){
+  const d=Store.load();if(d)apply(d);else withIds(S.order);$('#ver').textContent=APP_VERSION;renderAll();route();
+  $('#bShare').hidden=!canShareFiles();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  /* install hints */
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  let dismissed=false;try{dismissed=localStorage.getItem(KEY+'.inst')==='1'}catch(e){}
+  const bar=$('#instBar'),showBar=(k,btn)=>{if(standalone||dismissed)return;bar.dataset.k=k;$('#instTxt').textContent=t(k);$('#bInstall').hidden=!btn;bar.hidden=false};
+  let deferred=null;
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;showBar('installTxt',true)});
+  window.addEventListener('appinstalled',()=>{bar.hidden=true});
+  $('#bInstall').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;bar.hidden=true});
+  $('#bInstX').addEventListener('click',()=>{bar.hidden=true;try{localStorage.setItem(KEY+'.inst','1')}catch(e){}});
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&/^https?:$/.test(location.protocol))showBar('iosHint',false);
+}
+start();
+}
+</script>
+</body>
+</html>
