@@ -707,6 +707,8 @@ const NAMES={
  ucap:{ru:'Нащельник П',en:'U joint cover',fi:'U-saumalista'},
  z:{ru:'Z-профиль',en:'Z flashing',fi:'Z-lista'},
  sill:{ru:'Отлив с капельником',en:'Sill flashing with drip',fi:'Vesipelti tippanokalla'},
+ stepDrip:{ru:'Г-отлив с загибом и капельником',en:'L flashing, hem and drip',fi:'L-pelti taitteella ja tippanokalla'},
+ hat:{ru:'Шляпный профиль',en:'Hat profile',fi:'Hattuprofiili'},
  sSill:{ru:'Отлив окна',en:'Window sill flashing',fi:'Ikkunan vesipelti'},
  sCorner:{ru:'Наружный угол',en:'Outside corner',fi:'Ulkonurkkalista'},
  sCap:{ru:'Нащельник стыка',en:'Joint cover',fi:'Saumalista'}
@@ -717,7 +719,9 @@ const PRESETS=[
   P('corner',[10,100,100,10],[[0,1],[90,1],[0,1]],-1,0),
   P('ucap',[25,60,25],[[90,-1],[90,-1]],1,90),
   P('z',[30,40,30],[[90,1],[90,-1]],-1,0),
-  P('sill',[30,150,30,10],[[95,1],[75,-1],[0,-1]],1,270)
+  P('sill',[30,150,30,10],[[95,1],[75,-1],[0,-1]],1,270),
+  P('stepDrip',[10,20,10,120,130,20,10],[[0,-1],[150,1],[150,-1],[90,-1],[90,1],[150,-1]],1,180),
+  P('hat',[30,40,50,40,30],[[90,1],[90,-1],[90,-1],[90,1]],1,0)
 ];
 const preset=i=>clone(PRESETS[i]);
 const sample=()=>withIds({id:uid(),createdAt:now(),head:{site:'Halli B',client:'Esimerkki Oy',contact:'',phone:'',date:'',note:''},sample:true,items:[
