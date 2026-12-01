@@ -59,6 +59,7 @@ main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
 .skmode button+button{border-left:1px solid var(--line)}
 .skmode button[aria-pressed=true]{background:var(--hv);color:var(--hvink)}
 #v-draw .btn[aria-pressed=true]{background:var(--hv);color:var(--hvink);border-color:var(--hv)}
+#v-draw [hidden]{display:none!important}
 .skhem{display:inline-flex;gap:4px}
 .skhem[hidden],.skhem .btn[hidden]{display:none}
 .skprev{height:200px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--sheet)}
@@ -597,15 +598,16 @@ const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),items:[]});
 const A={
   addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);profChanged(true)},
-  hemStart(){push();const p=S.prof;p.segs.unshift(10);p.bends.unshift({a:0,d:p.bends[0]?p.bends[0].d:1});profChanged(true)},
-  hemEnd(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:0,d:last?last.d:1});p.segs.push(10);profChanged(true)},
+  // загиб ложится на изнанку (d = −paint); в начале вид поворачивается на 180°, чтобы профиль остался на месте
+  hemStart(){push();const p=S.prof;p.segs.unshift(10);p.bends.unshift({a:0,d:-p.paint});p.rot=((p.rot||0)+180)%360;profChanged(true)},
+  hemEnd(){push();const p=S.prof;p.bends.splice(p.segs.length-1,0,{a:0,d:-p.paint});p.segs.push(10);profChanged(true)},
   del(i){push();const p=S.prof;p.segs.splice(i,1);p.bends.splice(Math.min(i,p.bends.length-1),1);p.bends.length=Math.max(0,p.segs.length-1);profChanged(true)},
   dir(i){push();S.prof.bends[i].d*=-1;profChanged(true)},
   mirror(){push();S.prof.bends.forEach(b=>b.d*=-1);S.prof.paint*=-1;S.prof.rot=(540-(S.prof.rot||0))%360;profChanged(true)},
   rot(){push();S.prof.rot=((S.prof.rot||0)+45)%360;profChanged(false)},
   paint(){push();S.prof.paint*=-1;profChanged(false)},
   undo(){const s=S.hist.pop();if(s){S.prof=JSON.parse(s);profChanged(true)}},
-  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:-1,rot:0};S.editIdx=-1;profChanged(true);$('#L0').focus()},
+  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editIdx=-1;profChanged(true);$('#L0').focus()},
   preset(i){push();S.prof=preset(i);profChanged(true)},
   lib(i){push();S.prof=clone(S.lib[i]);profChanged(true)},
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
@@ -631,8 +633,8 @@ const A={
   skBack(){SK.v.pop();skBuild()},
   // загиб по кругу: нет → ↶ → ↷ → нет
   // загиб: кнопка включает/выключает, «⇅» переворачивает на другую сторону
-  skHemS(){SK.hs=SK.hs?0:1;skShift(SK.hs?1:-1);skBuild()},skFlipS(){if(SK.hs){SK.hs*=-1;skBuild()}},
-  skHemE(){SK.he=SK.he?0:1;skBuild()},skFlipE(){if(SK.he){SK.he*=-1;skBuild()}},
+  skHemS(){SK.hs=SK.hs?0:(SK.base?-SK.base.paint:1);skShift(SK.hs?1:-1);skBuild()},skFlipS(){if(SK.hs){SK.hs*=-1;skBuild()}},
+  skHemE(){SK.he=SK.he?0:(SK.base?-SK.base.paint:1);skBuild()},skFlipE(){if(SK.he){SK.he*=-1;skBuild()}},
   skUse(){if(!SK.prof)return;push();const{_pts,...p}=SK.prof;p.segs=p.segs.map(v=>Math.max(0,num(v)));p.bends=p.bends.map(b=>({a:Math.min(180,Math.max(0,num(b.a,90))),d:b.d}));S.prof=clone(p);S.editIdx=-1;profChanged(true);location.hash='profile'},
   copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
 };
@@ -753,7 +755,6 @@ function skFit(){const r=skc.getBoundingClientRect();if(!r.width)return;const k=
 function rdp(P,eps){if(P.length<3)return P.slice();const[a,b]=[P[0],P[P.length-1]],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;let im=0,dm=-1;
   for(let i=1;i<P.length-1;i++){const d=Math.abs((P[i][0]-a[0])*dy-(P[i][1]-a[1])*dx)/l;if(d>dm){dm=d;im=i}}
   if(dm<=eps)return[a,b];return rdp(P.slice(0,im+1),eps).slice(0,-1).concat(rdp(P.slice(im),eps))}
-const SK_ANG=[45,90,120,135,150];
 function sketchRecognize(raw){
   // raw — точки экрана (y вниз); дальше математические координаты (y вверх)
   const P=raw.map(([x,y])=>[x,-y]);if(P.length<2)return null;
@@ -789,14 +790,18 @@ function sketchRecognize(raw){
         if(Math.abs(den)<1e-9)continue;const tt=((C[0]-A[0])*vy-(C[1]-A[1])*vx)/den;V.splice(i,2,[A[0]+ux*tt,A[1]+uy*tt]);ch=true;break}}}
   const G=segsOf(V);
   if(!G.length)return null;
+  // направления сторон округляем сами по себе (к 0/90/180/270°, если близко, иначе шаг 15°),
+  // а углы получаем из разницы — так ошибки не копятся от гиба к гибу
+  const snapH=h=>{const d=h/RAD,q=Math.round(d/90)*90;return(Math.abs(d-q)<12?q:Math.round(d/15)*15)*RAD};
+  G.forEach(g=>g.h=snapH(g.h));for(let i=0;i<G.length-1;)if(Math.abs(turn(G[i],G[i+1]))<1){G[i].l+=G[i+1].l;G.splice(i+1,1)}else i++;
   const segs=[],bends=[];
   const big=Math.max(...G.map(g=>g.l)),est=l=>Math.max(5,Math.round(l/big*100/5)*5);
   if(hemS){segs.push(10);bends.push({a:0,d:hemS.d})}
   G.forEach((g,i)=>{segs.push(est(g.l));if(i<G.length-1){const tt=turn(g,G[i+1]),A=180-Math.abs(tt);
-    bends.push({a:A<25?0:SK_ANG.reduce((m,v)=>Math.abs(v-A)<Math.abs(m-A)?v:m),d:tt>0?1:-1})}});
+    bends.push({a:A<25?0:Math.round(A),d:tt>0?1:-1})}});
   if(hemE){bends.push({a:0,d:hemE.d});segs.push(10)}
   // вид: направление первой стороны, округлено до 15°; при загибе в начале первая сторона идёт назад
-  const h0=G[0].h/RAD,r45=Math.round(h0/45)*45;let rot=(Math.abs(h0-r45)<10?r45:Math.round(h0/15)*15)+(hemS?180:0);rot=((rot%360)+360)%360;
+  let rot=Math.round(G[0].h/RAD)+(hemS?180:0);rot=((rot%360)+360)%360;
   return{key:'',name:'',segs,bends,paint:-1,rot,_pts:V.map(([x,y])=>[x,-y]),_hs:hemS?hemS.d:0,_he:hemE?hemE.d:0}}
 // цвета темы для canvas: light-dark() canvas не понимает, поэтому берём вычисленный цвет
 const skCol=v=>{skc.style.color=`var(${v})`;return getComputedStyle(skc).color};
@@ -837,8 +842,10 @@ function skFromPts(){const V=SK.v.map(([x,y])=>[x,-y]);if(V.length<2)return null
   let rot=Math.round(G[0].h/RAD/15)*15;rot=((rot%360)+360)%360;
   return{key:'',name:'',segs,bends,paint:-1,rot,_pts:SK.v.slice()}}
 // загибы добавляются к основе (base) отдельно, чтобы их можно было включать и переворачивать в обоих режимах
+// лицевая (окрашенная) сторона — та, что смотрит вверх: сумма длин × «вверх-составляющая» левой нормали
+function skUpPaint(b){const g=geom({...b,segs:b.segs.map(v=>num(v)),bends:b.bends});let up=0;g.G.forEach(s=>up+=s.L*Math.cos(s.h));return up>=0?1:-1}
 function skHems(b){const p=clone(b);if(SK.hs){p.segs.unshift(10);p.bends.unshift({a:0,d:SK.hs});p.rot=(p.rot+180)%360}if(SK.he){p.segs.push(10);p.bends.push({a:0,d:SK.he})}return p}
-function skBuild(){if(S.skMode==='pts')SK.base=skFromPts();SK.prof=SK.base?skHems(SK.base):null;{if(SK.prof){for(const i in SK.ed.s)if(+i<SK.prof.segs.length)SK.prof.segs[+i]=SK.ed.s[i];for(const i in SK.ed.a)if(+i<SK.prof.bends.length)SK.prof.bends[+i].a=SK.ed.a[i]}}
+function skBuild(){if(S.skMode==='pts')SK.base=skFromPts();if(SK.base)SK.base.paint=skUpPaint(SK.base);SK.prof=SK.base?skHems(SK.base):null;{if(SK.prof){for(const i in SK.ed.s)if(+i<SK.prof.segs.length)SK.prof.segs[+i]=SK.ed.s[i];for(const i in SK.ed.a)if(+i<SK.prof.bends.length)SK.prof.bends[+i].a=SK.ed.a[i]}}
   skMode();skPaint();skShow()}
 function skShow(){const p=SK.prof,res=$('#skRes');res.hidden=!p;
   if(!p){$('#skMsg').textContent=SK.pts.length?t('skFail'):'';return}
