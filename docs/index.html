@@ -61,7 +61,8 @@ main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
 .warn{color:var(--paint);font-weight:600}
 .leg{margin:0;padding:6px 14px 10px;font-size:13px;color:var(--mute)}
 .leg i{display:inline-block;width:18px;height:3px;background:var(--paint);vertical-align:middle;margin:0 4px 0 0}
-.leg i.d{width:8px;height:8px;border-radius:50%;background:var(--ink);margin-left:14px}
+.leg .li{display:inline-block;margin-right:14px}
+.leg i.d{width:8px;height:8px;border-radius:50%;background:var(--ink)}
 .panel{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px}
 .panel h2{font-size:20px;margin:18px 0 8px;line-height:1.1}
 .panel h2:first-child,.editing[hidden]+h2{margin-top:0}
@@ -137,7 +138,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);transition:opacity .2s}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
 @media(max-width:860px){.ogrid{grid-template-columns:minmax(0,1fr)}.ogrid>div:last-child{order:-1}}
-@media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr)}.sheet{top:0;border-radius:0 0 10px 10px;margin:0 calc(-1*max(4vw,16px))}.fig{height:min(40vh,260px)}.leg{display:none}.read>div{padding:6px 10px}.big{font-size:26px}}
+@media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr)}.sheet{top:0;border-radius:0 0 10px 10px;margin:0 calc(-1*max(4vw,16px))}.fig{height:min(40vh,260px)}.leg{padding:4px 10px 8px;font-size:12px}.read>div{padding:6px 10px}.big{font-size:26px}}
 @media(max-width:600px){.top p{display:none}.top{padding-top:12px}.hrow{margin-bottom:8px}.top h1{font-size:clamp(22px,7vw,28px)}.tabs{gap:2px}.tabs a{padding:8px 11px}.lang button{min-width:40px;padding:0 5px}}
 @media(max-width:420px){.read{grid-template-columns:repeat(2,minmax(0,1fr))}.read>div:last-child{display:none}.bend{grid-template-columns:4.6em 6.2em auto;margin-left:0;padding-left:.6em}.seg{grid-template-columns:5.4em minmax(0,1fr) 44px}.row{grid-template-columns:96px minmax(0,1fr)}.thumb{height:72px}.price{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}}
@@ -169,7 +170,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
         <div><span class="k" id="rCoil"></span><b id="rStrips">—</b><br><span class="k" id="rWaste"></span></div>
         <div><span class="k" data-t="onePiece"></span><b id="rPiece">—</b></div>
       </div>
-      <p class="leg"><i></i><span data-t="legPaint"></span><i class="d"></i> <span data-t="legStart"></span></p>
+      <p class="leg"><span class="li"><i></i><span data-t="legPaint"></span></span> <span class="li"><i class="d"></i> <span data-t="legStart"></span></span></p>
     </div>
     <div class="panel">
       <div class="editing" id="editing" hidden><span id="eTxt"></span><button class="btn sm" data-act="cancelEdit" data-t="cancel"></button></div>
@@ -638,7 +639,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['ru','en','fi'],APP_VERSION='1.1.0',DATA_V=2;
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['ru','en','fi'],APP_VERSION='1.1.1',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 /* Storage adapter. Today: this device only (localStorage). The server version will add a
@@ -652,7 +653,7 @@ const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
 /* ---------- interface text ---------- */
 const UI={
 ru:{title:'Заказ жестянки',intro:'Рисуешь профиль по сторонам и углам, собираешь заказ и отправляешь лист поставщику.',langGroup:'Язык',sections:'Разделы',tabProfile:'Профиль',tabOrder:'Заказ',tabSheet:'Лист заказа',figLabel:'Чертёж профиля',
- blankW:'Развёртка',mm:'мм',fromSheet:'Из листа {w}×{l} мм',wider:'шире листа!',waste:'отход {x} мм',onePiece:'1 шт этой длины',kg:'кг',m2:'м²',legPaint:'окрашенная сторона',legStart:'начало: сторона 1',
+ blankW:'Развёртка',mm:'мм',fromSheet:'Из листа {w}×{l} мм',wider:'шире листа!',waste:'отход {x} мм',onePiece:'1 шт этой длины',kg:'кг',m2:'м²',legPaint:'красная линия — лицевая (окрашенная) сторона',legStart:'начало: сторона 1',
  editing:'Редактируешь позицию {n}',cancel:'Отменить',templates:'Шаблоны',sides:'Стороны и гибы',sidesHint:'наружные размеры, мм',pname:'Название профиля',side:'Сторона {i}',delSide:'Удалить сторону {i}',bend:'гиб {i}–{j}',angleAria:'Угол между сторонами {i} и {j}',left:'↶ влево',right:'↷ вправо',hemTag:'загиб 180°',hem:'загиб',
  addSide:'+ Сторона',hemStart:'+ Загиб в начале',hemEnd:'+ Загиб в конце',mirror:'Зеркально',rot:'Повернуть вид',flipPaint:'Окраска на другую сторону',undo:'↩ Отменить',newp:'Новый профиль',
  orderItem:'Позиция заказа',len:'Длина детали, мм *',qty:'Кол-во, шт',color:'Цвет (RR / RAL)',thick:'Толщина стали',inote:'Примечание к позиции',inotePh:'например: концы с подрезкой',add:'Добавить в заказ',saveItem:'Сохранить позицию {n}',saveLib:'Сохранить в шаблоны',
@@ -665,7 +666,7 @@ ru:{title:'Заказ жестянки',intro:'Рисуешь профиль п�
  dlNote:'Если кнопки скачивания не появились, удерживай картинку листа ниже, чтобы сохранить её.',preparing:'Готовлю файл…',saved:'Файл сохранён',declined:'Сохранение отменено',noHost:'Это приложение не сохраняет файлы, открой страницу в браузере',rate:'Подожди пару секунд и нажми ещё раз',saveFail:'Не получилось сохранить файл',pdfLib:' (не загрузилась библиотека PDF)',
  copied:'Текст скопирован, вставь его в письмо или сообщение',copyFail:'Не получилось скопировать в этом окне',drawing:'Готовлю лист…',drawFail:'Не удалось нарисовать лист.',pageAlt:'Лист заказа, страница {n}',install:'Установить',installTxt:'Поставь приложение на телефон, оно будет работать без интернета.',iosHint:'Чтобы установить: нажми «Поделиться», затем «На экран „Домой“».',gotIt:'Понятно',sharePdf:'Отправить PDF',downloading:'Файл скачивается',shareDone:'Готово',tplExport:'Экспорт шаблонов',tplImport:'Импорт шаблонов',tplImported:'Добавлено шаблонов: {n}',tplBad:'Это не файл шаблонов',tplNone:'Сначала сохрани хотя бы один свой шаблон',localOnly:'Все данные хранятся только на этом устройстве',sheetW:'Ширина листа, мм',sheetL:'Длина листа, мм',perSheetV:'{n} шт',stripsHint:'впиши длину детали',sheetsFor:'на {q} шт: {s}',tooLong:'длиннее листа, нужен стык',sheetsTot:'Листов {w}×{l}',marks:'Гибы от края, мм',marksLeg:'↑ к окрашенной стороне, ↓ от неё, угол внутренний',needLen:'Впиши длину детали',needQty:'Укажи количество',noLen:'нет длины',pdfOpen:'Открыть из PDF',pdfReplace:'Заменить текущий заказ?',pdfLoaded:'Заказ загружен из PDF, позиций: {n}',pdfBad:'В этом PDF нет данных заказа'},
 en:{title:'Flashing order',intro:'Draw a profile from its sides and angles, build the order and send the sheet to your supplier.',langGroup:'Language',sections:'Sections',tabProfile:'Profile',tabOrder:'Order',tabSheet:'Order sheet',figLabel:'Profile drawing',
- blankW:'Blank width',mm:'mm',fromSheet:'From a {w}×{l} mm sheet',wider:'wider than the sheet!',waste:'waste {x} mm',onePiece:'1 piece at this length',kg:'kg',m2:'m²',legPaint:'painted side',legStart:'start: side 1',
+ blankW:'Blank width',mm:'mm',fromSheet:'From a {w}×{l} mm sheet',wider:'wider than the sheet!',waste:'waste {x} mm',onePiece:'1 piece at this length',kg:'kg',m2:'m²',legPaint:'red line = face (painted) side',legStart:'start: side 1',
  editing:'Editing item {n}',cancel:'Cancel',templates:'Templates',sides:'Sides and bends',sidesHint:'outside dimensions, mm',pname:'Profile name',side:'Side {i}',delSide:'Remove side {i}',bend:'bend {i}–{j}',angleAria:'Angle between sides {i} and {j}',left:'↶ left',right:'↷ right',hemTag:'hem 180°',hem:'hem',
  addSide:'+ Side',hemStart:'+ Hem at start',hemEnd:'+ Hem at end',mirror:'Mirror',rot:'Rotate view',flipPaint:'Flip painted side',undo:'↩ Undo',newp:'New profile',
  orderItem:'Order item',len:'Piece length, mm *',qty:'Quantity, pcs',color:'Colour (RR / RAL)',thick:'Steel thickness',inote:'Item note',inotePh:'e.g. notched ends',add:'Add to order',saveItem:'Save item {n}',saveLib:'Save as template',
@@ -678,7 +679,7 @@ en:{title:'Flashing order',intro:'Draw a profile from its sides and angles, buil
  dlNote:'If the download buttons don’t appear, press and hold the sheet image below to save it.',preparing:'Preparing the file…',saved:'File saved',declined:'Save cancelled',noHost:'This app can’t save files, open the page in a browser',rate:'Wait a couple of seconds and try again',saveFail:'Couldn’t save the file',pdfLib:' (the PDF library didn’t load)',
  copied:'Text copied, paste it into an email or message',copyFail:'Couldn’t copy in this window',drawing:'Preparing the sheet…',drawFail:'Couldn’t draw the sheet.',pageAlt:'Order sheet, page {n}',install:'Install',installTxt:'Install the app on your phone so it works offline.',iosHint:'To install: tap Share, then Add to Home Screen.',gotIt:'Got it',sharePdf:'Share PDF',downloading:'Downloading the file',shareDone:'Done',tplExport:'Export templates',tplImport:'Import templates',tplImported:'Templates added: {n}',tplBad:'This isn’t a templates file',tplNone:'Save at least one template of your own first',localOnly:'All data stays on this device only',sheetW:'Sheet width, mm',sheetL:'Sheet length, mm',perSheetV:'{n} pcs',stripsHint:'enter the piece length',sheetsFor:'for {q} pcs: {s}',tooLong:'longer than the sheet, needs a joint',sheetsTot:'Sheets {w}×{l}',marks:'Bends from the edge, mm',marksLeg:'↑ towards the painted side, ↓ away from it, inside angle',needLen:'Enter the piece length',needQty:'Enter the quantity',noLen:'no length',pdfOpen:'Open from PDF',pdfReplace:'Replace the current order?',pdfLoaded:'Order loaded from PDF, items: {n}',pdfBad:'This PDF has no order data'},
 fi:{title:'Pellitilaus',intro:'Piirrä profiili sivujen ja kulmien mukaan, kokoa tilaus ja lähetä lomake toimittajalle.',langGroup:'Kieli',sections:'Osiot',tabProfile:'Profiili',tabOrder:'Tilaus',tabSheet:'Lomake',figLabel:'Profiilin piirros',
- blankW:'Levennys',mm:'mm',fromSheet:'{w}×{l} mm levystä',wider:'levyä leveämpi!',waste:'hukka {x} mm',onePiece:'1 kpl tällä pituudella',kg:'kg',m2:'m²',legPaint:'maalipinta',legStart:'alku: sivu 1',
+ blankW:'Levennys',mm:'mm',fromSheet:'{w}×{l} mm levystä',wider:'levyä leveämpi!',waste:'hukka {x} mm',onePiece:'1 kpl tällä pituudella',kg:'kg',m2:'m²',legPaint:'punainen viiva = maalipinta (näkyvä puoli)',legStart:'alku: sivu 1',
  editing:'Muokkaat riviä {n}',cancel:'Peruuta',templates:'Mallit',sides:'Sivut ja kulmat',sidesHint:'ulkomitat, mm',pname:'Profiilin nimi',side:'Sivu {i}',delSide:'Poista sivu {i}',bend:'kulma {i}–{j}',angleAria:'Sivujen {i} ja {j} välinen kulma',left:'↶ vasen',right:'↷ oikea',hemTag:'taite 180°',hem:'taite',
  addSide:'+ Sivu',hemStart:'+ Taite alkuun',hemEnd:'+ Taite loppuun',mirror:'Peilaa',rot:'Käännä näkymää',flipPaint:'Vaihda maalipinta',undo:'↩ Kumoa',newp:'Uusi profiili',
  orderItem:'Tilausrivi',len:'Kappaleen pituus, mm *',qty:'Määrä, kpl',color:'Väri (RR / RAL)',thick:'Teräksen paksuus',inote:'Rivin lisätieto',inotePh:'esim. lovetut päät',add:'Lisää tilaukseen',saveItem:'Tallenna rivi {n}',saveLib:'Tallenna malliksi',
