@@ -693,7 +693,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.8.0',DATA_V=2;
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.8.1',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 /* Storage adapter. Today: this device only (localStorage). The server version will add a
@@ -1111,7 +1111,9 @@ async function renderPages(){
 let sheetRun=0;
 async function renderSheet(){if($('#v-sheet').hidden)return;const run=++sheetRun,box=$('#pages');box.innerHTML=`<p class="note">${esc(t('drawing'))}</p>`;try{const pages=await renderPages();if(run!==sheetRun)return;box.innerHTML='';pages.forEach((c,i)=>{const im=new Image();im.alt=t('pageAlt',{n:i+1});im.src=c.toDataURL('image/png');box.appendChild(im)})}catch(e){box.innerHTML=`<p class="note">${esc(t('drawFail'))}</p>`}}
 function status(m){$('#status').textContent=m}
-const fname=ext=>`${SH[S.sheetLang].file}-${(S.order.head.site||'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,40)||'order'}-${new Date().toISOString().slice(0,10)}.${ext}`;
+/* имя файла: дата и время до секунды по местному времени — каждый файл со своим именем, телефон не предлагает заменить */
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`};
+const fname=ext=>`${SH[S.sheetLang].file}-${stamp()}.${ext}`;
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
 const canShareFiles=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}))}catch(e){return false}};
 async function shareBlob(blob,name,type){const f=new File([blob],name,{type});if(!(navigator.canShare&&navigator.canShare({files:[f]})))return false;try{await navigator.share({files:[f],title:name})}catch(e){if(e&&e.name==='AbortError')return true;throw e}return true}
@@ -1145,7 +1147,7 @@ async function exportFile(kind,share){
 }
 async function tplExport(){
   if(!S.lib.length){toast(t('tplNone'));return}
-  const blob=new Blob([JSON.stringify({app:'pellitilaus',kind:'templates',v:DATA_V,appVersion:APP_VERSION,exportedAt:now(),templates:S.lib},null,1)],{type:'application/json'}),name=`pellitilaus-templates-${new Date().toISOString().slice(0,10)}.json`;
+  const blob=new Blob([JSON.stringify({app:'pellitilaus',kind:'templates',v:DATA_V,appVersion:APP_VERSION,exportedAt:now(),templates:S.lib},null,1)],{type:'application/json'}),name=`pellitilaus-templates-${stamp()}.json`;
   try{if(await shareBlob(blob,name,'application/json'))return}catch(e){}
   saveBlob(blob,name)
 }

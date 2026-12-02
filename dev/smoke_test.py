@@ -107,6 +107,8 @@ async def run(url):
         async with page.expect_download() as dl:
             await page.click('#bPdf')
         pdf_path = await (await dl.value).path()
+        fn = (await dl.value).suggested_filename
+        check(re.fullmatch(r'[\w-]+-\d{4}-\d\d-\d\d-\d{6}\.pdf', fn) is not None, 'имя PDF: дата и время до секунды', fn)
         raw = open(pdf_path, 'rb').read().decode('latin1')
         check(raw.startswith('%PDF') and re.search(r'pellitilaus-data:v\d+:[A-Za-z0-9_-]+', raw) is not None,
               'PDF содержит данные заказа')
