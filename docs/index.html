@@ -1036,6 +1036,12 @@ function orderText(){
 const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
 const expSvg={ink:'#121518',paint:'#d2341a',hv:'#000',bg:'#ffffff',mute:'#3b4146',font:'Arial,Helvetica,sans-serif'};
 function clip(x,s,w){s=String(s);if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
+// перенос текста на строки не шире w: рвём по «  ·  » (между гибами), затем по пробелам; последняя строка обрезается
+function wrapT(x,s,w,max){s=String(s);const sep=s.includes('  ·  ')?'  ·  ':' ',tok=s.split(sep),out=[];let cur='';
+  for(const t of tok){const c=cur?cur+sep+t:t;if(!cur||x.measureText(c).width<=w)cur=c;else{out.push(cur);cur=t}}
+  if(cur)out.push(cur);const res=out.flatMap(l=>x.measureText(l).width<=w||sep===' '?[l]:wrapT(x,l,w,max));
+  if(res.length>max){const r=res.slice(0,max);r[max-1]=clip(x,res.slice(max-1).join(sep)+'…',w);return r}
+  return res.map(l=>clip(x,l,w))}
 async function renderPages(){
   try{await Promise.all([document.fonts.load('700 40px "Fira Sans Condensed"','AÄЖ'),document.fonts.load('400 20px "Fira Sans"','AÄЖ'),document.fonts.load('600 20px "Fira Sans"','AÄЖ')])}catch(e){}
   const L=S.sheetLang,s=SH[L],items=S.order.items,per=4,n=Math.max(1,Math.ceil(items.length/per)),W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
@@ -1053,20 +1059,25 @@ async function renderPages(){
     }else{x.font=`600 24px ${FT}`;x.fillText(clip(x,[h.site,h.client].filter(Boolean).join(' · ')||' ',W-2*M),M,y+28);y+=44}
     x.fillStyle='#121518';x.fillRect(M,y,W-2*M,1);y+=20;
     const gap=24,cw=(W-2*M-gap)/2,ch=(H-M-60-y-gap)/2,slice=items.slice(pg*per,pg*per+per);
-    const imgs=await Promise.all(slice.map(it=>svgImg(svgProfile(it.prof,Math.round(cw-32),Math.round(ch-252),{...expSvg,fs:21,m:54,lang:L}))));
+    // строки под картинкой: [подпись, значение, жирный, макс. строк]; длинные гибы и примечание переносятся
+    const LH=29,lay=slice.map(it=>{const c=itemCalc(it);return[
+      [s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${s.length} ${fmt(num(it.len),0,L)} ${s.mm}   ·   ${fmt(c.q,0,L)} ${s.pcs}`,true,1],
+      [s.color,`${it.color||'—'}   ·   ${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`,false,1],
+      [s.sides,`${sidesText(it.prof,L)} ${s.mm}`,false,2],
+      [s.bends,marksText(it.prof,s.hem,L),true,3],
+      [`${s.sheets} ${shW()}×${shL()}`,c.noLen?'—':c.per>0?`${c.per} ${s.perSheet}  →  ${s.sheetsWord(c.sheets)}`:s.tooLong,false,1],
+      [s.note,it.note||'—',false,2]
+    ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:wrapT(x,v,cw-32-kw,mx)}})});
+    const extra=lay.map(r=>r.reduce((a,e)=>a+e.ls.length,0)-6);
+    const imgs=await Promise.all(slice.map((it,j)=>svgImg(svgProfile(it.prof,Math.round(cw-32),Math.round(ch-252-extra[j]*LH),{...expSvg,fs:21,m:54,lang:L}))));
     slice.forEach((it,j)=>{
-      const idx=pg*per+j,c=itemCalc(it),cx=M+(j%2)*(cw+gap),cy=y+Math.floor(j/2)*(ch+gap);
+      const idx=pg*per+j,cx=M+(j%2)*(cw+gap),cy=y+Math.floor(j/2)*(ch+gap);
       x.strokeStyle='#bfc3bd';x.lineWidth=2;x.strokeRect(cx,cy,cw,ch);
       x.fillStyle='#121518';x.fillRect(cx,cy,54,46);x.fillStyle='#fff';x.font=`700 30px ${FB}`;x.textAlign='center';x.fillText(String(idx+1),cx+27,cy+34);x.textAlign='left';
       x.fillStyle='#121518';x.font=`600 24px ${FT}`;x.fillText(clip(x,pname(it.prof,L)||s.profile,cw-80),cx+68,cy+32);
       x.drawImage(imgs[j],cx+16,cy+52);
-      let ty=cy+ch-177;const line=(k,v,b)=>{x.fillStyle='#5a6065';x.font=`400 19px ${FT}`;x.fillText(k,cx+16,ty);const kw=x.measureText(k+' ').width;x.fillStyle='#121518';x.font=`${b?700:500} 21px ${FT}`;x.fillText(clip(x,v,cw-32-kw),cx+16+kw,ty);ty+=29};
-      line(s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${s.length} ${fmt(num(it.len),0,L)} ${s.mm}   ·   ${fmt(c.q,0,L)} ${s.pcs}`,true);
-      line(s.color,`${it.color||'—'}   ·   ${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
-      line(s.sides,`${sidesText(it.prof,L)} ${s.mm}`);
-      line(s.bends,marksText(it.prof,s.hem,L),true);
-      line(`${s.sheets} ${shW()}×${shL()}`,c.noLen?'—':c.per>0?`${c.per} ${s.perSheet}  →  ${s.sheetsWord(c.sheets)}`:s.tooLong);
-      line(s.note,it.note||'—');
+      let ty=cy+ch-177-extra[j]*LH;
+      lay[j].forEach(({k,kw,b,ls})=>{x.fillStyle='#5a6065';x.font=`400 19px ${FT}`;x.fillText(k,cx+16,ty);x.fillStyle='#121518';x.font=`${b?700:500} 21px ${FT}`;ls.forEach(l=>{x.fillText(l,cx+16+kw,ty);ty+=LH})});
     });
     x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(clip(x,s.foot[0],W-2*M),M,H-M-14);x.fillText(clip(x,s.foot[1],W-2*M),M,H-M+12);
     out.push(cv);
