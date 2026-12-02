@@ -6,9 +6,9 @@
 <title>Pellitilaus</title>
 <meta name="theme-color" content="#1c2125">
 <meta name="description" content="Flashing order tool: draw sheet-metal profiles, build an order, export a PDF. Works offline.">
-<link rel="manifest" href="../../manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="../../icons/icon-192.png">
-<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pellitilaus">
@@ -180,7 +180,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}#bDim.flash{animation:none}}
 </style>
 </head>
-<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v1.10.0 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v1.10.1</a></div>
+<body>
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -710,8 +710,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const PREV='1.9.1';
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.10.0',DATA_V=2;
+const PREV='1.10.0';
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.10.1',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 /* Storage adapter. Today: this device only (localStorage). The server version will add a
@@ -932,7 +932,10 @@ function svgProfile(p,W,H,o){
       for(const[pp,q]of[[-dx,a[0]-r.x0],[dx,r.x1-a[0]],[-dy,a[1]-r.y0],[dy,r.y1-a[1]]]){if(Math.abs(pp)<1e-9){if(q<0)return false;continue}const t=q/pp;if(pp<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}return true};
     const cost=r=>{let c=0;if(r.x0<1||r.y0<1||r.x1>W-1||r.y1>H-1)c+=1e4;
       for(const b of boxes){const ix=Math.min(r.x1,b.x1)-Math.max(r.x0,b.x0),iy=Math.min(r.y1,b.y1)-Math.max(r.y0,b.y0);if(ix>0&&iy>0)c+=1e3+ix*iy}
-      for(const[a,b]of lines)if(segHit(a,b,r))c+=500;return c};
+      for(const[a,b]of lines)if(segHit(a,b,r))c+=500;
+      // полоса вдоль размерной линии — только для числа размера: длина стороны рядом с ней читается как габарит
+      for(const z of dzones){const ix=Math.min(r.x1,z.x1)-Math.max(r.x0,z.x0),iy=Math.min(r.y1,z.y1)-Math.max(r.y0,z.y0);if(ix>0&&iy>0)c+=800+ix*iy}return c};
+    const dzones=[];
     let leads='',texts='';
     // cands: [x, y, ax, ay] — центр подписи и точка, к которой ведёт выноска; near — дальше этого рисуется выноска
     const place=(str,cands,near,st,dot)=>{const w=tw(str);let best=null;
@@ -956,6 +959,7 @@ function svgProfile(p,W,H,o){
           return`<line x1="${f(S0[0])}" y1="${f(S0[1])}" x2="${f(E[0])}" y2="${f(E[1])}" style="stroke:${dc};stroke-width:1"/>`};
         let g='';if(o.dhl===i)g+=`<line x1="${f(P1[0])}" y1="${f(P1[1])}" x2="${f(P2[0])}" y2="${f(P2[1])}" style="stroke:${o.hv};stroke-width:10;stroke-linecap:round;opacity:.9"/>`;
         g+=ext(A,P1)+ext(B,P2);const len=Math.hypot(P2[0]-P1[0],P2[1]-P1[1]);
+        {const zp=fs*1.3;dzones.push({x0:Math.min(P1[0],P2[0])-zp,x1:Math.max(P1[0],P2[0])+zp,y0:Math.min(P1[1],P2[1])-zp,y1:Math.max(P1[1],P2[1])+zp})}
         if(len>1){g+=`<line x1="${f(P1[0])}" y1="${f(P1[1])}" x2="${f(P2[0])}" y2="${f(P2[1])}" style="stroke:${dc};stroke-width:1.3"/>`+arrow(P1,P2)+arrow(P2,P1);lines.push([P1,P2])}
         const str=fmtD(Math.round(dimVal(p,d)*10)/10,lg),w=tw(str),mx=(P1[0]+P2[0])/2,my=(P1[1]+P2[1])/2;
         // подпись снаружи от размерной линии
@@ -1444,7 +1448,7 @@ function start(){
   $('#bShare').hidden=!canShareFiles();
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)applyTheme()})}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))Promise.resolve().catch(()=>{});
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
   /* install hints */
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   let dismissed=false;try{dismissed=localStorage.getItem(KEY+'.inst')==='1'}catch(e){}
