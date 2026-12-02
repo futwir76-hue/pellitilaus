@@ -145,20 +145,21 @@ async def run(url):
             return h(s,3)&&h(u,1)&&Math.abs(levelRot(s)-20)<.01&&needLevel(s)&&!needLevel({...s,rot:200})&&!needLevel(u)&&needLevel({...s,rot:30})&&!needLevel({segs:[50,50],bends:B([90],[1]),paint:-1,rot:0})&&!needLevel({segs:[10,100,100,10],bends:B([0,90,0],[1,1,1]),paint:-1,rot:0})})()""")
         check(r is True, 'выровнять: средина / самая длинная сторона горизонтально, подсветка кнопки', str(r))
 
-        # частые углы: у полей угла нет <datalist> (из-за него Chrome показывал пароли/карты), ★ → окошко → угол
+        # частые углы: у полей угла ▼ со списком из 5 частых, самый частый первым
         await ev("location.hash='profile'")
         await page.wait_for_timeout(200)
-        check(await ev("document.querySelectorAll('input[list=angs]').length") == 0, 'у полей угла нет списка браузера')
-        await page.click('#A0 ~ [data-angp]')
-        n = await ev("document.querySelectorAll('.angpop [data-ang]').length")
-        await page.click('.angpop [data-ang=\"135\"]')
-        r = await ev("document.querySelector('#A0').value+'/'+!!document.querySelector('.angpop')+'/'+JSON.parse(localStorage.getItem('pellitilaus.v1')).angFreq['135']")
-        check(n == 5 and r == '135/false/1', 'частые углы: ★ ставит угол и запоминает', f'{n} {r}')
-        await page.click('#A0 ~ [data-angp]')
-        top = await ev("[...document.querySelectorAll('.angpop [data-ang]')].map(b=>b.dataset.ang).join()")
-        check('135' in top, 'частые углы: окошко', top)
-        await page.keyboard.press('Escape')
-        await page.click('[data-act=undo]')
+        d0 = await ev("[...document.querySelectorAll('#angs option')].map(o=>o.value).join()")
+        check(d0 == '90,135,45,120,0' and await ev("document.querySelector('#A0').getAttribute('list')") == 'angs',
+              'частые углы: список по умолчанию', d0)
+        for _ in range(2):
+            await page.fill('#A0', '160')
+            await page.dispatch_event('#A0', 'change')
+        d1 = await ev("[...document.querySelectorAll('#angs option')].map(o=>o.value).join()")
+        f = await ev("JSON.parse(localStorage.getItem('pellitilaus.v1')).angFreq['160']")
+        check(d1.startswith('160,') and len(d1.split(',')) == 5 and f == 2, 'частые углы: запоминаются', f'{d1} / {f}')
+        await page.reload()
+        await page.wait_for_timeout(800)
+        check((await ev("document.querySelector('#angs option').value")) == '160', 'частые углы: после перезапуска')
 
         # набросок пальцем (эксперимент): Г-образная линия → 2 стороны и гиб 90°
         r = await ev("""(()=>{const P=[];for(let i=0;i<=50;i++)P.push([50,50+i*4]);for(let i=1;i<=50;i++)P.push([50+i*4,250]);
