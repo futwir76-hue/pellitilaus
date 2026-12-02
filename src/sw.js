@@ -26,7 +26,10 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin) return;
+  // v/X.Y.Z/ — предыдущая версия для отката: только из сети, не подменять её текущей страницей из кэша
+  if (/\/v\/\d+\.\d+\.\d+\//.test(u.pathname)) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req, { ignoreSearch: true }) ||

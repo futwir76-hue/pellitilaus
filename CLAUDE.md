@@ -29,6 +29,7 @@
 | `src/sw.js`, `src/manifest.webmanifest`, `src/icons/` | офлайн-режим и установка на телефон |
 | `vendor/` | jsPDF 4.2.1 и шрифты Fira Sans (латиница + кириллица) с лицензиями |
 | `build.py` | сборка в `docs/`: встраивает шрифты и jsPDF, ставит версию из `VERSION` |
+| `archive/` | собранная страница прошлого выпуска для отката (одна) |
 | `docs/` | собранный сайт. Руками не править, только через `python3 build.py` |
 | `dev/` | план, журнал версий, решения, архитектура, баги, автотест |
 
@@ -56,6 +57,9 @@ python3 dev/smoke_test.py        # нужен Playwright и Chrome/Chromium
 
 - `VERSION` в формате `MAJOR.MINOR.PATCH`: MINOR — заметная новая возможность, PATCH — исправления.
 - Номер версии = имя кэша service worker. Без смены версии телефоны не получат обновление.
+- Откат: перед подъёмом `VERSION` положить собранную страницу текущего (ещё не заменённого) выпуска в `archive/X.Y.Z.html`
+  (`git show vX.Y.Z:docs/index.html`), старый файл из `archive/` удалить — `build.py` опубликует её как `docs/v/X.Y.Z/`.
+  Срочный откат для всех: `git revert` нужных коммитов и новый номер версии.
 - Выпуск: перенести «Не выпущено» в `dev/CHANGELOG.md` в раздел версии, поднять `VERSION`, `python3 build.py`,
   смоук-тест, коммит, push. Pages обновится сам за 1–2 минуты, тег и GitHub Release создаст Actions
   (`.github/workflows/release.yml`) — тег руками не нужен.

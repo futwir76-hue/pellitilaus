@@ -9,7 +9,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
 Запуск из корня репозитория:  python3 build.py && python3 dev/smoke_test.py
 """
-import asyncio, functools, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
+import asyncio, functools, json, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -180,6 +180,83 @@ async def run(url):
         check(r == '2/90', 'эскиз по точкам: ровные линии и угол', r)
         await page.click('#skMF')
         await ev("location.hash='profile'")
+
+        # габаритные размеры: расчёт и подгонка стороны (профиль как на скрине бригады)
+        r = await ev("""(()=>{const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
+            const p={segs:[50,100,120,100,40],bends:B([150,90,90,135],[-1,-1,1,1]),paint:1,rot:30};
+            const h={a:0,b:2,ax:'h'},v={a:0,b:3,ax:'v'},r1=dimSolve(p,h,150),r2=dimSolve(p,v,100),r3=dimSolve(p,{a:2,b:3,ax:'h'},50),
+              r4=dimSolve(p,{a:0,b:2,ax:'h',s:0},150),r5=dimSolve(p,{a:0,b:4,ax:'d'},300);
+            const q=JSON.parse(JSON.stringify(p));q.segs[r5.j]=r5.L;
+            return [dimVal(p,h).toFixed(1),r1.j+':'+r1.L,r2.j+':'+r2.L,String(r3),r4.j+':'+r4.L,Math.abs(dimVal(q,{a:0,b:4,ax:'d'})-300)<.1].join('|')})()""")
+        check(r == '143.3|1:106.7|2:125|null|0:57.7|true', 'размеры: расчёт и подгонка стороны', r)
+
+        prof = {'key': '', 'name': 'Dim', 'segs': [50, 100, 120, 100, 40], 'paint': 1, 'rot': 30,
+                'bends': [{'a': 150, 'd': -1}, {'a': 90, 'd': -1}, {'a': 90, 'd': 1}, {'a': 135, 'd': 1}]}
+        await ev(f"(()=>{{const d=JSON.parse(localStorage.getItem('pellitilaus.v1'));d.prof={json.dumps(prof)};localStorage.setItem('pellitilaus.v1',JSON.stringify(d))}})()")
+        await page.reload()
+        await page.wait_for_timeout(800)
+        await page.click('#bDim')
+        pts = await ev("""[...document.querySelectorAll('#fig circle')].filter(c=>c.getAttribute('style').includes('opacity:.95'))
+            .map(c=>[+c.getAttribute('cx'),+c.getAttribute('cy')])""")
+        fb = await page.locator('#fig').bounding_box()
+        check(len(pts) == 6, 'размер: номера точек при выборе', str(len(pts)))
+        for k in (0, 2):
+            await page.mouse.click(fb['x'] + pts[k][0], fb['y'] + pts[k][1])
+        sv = lambda: ev("JSON.parse(localStorage.getItem('pellitilaus.v1')).prof")
+        p1 = await sv()
+        val = await ev("document.querySelector('[data-dv=\"0\"]')?.value")
+        check(p1.get('dims') == [{'a': 0, 'b': 2, 'ax': 'h'}] and val == '143.3', 'размер: две точки касанием → ↔ 143,3', f"{p1.get('dims')} {val}")
+        check('143,3' in await ev("document.querySelector('#fig').innerHTML"), 'размер на чертеже')
+        await page.fill('[data-dv="0"]', '150')
+        await page.dispatch_event('[data-dv="0"]', 'change')
+        p2 = await sv()
+        check(p2['segs'][1] == 106.7 and await ev("document.querySelector('#L1').value") == '106.7', 'размер: ввод 150 меняет сторону 2', str(p2['segs']))
+        await page.fill('[data-dv="0"]', '10')
+        await page.dispatch_event('[data-dv="0"]', 'change')
+        check((await sv())['segs'] == p2['segs'] and await ev("document.querySelector('[data-dv=\"0\"]').value") == '150',
+              'размер: невозможное число не меняет профиль')
+        await page.click('[data-act=dimAx][data-ax=v]')
+        check(await ev("document.querySelector('[data-dv=\"0\"]').value") == '25', 'размер: переключение на ↕')
+        await page.click('[data-act=undo]')
+        await page.click('[data-act=hemStart]')
+        check((await sv())['dims'] == [{'a': 1, 'b': 3, 'ax': 'h'}], 'размер: загиб в начале сдвигает номера точек')
+        await page.click('[data-act=del][data-i="0"]')
+        check((await sv())['dims'] == [{'a': 0, 'b': 2, 'ax': 'h'}], 'размер: удаление стороны сдвигает номера назад')
+        # размер уходит в заказ, PDF и обратно
+        await page.fill('#ilen', '2000')
+        await page.click('#bAdd')
+        await ev("location.hash='sheet'")
+        await page.wait_for_timeout(1500)
+        async with page.expect_download() as dl:
+            await page.click('#bPdf')
+        pdf2 = await (await dl.value).path()
+        await ev("location.hash='order'")
+        await page.wait_for_timeout(200)
+        await page.click('#bPdfIn')
+        await page.click('#bPdfIn')
+        await page.set_input_files('#pdfFile', pdf2)
+        await page.wait_for_timeout(500)
+        dims = await ev("JSON.parse(localStorage.getItem('pellitilaus.v1')).order.items.map(i=>JSON.stringify(i.prof.dims||null))")
+        check(dims[-1] == '[{"a":0,"b":2,"ax":"h"}]', 'размер: сохраняется в PDF и открывается', str(dims))
+        check('↔ 150 mm (1–3)' in await ev("orderText()"), 'размер в тексте заказа', '')
+
+        # откат: предыдущая версия открывается по ссылке в подвале и видит те же данные
+        href = await ev("document.querySelector('#oldWrap').hidden?'':document.querySelector('#oldVer').getAttribute('href')")
+        prev = href[2:-1] if href else ''
+        if os.path.isdir(os.path.join(ROOT, 'archive')):
+            check(re.fullmatch(r'v/\d+\.\d+\.\d+/', href or '') is not None, 'ссылка на предыдущую версию', href)
+        if prev:
+            op = await ctx.new_page()
+            op.on('pageerror', lambda e: errors.append('old: ' + str(e)))
+            await op.goto(url + href)
+            await op.wait_for_timeout(1200)
+            check(await op.evaluate("document.querySelector('#ver').textContent") == prev and
+                  await op.evaluate("document.querySelector('#cnt').textContent") == await ev("document.querySelector('#cnt').textContent"),
+                  f'предыдущая версия {prev} открывается с теми же данными')
+            await op.close()
+            await page.reload()
+            await page.wait_for_timeout(800)
+            check((await sv()).get('dims') is not None, 'после старой версии размеры на месте')
 
         # без сети
         await ctx.set_offline(True)
