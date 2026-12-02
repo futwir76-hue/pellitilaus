@@ -551,7 +551,10 @@ function svgProfile(p,W,H,o){
       for(const[pp,q]of[[-dx,a[0]-r.x0],[dx,r.x1-a[0]],[-dy,a[1]-r.y0],[dy,r.y1-a[1]]]){if(Math.abs(pp)<1e-9){if(q<0)return false;continue}const t=q/pp;if(pp<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}return true};
     const cost=r=>{let c=0;if(r.x0<1||r.y0<1||r.x1>W-1||r.y1>H-1)c+=1e4;
       for(const b of boxes){const ix=Math.min(r.x1,b.x1)-Math.max(r.x0,b.x0),iy=Math.min(r.y1,b.y1)-Math.max(r.y0,b.y0);if(ix>0&&iy>0)c+=1e3+ix*iy}
-      for(const[a,b]of lines)if(segHit(a,b,r))c+=500;return c};
+      for(const[a,b]of lines)if(segHit(a,b,r))c+=500;
+      // полоса вдоль размерной линии — только для числа размера: длина стороны рядом с ней читается как габарит
+      for(const z of dzones){const ix=Math.min(r.x1,z.x1)-Math.max(r.x0,z.x0),iy=Math.min(r.y1,z.y1)-Math.max(r.y0,z.y0);if(ix>0&&iy>0)c+=800+ix*iy}return c};
+    const dzones=[];
     let leads='',texts='';
     // cands: [x, y, ax, ay] — центр подписи и точка, к которой ведёт выноска; near — дальше этого рисуется выноска
     const place=(str,cands,near,st,dot)=>{const w=tw(str);let best=null;
@@ -575,6 +578,7 @@ function svgProfile(p,W,H,o){
           return`<line x1="${f(S0[0])}" y1="${f(S0[1])}" x2="${f(E[0])}" y2="${f(E[1])}" style="stroke:${dc};stroke-width:1"/>`};
         let g='';if(o.dhl===i)g+=`<line x1="${f(P1[0])}" y1="${f(P1[1])}" x2="${f(P2[0])}" y2="${f(P2[1])}" style="stroke:${o.hv};stroke-width:10;stroke-linecap:round;opacity:.9"/>`;
         g+=ext(A,P1)+ext(B,P2);const len=Math.hypot(P2[0]-P1[0],P2[1]-P1[1]);
+        {const zp=fs*1.3;dzones.push({x0:Math.min(P1[0],P2[0])-zp,x1:Math.max(P1[0],P2[0])+zp,y0:Math.min(P1[1],P2[1])-zp,y1:Math.max(P1[1],P2[1])+zp})}
         if(len>1){g+=`<line x1="${f(P1[0])}" y1="${f(P1[1])}" x2="${f(P2[0])}" y2="${f(P2[1])}" style="stroke:${dc};stroke-width:1.3"/>`+arrow(P1,P2)+arrow(P2,P1);lines.push([P1,P2])}
         const str=fmtD(Math.round(dimVal(p,d)*10)/10,lg),w=tw(str),mx=(P1[0]+P2[0])/2,my=(P1[1]+P2[1])/2;
         // подпись снаружи от размерной линии

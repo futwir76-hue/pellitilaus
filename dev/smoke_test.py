@@ -206,6 +206,14 @@ async def run(url):
             return [r2.j+':'+r2.L+':'+r2.k+':'+r2.A,dimVal(q2,h).toFixed(1)+'x'+dimVal(q2,v).toFixed(1),r3.k+':'+r3.A+':'+(r3.j==null),String(dimSolve({...p,dims:[{a:1,b:2,ax:'h',k:0}]},{a:1,b:2,ax:'h',k:0},40))].join('|')})()""")
         check(r == '1:28.3:0:135|20.0x20.0|0:131.8:true|null', 'размеры: пара ↔+↕ меняет длину и угол, «Kulma» — угол', r)
 
+        # подпись стороны не встаёт вплотную к размерной линии (иначе читается как габарит)
+        r = await ev("""(()=>{const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
+            const p={segs:[35,70.7,50,100,35],bends:B([135,120,90,90],[1,-1,-1,1]),paint:1,rot:0,dims:[{a:1,b:2,ax:'v'},{a:1,b:2,ax:'h'}]};
+            const el=document.createElement('div');el.innerHTML=svgProfile(p,390,260,{ink:'#000',paint:'red',hv:'yellow',bg:'#fff',mute:'#555',font:'Arial',fs:13,lang:'fi'});
+            const t=[...el.querySelectorAll('text')].find(x=>x.textContent==='70,7'),ln=[...el.querySelectorAll('line')].filter(l=>l.getAttribute('y1')===l.getAttribute('y2')&&l.getAttribute('style').includes('1.3'));
+            const y=+t.getAttribute('y'),ly=Math.min(...ln.map(l=>+l.getAttribute('y1')));return Math.round(y-ly)})()""")
+        check(r > 25, 'подпись длины стороны не у размерной линии', str(r))
+
         prof = {'key': '', 'name': 'Dim', 'segs': [50, 100, 120, 100, 40], 'paint': 1, 'rot': 30,
                 'bends': [{'a': 150, 'd': -1}, {'a': 90, 'd': -1}, {'a': 90, 'd': 1}, {'a': 135, 'd': 1}]}
         await ev(f"(()=>{{const d=JSON.parse(localStorage.getItem('pellitilaus.v1'));d.prof={json.dumps(prof)};localStorage.setItem('pellitilaus.v1',JSON.stringify(d))}})()")
