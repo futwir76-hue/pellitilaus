@@ -135,6 +135,14 @@ async def run(url):
                     left = set(re.findall(r'[А-Яа-яЁё]+', txt)) - {'Русский'}
                 check(not left, f'нет чужих слов: {lang}/{tab}', ', '.join(sorted(left))[:120])
 
+        # «Выровнять»: симметричный конёк — средняя сторона горизонтально, иначе самая длинная
+        r = await ev("""(()=>{const h=(p,i)=>{const v=((geom({...p,rot:levelRot(p)}).G[i].h*180/Math.PI)%180+180)%180;return Math.min(v,180-v)<.01};
+            const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
+            const s={segs:[10,10,20,30,20,10,10],bends:B([170,160,150,150,160,170],[-1,1,-1,-1,1,-1]),paint:1,rot:0};
+            const u={segs:[50,120,30],bends:B([90,135],[1,1]),paint:1,rot:7};
+            return h(s,3)&&h(u,1)&&Math.abs(levelRot(s)-20)<.01})()""")
+        check(r is True, 'выровнять: средина / самая длинная сторона горизонтально', str(r))
+
         # набросок пальцем (эксперимент): Г-образная линия → 2 стороны и гиб 90°
         r = await ev("""(()=>{const P=[];for(let i=0;i<=50;i++)P.push([50,50+i*4]);for(let i=1;i<=50;i++)P.push([50+i*4,250]);
             const p=sketchRecognize(P);return p&&p.segs.length+'/'+p.bends.map(b=>b.a).join()})()""")

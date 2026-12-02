@@ -206,6 +206,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
         <button class="btn" data-act="hemEnd" data-t="hemEnd"></button>
         <button class="btn" data-act="mirror" data-t="mirror"></button>
         <button class="btn" data-act="rot" data-t="rot"></button>
+        <button class="btn" data-act="level" data-t="level"></button>
         <button class="btn" data-act="paint" data-t="flipPaint"></button>
         <button class="btn" data-act="undo" id="bUndo" data-t="undo"></button>
         <button class="btn" data-act="newp" data-t="newp"></button>
@@ -323,7 +324,7 @@ const UI={
 ru:{skFlip:'⇅ Сторона',skNotePts:'Ставь точки на углах профиля — линии ровные, угол виден при протяжке. Загиб — кнопками под рисунком («⇅ Сторона» переворачивает его на другую сторону). Впиши свои размеры и углы и перенеси в профиль.',skModeG:'Режим рисования',skFree:'От руки',skPts:'По точкам',skHintPts:'Ставь точки на углах: касание или протяжка от точки до точки. Линии ровные, углы шагом 15°.',skBack:'↩ Точка',skHemS:'Загиб в начале',skHemE:'Загиб в конце',tabDrawS:'Эскиз',tabDraw:'Набросок пальцем (эксперимент)',skTitle:'Набросок пальцем · эксперимент',skNote:'Нарисуй профиль одной линией: прямые участки, углы, загиб — крючком на конце. Приложение выпрямит линии, подберёт углы и предложит размеры. Впиши свои размеры и перенеси в профиль.',skHint:'Рисуй здесь пальцем',skClear:'Очистить',skUse:'Перенести в профиль',skFound:'Распознано сторон: {n}. Впиши размеры.',skFail:'Не получилось распознать. Нарисуй крупнее, одной линией.',themeLight:'Светлая тема',themeDark:'Тёмная тема',title:'Заказ жестянки',intro:'Рисуешь профиль по сторонам и углам, собираешь заказ и отправляешь лист поставщику.',langGroup:'Язык',sections:'Разделы',tabProfile:'Профиль',tabOrder:'Заказ',tabSheet:'Лист заказа',figLabel:'Чертёж профиля',
  blankW:'Развёртка',mm:'мм',fromSheet:'Из листа {w}×{l} мм',wider:'шире листа!',waste:'отход {x} мм',onePiece:'1 шт этой длины',kg:'кг',m2:'м²',legPaint:'красная линия — лицевая (окрашенная) сторона',legStart:'начало: сторона 1',
  editing:'Редактируешь позицию {n}',cancel:'Отменить',templates:'Шаблоны',sides:'Стороны и гибы',sidesHint:'наружные размеры, мм',pname:'Название профиля',side:'Сторона {i}',delSide:'Удалить сторону {i}',bend:'гиб {i}–{j}',angleAria:'Угол между сторонами {i} и {j}',left:'↶ влево',right:'↷ вправо',hemTag:'загиб 180°',hem:'загиб',
- addSide:'+ Сторона',hemStart:'+ Загиб в начале',hemEnd:'+ Загиб в конце',mirror:'Зеркально',rot:'Повернуть вид',flipPaint:'Окраска на другую сторону',undo:'↩ Отменить',newp:'Новый профиль',
+ addSide:'+ Сторона',hemStart:'+ Загиб в начале',hemEnd:'+ Загиб в конце',mirror:'Зеркально',rot:'Повернуть вид',level:'Выровнять',flipPaint:'Окраска на другую сторону',undo:'↩ Отменить',newp:'Новый профиль',
  orderItem:'Позиция заказа',len:'Длина детали, мм *',qty:'Кол-во, шт',color:'Цвет (RR / RAL)',thick:'Толщина стали',inote:'Примечание к позиции',inotePh:'например: концы с подрезкой',add:'Добавить в заказ',saveItem:'Сохранить позицию {n}',saveLib:'Сохранить в шаблоны',
  tplSaved:'Шаблон «{n}» сохранён',added:'Добавлено в заказ: позиция {n}',updated:'Позиция {n} обновлена',myProfile:'Мой профиль',untitled:'Без названия',profile:'Профиль',delTpl:'Удалить шаблон {n}',
  details:'Данные заказа',hSite:'Объект, адрес',hClient:'Заказчик, фирма',hContact:'Контактное лицо',hPhone:'Телефон',hDate:'Дата доставки',hNote:'Примечание',
@@ -336,7 +337,7 @@ ru:{skFlip:'⇅ Сторона',skNotePts:'Ставь точки на углах
 en:{skFlip:'⇅ Side',skNotePts:'Place points at the profile corners — lines stay straight, the angle shows while dragging. Hems with the buttons below the drawing («⇅ Side» flips it to the other side). Enter your sizes and angles and move it to the profile.',skModeG:'Drawing mode',skFree:'Freehand',skPts:'Point to point',skHintPts:'Place points at the corners: tap or drag from point to point. Lines stay straight, angles in 15° steps.',skBack:'↩ Point',skHemS:'Hem at start',skHemE:'Hem at end',tabDrawS:'Sketch',tabDraw:'Finger sketch (experimental)',skTitle:'Finger sketch · experimental',skNote:'Draw the profile in one stroke: straight runs, corners, a hem as a small hook at the end. The app straightens the lines, picks the angles and suggests sizes. Enter your sizes and move it to the profile.',skHint:'Draw here with your finger',skClear:'Clear',skUse:'Move to profile',skFound:'Sides found: {n}. Enter the sizes.',skFail:'Could not recognise it. Draw bigger, in one stroke.',themeLight:'Light theme',themeDark:'Dark theme',title:'Flashing order',intro:'Draw a profile from its sides and angles, build the order and send the sheet to your supplier.',langGroup:'Language',sections:'Sections',tabProfile:'Profile',tabOrder:'Order',tabSheet:'Order sheet',figLabel:'Profile drawing',
  blankW:'Blank width',mm:'mm',fromSheet:'From a {w}×{l} mm sheet',wider:'wider than the sheet!',waste:'waste {x} mm',onePiece:'1 piece at this length',kg:'kg',m2:'m²',legPaint:'red line = face (painted) side',legStart:'start: side 1',
  editing:'Editing item {n}',cancel:'Cancel',templates:'Templates',sides:'Sides and bends',sidesHint:'outside dimensions, mm',pname:'Profile name',side:'Side {i}',delSide:'Remove side {i}',bend:'bend {i}–{j}',angleAria:'Angle between sides {i} and {j}',left:'↶ left',right:'↷ right',hemTag:'hem 180°',hem:'hem',
- addSide:'+ Side',hemStart:'+ Hem at start',hemEnd:'+ Hem at end',mirror:'Mirror',rot:'Rotate view',flipPaint:'Flip painted side',undo:'↩ Undo',newp:'New profile',
+ addSide:'+ Side',hemStart:'+ Hem at start',hemEnd:'+ Hem at end',mirror:'Mirror',rot:'Rotate view',level:'Level view',flipPaint:'Flip painted side',undo:'↩ Undo',newp:'New profile',
  orderItem:'Order item',len:'Piece length, mm *',qty:'Quantity, pcs',color:'Colour (RR / RAL)',thick:'Steel thickness',inote:'Item note',inotePh:'e.g. notched ends',add:'Add to order',saveItem:'Save item {n}',saveLib:'Save as template',
  tplSaved:'Template “{n}” saved',added:'Added to order: item {n}',updated:'Item {n} updated',myProfile:'My profile',untitled:'Untitled',profile:'Profile',delTpl:'Delete template {n}',
  details:'Order details',hSite:'Site, address',hClient:'Customer, company',hContact:'Contact person',hPhone:'Phone',hDate:'Delivery date',hNote:'Notes',
@@ -349,7 +350,7 @@ en:{skFlip:'⇅ Side',skNotePts:'Place points at the profile corners — lines s
 fi:{skFlip:'⇅ Puoli',skNotePts:'Lisää pisteet profiilin kulmiin — viivat pysyvät suorina, kulma näkyy vetäessä. Taitteet piirroksen alla olevilla painikkeilla («⇅ Puoli» kääntää sen toiselle puolelle). Kirjoita omat mitat ja kulmat ja siirrä profiiliin.',skModeG:'Piirtotapa',skFree:'Vapaasti',skPts:'Pisteestä pisteeseen',skHintPts:'Lisää pisteet kulmiin: napauta tai vedä pisteestä pisteeseen. Viivat pysyvät suorina, kulmat 15° välein.',skBack:'↩ Piste',skHemS:'Taite alkuun',skHemE:'Taite loppuun',tabDrawS:'Luonnos',tabDraw:'Luonnos sormella (kokeilu)',skTitle:'Luonnos sormella · kokeilu',skNote:'Piirrä profiili yhdellä vedolla: suorat osat, kulmat, taite pienenä koukkuna päässä. Sovellus suoristaa viivat, valitsee kulmat ja ehdottaa mittoja. Kirjoita omat mitat ja siirrä profiiliin.',skHint:'Piirrä tähän sormella',skClear:'Tyhjennä',skUse:'Siirrä profiiliin',skFound:'Sivuja tunnistettu: {n}. Kirjoita mitat.',skFail:'Tunnistus ei onnistunut. Piirrä isommin, yhdellä vedolla.',themeLight:'Vaalea teema',themeDark:'Tumma teema',title:'Pellitilaus',intro:'Piirrä profiili sivujen ja kulmien mukaan, kokoa tilaus ja lähetä lomake toimittajalle.',langGroup:'Kieli',sections:'Osiot',tabProfile:'Profiili',tabOrder:'Tilaus',tabSheet:'Lomake',figLabel:'Profiilin piirros',
  blankW:'Levennys',mm:'mm',fromSheet:'{w}×{l} mm levystä',wider:'levyä leveämpi!',waste:'hukka {x} mm',onePiece:'1 kpl tällä pituudella',kg:'kg',m2:'m²',legPaint:'punainen viiva = maalipinta (näkyvä puoli)',legStart:'alku: sivu 1',
  editing:'Muokkaat riviä {n}',cancel:'Peruuta',templates:'Mallit',sides:'Sivut ja kulmat',sidesHint:'ulkomitat, mm',pname:'Profiilin nimi',side:'Sivu {i}',delSide:'Poista sivu {i}',bend:'kulma {i}–{j}',angleAria:'Sivujen {i} ja {j} välinen kulma',left:'↶ vasen',right:'↷ oikea',hemTag:'taite 180°',hem:'taite',
- addSide:'+ Sivu',hemStart:'+ Taite alkuun',hemEnd:'+ Taite loppuun',mirror:'Peilaa',rot:'Käännä näkymää',flipPaint:'Vaihda maalipinta',undo:'↩ Kumoa',newp:'Uusi profiili',
+ addSide:'+ Sivu',hemStart:'+ Taite alkuun',hemEnd:'+ Taite loppuun',mirror:'Peilaa',rot:'Käännä näkymää',level:'Suorista näkymä',flipPaint:'Vaihda maalipinta',undo:'↩ Kumoa',newp:'Uusi profiili',
  orderItem:'Tilausrivi',len:'Kappaleen pituus, mm *',qty:'Määrä, kpl',color:'Väri (RR / RAL)',thick:'Teräksen paksuus',inote:'Rivin lisätieto',inotePh:'esim. lovetut päät',add:'Lisää tilaukseen',saveItem:'Tallenna rivi {n}',saveLib:'Tallenna malliksi',
  tplSaved:'Malli ”{n}” tallennettu',added:'Lisätty tilaukseen: rivi {n}',updated:'Rivi {n} päivitetty',myProfile:'Oma profiili',untitled:'Nimetön',profile:'Profiili',delTpl:'Poista malli {n}',
  details:'Tilauksen tiedot',hSite:'Työmaa, osoite',hClient:'Tilaaja, yritys',hContact:'Yhteyshenkilö',hPhone:'Puhelin',hDate:'Toimituspäivä',hNote:'Lisätiedot',
@@ -420,6 +421,16 @@ function geom(p,g){
   }
   return{G,C,H};
 }
+/* «Выровнять»: поворот вида, при котором профиль лежит ровно (меняется только rot — картинка).
+   Симметричный профиль — ось симметрии вертикально (середина горизонтально), иначе самая длинная сторона горизонтально.
+   Из двух вариантов (t и t+180°) берётся ближайший к текущему виду, чтобы профиль не переворачивался. */
+function levelRot(p){
+  const G=geom({...p,rot:0}).G,n=G.length,cur=num(p.rot);if(!n)return cur;
+  const eq=(a,b)=>Math.abs(a-b)<.01,sym=n>1&&p.segs.every((v,i)=>eq(num(v),num(p.segs[n-1-i])))&&
+    p.bends.slice(0,n-1).every((b,i)=>{const c=p.bends[n-2-i];return b&&c&&eq(num(b.a,90),num(c.a,90))&&(b.d<0)===(c.d<0)});
+  let t;if(sym)t=-(G[0].h+G[n-1].h)/2/RAD;else{let k=0;G.forEach((g,i)=>{if(g.L>G[k].L)k=i});t=-G[k].h/RAD}
+  const dist=x=>Math.abs(((x-cur)%360+540)%360-180);if(dist(t+180)<dist(t))t+=180;
+  return Math.round(((t%360)+360)%360*100)/100%360}
 const blank=p=>p.segs.reduce((a,v)=>a+Math.max(0,num(v)),0);
 function svgProfile(p,W,H,o){
   const fs=o.fs||14,lab=o.labels!==false,m=o.m??(lab?fs*3.2:8),f=v=>v.toFixed(1),lg=o.lang||S.lang,off=o.off||(lab?5:2.5);
@@ -605,6 +616,7 @@ const A={
   dir(i){push();S.prof.bends[i].d*=-1;profChanged(true)},
   mirror(){push();S.prof.bends.forEach(b=>b.d*=-1);S.prof.paint*=-1;S.prof.rot=(540-(S.prof.rot||0))%360;profChanged(true)},
   rot(){push();S.prof.rot=((S.prof.rot||0)+45)%360;profChanged(false)},
+  level(){push();S.prof.rot=levelRot(S.prof);profChanged(false)},
   paint(){push();S.prof.paint*=-1;profChanged(false)},
   undo(){const s=S.hist.pop();if(s){S.prof=JSON.parse(s);profChanged(true)}},
   newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editIdx=-1;profChanged(true);$('#L0').focus()},
