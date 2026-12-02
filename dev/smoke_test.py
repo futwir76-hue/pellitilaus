@@ -140,7 +140,7 @@ async def run(url):
             const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
             const s={segs:[10,10,20,30,20,10,10],bends:B([170,160,150,150,160,170],[-1,1,-1,-1,1,-1]),paint:1,rot:0};
             const u={segs:[50,120,30],bends:B([90,135],[1,1]),paint:1,rot:7};
-            return h(s,3)&&h(u,1)&&Math.abs(levelRot(s)-20)<.01&&needLevel(s)&&!needLevel({...s,rot:200})&&!needLevel(u)})()""")
+            return h(s,3)&&h(u,1)&&Math.abs(levelRot(s)-20)<.01&&needLevel(s)&&!needLevel({...s,rot:200})&&!needLevel(u)&&needLevel({...s,rot:30})&&!needLevel({segs:[50,50],bends:B([90],[1]),paint:-1,rot:0})&&!needLevel({segs:[10,100,100,10],bends:B([0,90,0],[1,1,1]),paint:-1,rot:0})})()""")
         check(r is True, 'выровнять: средина / самая длинная сторона горизонтально, подсветка кнопки', str(r))
 
         # набросок пальцем (эксперимент): Г-образная линия → 2 стороны и гиб 90°

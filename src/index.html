@@ -429,8 +429,12 @@ function geom(p,g){
 const eq01=(a,b)=>Math.abs(a-b)<.01;
 function isSym(p){const n=p.segs.length;return n>1&&p.segs.every((v,i)=>eq01(num(v),num(p.segs[n-1-i])))&&
   p.bends.slice(0,n-1).every((b,i)=>{const c=p.bends[n-2-i];return b&&c&&eq01(num(b.a,90),num(c.a,90))&&(b.d<0)===(c.d<0)})}
-/* подсветка кнопки: симметричный профиль, а лежит наискось (больше 1° от ровного) */
-function needLevel(p){if(!isSym(p))return false;const d=Math.abs(((levelRot(p)-num(p.rot))%180+270)%180-90);return d>1}
+/* подсветка кнопки: симметричный профиль, а лежит наискось (больше 1° от ровного).
+   Не подсвечиваем, если есть и горизонтальная, и вертикальная сторона — это уголок «буквой Г», он стоит ровно. */
+function needLevel(p){if(!isSym(p))return false;
+  const ax=G=>{const v=((G.h/RAD)%90+90)%90;return Math.min(v,90-v)<1?(((Math.round(G.h/RAD/90)%2)+2)%2?'v':'h'):''},A=new Set(geom(p).G.filter(g=>g.L>0).map(ax));
+  if(A.has('h')&&A.has('v'))return false;
+  return Math.abs(((levelRot(p)-num(p.rot))%180+270)%180-90)>1}
 function levelRot(p){
   const G=geom({...p,rot:0}).G,n=G.length,cur=num(p.rot);if(!n)return cur;
   const sym=isSym(p);
