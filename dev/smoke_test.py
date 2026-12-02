@@ -85,6 +85,20 @@ async def run(url):
         await page.wait_for_timeout(800)
         check(await ev("document.documentElement.dataset.theme") == t2, 'тема запоминается')
 
+        # шаблоны свёрнуты, открываются, после выбора закрываются
+        snap = await ev("localStorage.getItem('pellitilaus.v1')")
+        closed = await ev("!document.querySelector('#tplBox').open")
+        await page.click('#tplBox > summary')
+        opened = await ev("document.querySelector('#tplBox').open")
+        await page.click('#chips [data-act="preset"][data-i="0"]')
+        shut = await ev("!document.querySelector('#tplBox').open")
+        io = await ev("[...document.querySelectorAll('.tplio .btn')].map(b=>b.textContent+'|'+b.getAttribute('aria-label')).join()")
+        check(closed and opened and shut and 'tuo|Tuo mallit' in io and 'vie|Vie mallit' in io,
+              'шаблоны: свёрнуты, открываются, закрываются после выбора; tuo/vie', io)
+        await page.evaluate("s=>localStorage.setItem('pellitilaus.v1',s)", snap)
+        await page.reload()
+        await page.wait_for_timeout(800)
+
         # обязательная длина
         await page.click('#bAdd')
         check(await ev("document.querySelector('#ilen').closest('label').classList.contains('err')"),
