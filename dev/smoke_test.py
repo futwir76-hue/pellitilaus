@@ -178,6 +178,12 @@ async def run(url):
             await page.mouse.click(bx['x'] + x, bx['y'] + y)
         r = await ev("[...document.querySelectorAll('[data-sk]')].length+'/'+[...document.querySelectorAll('[data-ska]')].map(i=>i.value).join()")
         check(r == '2/90', 'эскиз по точкам: ровные линии и угол', r)
+        await page.click('[data-act=skUse]')
+        await page.wait_for_timeout(300)
+        check(await ev("location.hash") == '#profile' and await ev("document.querySelector('#bDim').classList.contains('flash')"),
+              'эскиз → профиль: подсветка «+ Размер»')
+        await ev("location.hash='draw'")
+        await page.wait_for_timeout(200)
         await page.click('#skMF')
         await ev("location.hash='profile'")
 
