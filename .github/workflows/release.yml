@@ -1,0 +1,24 @@
+# Релиз на GitHub сам: когда в main меняется VERSION, создаётся тег vX.Y.Z и Release
+# с описанием из раздела «## X.Y.Z» в dev/CHANGELOG.md. Если такой релиз уже есть — ничего не делает.
+name: Релиз
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Создать релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tr -d '[:space:]' < VERSION)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V уже есть"; exit 0; fi
+          awk -v v="$V" 'index($0,"## " v " ")==1{f=1;next} /^## /{if(f)exit} f' dev/CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Версия $V" > notes.md
+          gh release create "v$V" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md

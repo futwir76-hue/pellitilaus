@@ -57,7 +57,8 @@ python3 dev/smoke_test.py        # нужен Playwright и Chrome/Chromium
 - `VERSION` в формате `MAJOR.MINOR.PATCH`: MINOR — заметная новая возможность, PATCH — исправления.
 - Номер версии = имя кэша service worker. Без смены версии телефоны не получат обновление.
 - Выпуск: перенести «Не выпущено» в `dev/CHANGELOG.md` в раздел версии, поднять `VERSION`, `python3 build.py`,
-  смоук-тест, коммит, push. Pages обновится сам за 1–2 минуты.
+  смоук-тест, коммит, push. Pages обновится сам за 1–2 минуты, тег и GitHub Release создаст Actions
+  (`.github/workflows/release.yml`) — тег руками не нужен.
 
 ## Коммиты
 
