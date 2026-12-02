@@ -196,6 +196,16 @@ async def run(url):
             return [dimVal(p,h).toFixed(1),r1.j+':'+r1.L,r2.j+':'+r2.L,String(r3),r4.j+':'+r4.L,Math.abs(dimVal(q,{a:0,b:4,ax:'d'})-300)<.1].join('|')})()""")
         check(r == '143.3|1:106.7|2:125|null|0:57.7|true', 'размеры: расчёт и подгонка стороны', r)
 
+        # пара ↔ + ↕ на одной стороне: 20 × 20 → длина 28,3 и угол 135°; «Kulma»: длина та же, меняется угол
+        r = await ev("""(()=>{const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
+            const p={segs:[10,30,200],bends:B([120,120],[1,-1]),paint:1,rot:0},h={a:1,b:2,ax:'h'},v={a:1,b:2,ax:'v'};p.dims=[h,v];
+            const ap=(q,r)=>{q=JSON.parse(JSON.stringify(q));if(r.j!=null)q.segs[r.j]=r.L;if(r.k!=null)q.bends[r.k].a=r.A;return q};
+            const r1=dimSolve(p,v,20),q1=ap(p,r1),r2=dimSolve(q1,q1.dims[0],20),q2=ap(q1,r2);
+            const r3=dimSolve({...p,dims:[{a:1,b:2,ax:'h',k:0}]},{a:1,b:2,ax:'h',k:0},20);
+            const r4=dimSolve(p,v,40);
+            return [r2.j+':'+r2.L+':'+r2.k+':'+r2.A,dimVal(q2,h).toFixed(1)+'x'+dimVal(q2,v).toFixed(1),r3.k+':'+r3.A+':'+(r3.j==null),String(dimSolve({...p,dims:[{a:1,b:2,ax:'h',k:0}]},{a:1,b:2,ax:'h',k:0},40))].join('|')})()""")
+        check(r == '1:28.3:0:135|20.0x20.0|0:131.8:true|null', 'размеры: пара ↔+↕ меняет длину и угол, «Kulma» — угол', r)
+
         prof = {'key': '', 'name': 'Dim', 'segs': [50, 100, 120, 100, 40], 'paint': 1, 'rot': 30,
                 'bends': [{'a': 150, 'd': -1}, {'a': 90, 'd': -1}, {'a': 90, 'd': 1}, {'a': 135, 'd': 1}]}
         await ev(f"(()=>{{const d=JSON.parse(localStorage.getItem('pellitilaus.v1'));d.prof={json.dumps(prof)};localStorage.setItem('pellitilaus.v1',JSON.stringify(d))}})()")
