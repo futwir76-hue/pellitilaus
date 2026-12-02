@@ -140,8 +140,8 @@ async def run(url):
             const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
             const s={segs:[10,10,20,30,20,10,10],bends:B([170,160,150,150,160,170],[-1,1,-1,-1,1,-1]),paint:1,rot:0};
             const u={segs:[50,120,30],bends:B([90,135],[1,1]),paint:1,rot:7};
-            return h(s,3)&&h(u,1)&&Math.abs(levelRot(s)-20)<.01})()""")
-        check(r is True, 'выровнять: средина / самая длинная сторона горизонтально', str(r))
+            return h(s,3)&&h(u,1)&&Math.abs(levelRot(s)-20)<.01&&needLevel(s)&&!needLevel({...s,rot:200})&&!needLevel(u)})()""")
+        check(r is True, 'выровнять: средина / самая длинная сторона горизонтально, подсветка кнопки', str(r))
 
         # набросок пальцем (эксперимент): Г-образная линия → 2 стороны и гиб 90°
         r = await ev("""(()=>{const P=[];for(let i=0;i<=50;i++)P.push([50,50+i*4]);for(let i=1;i<=50;i++)P.push([50+i*4,250]);
