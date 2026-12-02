@@ -143,6 +143,21 @@ async def run(url):
             return h(s,3)&&h(u,1)&&Math.abs(levelRot(s)-20)<.01&&needLevel(s)&&!needLevel({...s,rot:200})&&!needLevel(u)&&needLevel({...s,rot:30})&&!needLevel({segs:[50,50],bends:B([90],[1]),paint:-1,rot:0})&&!needLevel({segs:[10,100,100,10],bends:B([0,90,0],[1,1,1]),paint:-1,rot:0})})()""")
         check(r is True, 'выровнять: средина / самая длинная сторона горизонтально, подсветка кнопки', str(r))
 
+        # частые углы: у полей угла нет <datalist> (из-за него Chrome показывал пароли/карты), ★ → окошко → угол
+        await ev("location.hash='profile'")
+        await page.wait_for_timeout(200)
+        check(await ev("document.querySelectorAll('input[list=angs]').length") == 0, 'у полей угла нет списка браузера')
+        await page.click('#A0 ~ [data-angp]')
+        n = await ev("document.querySelectorAll('.angpop [data-ang]').length")
+        await page.click('.angpop [data-ang=\"135\"]')
+        r = await ev("document.querySelector('#A0').value+'/'+!!document.querySelector('.angpop')+'/'+JSON.parse(localStorage.getItem('pellitilaus.v1')).angFreq['135']")
+        check(n == 5 and r == '135/false/1', 'частые углы: ★ ставит угол и запоминает', f'{n} {r}')
+        await page.click('#A0 ~ [data-angp]')
+        top = await ev("[...document.querySelectorAll('.angpop [data-ang]')].map(b=>b.dataset.ang).join()")
+        check('135' in top, 'частые углы: окошко', top)
+        await page.keyboard.press('Escape')
+        await page.click('[data-act=undo]')
+
         # набросок пальцем (эксперимент): Г-образная линия → 2 стороны и гиб 90°
         r = await ev("""(()=>{const P=[];for(let i=0;i<=50;i++)P.push([50,50+i*4]);for(let i=1;i<=50;i++)P.push([50+i*4,250]);
             const p=sketchRecognize(P);return p&&p.segs.length+'/'+p.bends.map(b=>b.a).join()})()""")
