@@ -15,7 +15,7 @@ const code = PURE.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC
 const NAMES_OUT = ['S', 'UI_RU', 'UI_EN', 'UI_FI', 'SH', 'NAMES', 'PRESETS', 'preset', 'num', 'fmtD', 'geom', 'isSym', 'levelRot', 'vtx',
   'svgProfile', 'pageSvg', 'blank', 'perSheet', 'itemCalc', 'totals', 'bendMarks', 'marksText', 'sidesText', 'angText', 'fixDims',
   'dimVal', 'dimSolve', 'dimShift', 'sketchRecognize', 'apply', 'dataObj', 'sanitizeProf', 'sanitizeItem', 'fixProf', 'DATA_V', 'KEY',
-  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf'];
+  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf', 'shapeList', 'shapeSheets'];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 const M = new Function(code + `\nreturn {${NAMES_OUT.join(',')}};`)();
 
@@ -192,6 +192,21 @@ ok(M.partLabels(S.order.items[0], 2) === 'A12V/1.1, A12V/1.2', 'часть ст�
 ok(M.sheetOf({ w: 1250, l: 2500, ov: 150 }).ov === 150 && !('ov' in M.sheetOf({ w: 1250, l: 2500 })) && !('ov' in M.sheetOf({ w: 1, l: 1, ov: -5 })), 'sheetOf: нахлёст сохраняется, мусор — нет');
 M.apply({ v: 2, sheet: { w: 1250, l: 2500, ov: 250 } }); ok(S.sheet.ov === 250, 'apply: нахлёст из сохранённого');
 S.sheet = { w: 1250, l: 2500 };
+
+section('лист заказа по формам');
+{
+  const a = P('angle'), z = P('z');
+  S.order = { id: 's', createdAt: 'c', head: {}, groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }], items: [
+    { id: 's1', prof: a, len: 2100, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'V' },
+    { id: 's2', prof: z, len: 980, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'Y' },
+    { id: 's3', prof: JSON.parse(JSON.stringify(a)), len: 2080, qty: 1, color: 'ral 9010 ', t: 0.5, g: 'g', o: 2, side: 'V' },
+    { id: 's4', prof: a, len: 2100, qty: 1, color: 'RAL 9006', t: 0.5, g: 'g', o: 2, side: 'O' },
+    { id: 's5', prof: a, len: 2500, qty: 3, color: 'RAL 9010', t: 0.5 }] };
+  const sl = M.shapeList();
+  ok(sl.length === 3 && eq(sl[0].items.map(e => e.ref), ['A1V', 'A2V', '#5']) && eq(sl[1].items.map(e => e.ref), ['A1Y']) && eq(sl[2].items.map(e => e.ref), ['A2O']),
+    'одинаковые сечение + цвет + толщина — одна форма; другой цвет — своя форма; без метки — #№', sl.map(s => s.items.map(e => e.ref)));
+  ok(M.shapeSheets(sl[0]) === Math.ceil(2 / 12 + 3 / 12 - 1e-9) && M.totals().sheets === 3, 'листы по форме: доли складываются, итог по формам', M.totals());
+}
 
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
 process.exit(fails ? 1 : 0);

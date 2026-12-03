@@ -22,3 +22,11 @@ function sanitizeGroups(raw){if(!Array.isArray(raw))return[];const seen=new Set(
   return raw.slice(0,200).map(g=>g&&typeof g.id==='string'&&g.id.length<=64&&!seen.has(g.id)&&(seen.add(g.id),true)?{id:g.id,createdAt:typeof g.createdAt==='string'?g.createdAt.slice(0,40):now(),name:String(g.name??'').slice(0,60),code:String(g.code??'').replace(/\s+/g,'').slice(0,3),kind:g.kind==='open'?'open':'plain'}:null).filter(Boolean)}
 // поля позиции, которые относятся к группе (к уже проверенной позиции it из сырых данных raw)
 function itemGroupFields(it,raw){if(raw&&typeof raw.g==='string'&&raw.g&&raw.g.length<=64){it.g=raw.g;const o=Math.round(num(raw.o));if(o>0)it.o=Math.min(o,99999);if(SIDES.includes(raw.side))it.side=raw.side}return it}
+/* Лист заказа по формам (решение 24): одинаковое сечение + цвет + толщина — один чертёж, под ним все детали этой формы.
+   shapeList() → [{no, prof, items:[{it, i, ref, c}]}] в порядке заказа; ref — метка или «№ позиции» (по orderedItems). */
+const shapeKey=it=>JSON.stringify([it.prof.segs.map(v=>num(v)),it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>[num(b.a),b.d<0?-1:1]),it.prof.paint<0?-1:1,String(it.color||'').trim().toUpperCase(),num(it.t,.5)]);
+function shapeList(){const map=new Map(),out=[];
+  orderedItems().forEach((e,k)=>{const key=shapeKey(e.it);let sh=map.get(key);if(!sh){sh={no:out.length+1,prof:e.it.prof,it:e.it,items:[]};map.set(key,sh);out.push(sh)}
+    sh.items.push({it:e.it,i:e.i,g:e.g,ref:itemLabel(e.it)||'#'+(k+1),c:itemCalc(e.it)})});
+  return out}
+const shapeNo=it=>{const k=shapeKey(it);return shapeList().findIndex(s=>shapeKey(s.it)===k)+1};

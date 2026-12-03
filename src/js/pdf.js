@@ -2,11 +2,24 @@
 const fiDate=(s,lang)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(LOCALE[lang]):''};
 const today=lang=>new Date().toLocaleDateString(LOCALE[lang]);
 function orderText(){
-  const L=S.sheetLang,s=SH[L],h=S.order.head,tt=totals(),out=[`${s.title} ${today(L)}`];
+  const L=S.sheetLang,s=SH[L],h=S.order.head,tt=totals(),out=[`${s.title} ${today(L)}`],shapes=shapeList(),SN=new Map();
   [[s.site,h.site],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.delivery,fiDate(h.date,L)],[s.notes,h.note]].forEach(([k,v])=>v&&out.push(`${k}: ${v}`));out.push('');
-  let cg;orderedItems().forEach(({it,g},i)=>{const c=itemCalc(it),lb=itemLabel(it);if(g!==cg&&(g||cg)){cg=g;out.push(`== ${g?g.name+(g.code?' ('+g.code+')':''):s.noGroup} ==`)}out.push(`${lb||i+1}. ${pname(it.prof,L)||s.profile}${it.side?' · '+s['side'+it.side]:''}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);if(c.n>1)out.push(`   ${s.joint}: ${s.jointV(c.n,fmt(c.pl,0,L),fmt(c.ov,0,L))}${itemLabel(it)?' — '+partLabels(it,c.n):''}`);out.push(`   ${s.sheets} ${shW()}×${shL()}: ${c.per>0?`${c.per} ${s.perSheet} → ${s.sheetsWord(c.sheets)}`:s.tooLong}`);if(it.note)out.push(`   ${s.note} ${it.note}`)});
+  // 1) формы: одна форма — один раз, под ней все детали этой формы
+  shapes.forEach(sh=>{const it=sh.it,c=sh.items[0].c,q=sh.items.reduce((a,e)=>a+e.c.q,0),sheets=shapeSheets(sh);sh.items.forEach(e=>SN.set(e.it,sh.no));
+    out.push(`${s.shape} ${sh.no}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm} — ${fmt(q,0,L)} ${s.pcs}`);
+    out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);
+    if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);
+    out.push(`   ${s.partsT}: ${sh.items.map(e=>partEntry(e,L)).join('  ·  ')}`);
+    out.push(`   ${s.sheets} ${shW()}×${shL()}: ${sh.items.some(e=>e.c.tooLong)?s.tooLong:s.sheetsWord(sheets)}`)});
+  // 2) сводка: все детали по группам
+  out.push('',`== ${s.summary} ==`);let cg=0;
+  orderedItems().forEach(({it,g},k)=>{const c=itemCalc(it),lb=itemLabel(it)||'#'+(k+1);if(g!==cg&&(g||k)){cg=g;out.push(`== ${g?g.name+(g.code?' ('+g.code+')':''):s.noGroup} ==`)}
+    out.push(`${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side?' · '+s['side'+it.side]:''}: ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
+    if(c.n>1)out.push(`   ${s.joint}: ${s.jointV(c.n,fmt(c.pl,0,L),fmt(c.ov,0,L))}${itemLabel(it)?' — '+partLabels(it,c.n):''}`);cg=g;if(it.note)out.push(`   ${s.note} ${it.note}`)});
   if(S.order.items.some(it=>it.side))out.push('',s.labelsNote);out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,s.foot[1],s.att);return out.join('\n');
 }
+// деталь в списке под чертежом: метка, длина, части стыка, количество
+const partEntry=(e,L)=>`${e.ref} ${fmt(num(e.it.len),0,L)}${e.c.n>1?` (${e.c.n}×${fmt(e.c.pl,0,L)})`:''}${e.c.q>1?` ×${fmt(e.c.q,0,L)}`:''}`;
 const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
 const expSvg={ink:'#121518',paint:'#d2341a',hv:'#000',bg:'#ffffff',mute:'#3b4146',font:'Arial,Helvetica,sans-serif'};
 function clip(x,s,w){s=String(s);if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
@@ -18,10 +31,14 @@ function wrapT(x,s,w,max){s=String(s);const sep=s.includes('  ·  ')?'  ·  ':' 
   return res.map(l=>clip(x,l,w))}
 async function renderPages(){
   try{await Promise.all([document.fonts.load('700 40px "Fira Sans Condensed"','AÄЖ'),document.fonts.load('400 20px "Fira Sans"','AÄЖ'),document.fonts.load('600 20px "Fira Sans"','AÄЖ')])}catch(e){}
-  const L=S.sheetLang,s=SH[L],ord=orderedItems(),items=ord.map(e=>e.it),per=4,n=Math.max(1,Math.ceil(items.length/per)),W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
+  const L=S.sheetLang,s=SH[L],shapes=shapeList(),per=4,W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
   const FB='"Fira Sans Condensed",Arial,sans-serif',FT='"Fira Sans",Arial,sans-serif';
-  for(let pg=0;pg<n;pg++){
-    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  // сводка в конце: строки таблицы (заголовок группы или деталь) и сколько страниц она займёт
+  const SN=new Map();shapes.forEach(sh=>sh.items.forEach(e=>SN.set(e.it,sh.no)));
+  const rows=[];let cg=0;orderedItems().forEach(({it,g},k)=>{if(g!==cg&&(g||rows.length)){cg=g;rows.push({head:g?g.name+(g.code?' ('+g.code+')':''):s.noGroup})}cg=g;rows.push({it,k,c:itemCalc(it)})});
+  const RH=34,TOP=M+64+14+44+20+56,perT=Math.floor((H-M-60-TOP)/RH),nT=rows.length?Math.ceil(rows.length/perT):0;
+  const nS=Math.max(1,Math.ceil(shapes.length/per)),n=nS+nT;
+  const page=pg=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
     x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#121518';x.textBaseline='alphabetic';
     x.font=`700 46px ${FB}`;x.fillText(s.title,M,M+40);
     x.font=`400 22px ${FT}`;x.textAlign='right';x.fillText(`${today(L)}   ${s.page} ${pg+1}/${n}`,W-M,M+36);x.textAlign='left';
@@ -32,32 +49,46 @@ async function renderPages(){
       y+=3*62;x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(s.notes,M,y+20);x.fillStyle='#121518';x.font=`400 23px ${FT}`;x.fillText(clip(x,h.note||'—',W-2*M),M,y+48);y+=66;
     }else{x.font=`600 24px ${FT}`;x.fillText(clip(x,[h.site,h.client].filter(Boolean).join(' · ')||' ',W-2*M),M,y+28);y+=44}
     x.fillStyle='#121518';x.fillRect(M,y,W-2*M,1);y+=20;
-    const gap=24,cw=(W-2*M-gap)/2,ch=(H-M-60-y-gap)/2,slice=items.slice(pg*per,pg*per+per);
-    // строки под картинкой: [подпись, значение, жирный, макс. строк]; длинные гибы и примечание переносятся
-    const LH=29,lay=slice.map(it=>{const c=itemCalc(it);return[
-      [s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${s.length} ${fmt(num(it.len),0,L)} ${s.mm}   ·   ${fmt(c.q,0,L)} ${s.pcs}`,true,1],
-      ...(c.n>1?[[s.joint,`${s.jointV(c.n,fmt(c.pl,0,L),fmt(c.ov,0,L))}${itemLabel(it)?'   ·   '+partLabels(it,c.n):''}`,true,2]]:[]),
+    x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(clip(x,s.foot[0],W-2*M),M,H-M-14);x.fillText(clip(x,s.foot[1],W-2*M),M,H-M+12);x.fillStyle='#121518';
+    return{cv,x,y}};
+  // 1) формы: одна форма — один чертёж, под ним все детали этой формы (метка, длина, части, шт)
+  for(let pg=0;pg<nS;pg++){
+    const{cv,x,y}=page(pg);
+    const gap=24,cw=(W-2*M-gap)/2,ch=(H-M-60-y-gap)/2,slice=shapes.slice(pg*per,pg*per+per);
+    // строки под картинкой: [подпись, значение, жирный, макс. строк]; длинные гибы и список деталей переносятся
+    const LH=29,lay=slice.map(sh=>{const it=sh.it,c=sh.items[0].c,q=sh.items.reduce((a,e)=>a+e.c.q,0),sheets=shapeSheets(sh);return[
+      [s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${fmt(q,0,L)} ${s.pcs}`,true,1],
       [s.color,`${it.color||'—'}   ·   ${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`,false,1],
       [s.sides,`${sidesText(it.prof,L)} ${s.mm}`,false,2],
       [s.bends,marksText(it.prof,s.hem,L),true,3],
-      [`${s.sheets} ${shW()}×${shL()}`,c.noLen?'—':c.per>0?`${c.per} ${s.perSheet}  →  ${s.sheetsWord(c.sheets)}`:s.tooLong,false,1],
-      [s.note,it.note||'—',false,2]
+      [`${s.sheets} ${shW()}×${shL()}`,sh.items.some(e=>e.c.tooLong)?s.tooLong:sh.items.some(e=>e.c.noLen)?'—':s.sheetsWord(sheets),false,1],
+      [s.partsT,sh.items.map(e=>partEntry(e,L)).join('  ·  '),true,4]
     ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:wrapT(x,v,cw-32-kw,mx)}})});
     const extra=lay.map(r=>r.reduce((a,e)=>a+e.ls.length,0)-6);
-    const imgs=await Promise.all(slice.map((it,j)=>svgImg(svgProfile(it.prof,Math.round(cw-32),Math.round(ch-252-extra[j]*LH),{...expSvg,fs:21,m:54,lang:L}))));
-    slice.forEach((it,j)=>{
-      const idx=pg*per+j,cx=M+(j%2)*(cw+gap),cy=y+Math.floor(j/2)*(ch+gap);
+    const imgs=await Promise.all(slice.map((sh,j)=>svgImg(svgProfile(sh.it.prof,Math.round(cw-32),Math.round(ch-252-extra[j]*LH),{...expSvg,fs:21,m:54,lang:L}))));
+    slice.forEach((sh,j)=>{
+      const cx=M+(j%2)*(cw+gap),cy=y+Math.floor(j/2)*(ch+gap);
       x.strokeStyle='#bfc3bd';x.lineWidth=2;x.strokeRect(cx,cy,cw,ch);
-      // метка детали (A12V) или номер — в чёрной плашке; рядом группа, сторона и название профиля
-      const lb=itemLabel(it)||String(idx+1),g=ord[idx].g;x.font=`700 30px ${FB}`;const bw=Math.max(54,x.measureText(lb).width+24);
+      const lb=String(sh.no);x.font=`700 30px ${FB}`;const bw=Math.max(54,x.measureText(lb).width+24);
       x.fillStyle='#121518';x.fillRect(cx,cy,bw,46);x.fillStyle='#fff';x.textAlign='center';x.fillText(lb,cx+bw/2,cy+34);x.textAlign='left';
-      const ttl=[g&&g.name,it.side&&s['side'+it.side],pname(it.prof,L)||s.profile].filter(Boolean).join(' · ');
-      x.fillStyle='#121518';x.font=`600 24px ${FT}`;x.fillText(clip(x,ttl,cw-bw-26),cx+bw+14,cy+32);
+      x.fillStyle='#121518';x.font=`600 24px ${FT}`;x.fillText(clip(x,`${s.shape} ${sh.no} · ${pname(sh.it.prof,L)||s.profile}`,cw-bw-26),cx+bw+14,cy+32);
       x.drawImage(imgs[j],cx+16,cy+52);
       let ty=cy+ch-177-extra[j]*LH;
       lay[j].forEach(({k,kw,b,ls})=>{x.fillStyle='#5a6065';x.font=`400 19px ${FT}`;x.fillText(k,cx+16,ty);x.fillStyle='#121518';x.font=`${b?700:500} 21px ${FT}`;ls.forEach(l=>{x.fillText(l,cx+16+kw,ty);ty+=LH})});
     });
-    x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(clip(x,s.foot[0],W-2*M),M,H-M-14);x.fillText(clip(x,s.foot[1],W-2*M),M,H-M+12);
+    out.push(cv);
+  }
+  // 2) сводка: все детали по группам — метка, форма, длина, стык, шт, цвет, толщина, примечание
+  const COLS=[[s.colLabel,150],[s.shape,90],[s.length,120],[s.joint,190],[s.pcs,70],[s.color,170],[s.mm,60],[s.note,250]];
+  for(let tp=0;tp<nT;tp++){
+    const{cv,x,y:y0}=page(nS+tp);let y=y0;
+    x.font=`700 30px ${FB}`;x.fillText(s.summary,M,y+28);y+=56;
+    const row=(cells,bold,fill)=>{if(fill){x.fillStyle=fill;x.fillRect(M,y,W-2*M,RH)}let cx=M;x.fillStyle='#121518';x.font=`${bold?700:400} 19px ${FT}`;
+      cells.forEach((v,i)=>{x.fillText(clip(x,v,COLS[i][1]-10),cx+6,y+24);cx+=COLS[i][1]});x.fillStyle='#d5d8d2';x.fillRect(M,y+RH-1,W-2*M,1);y+=RH};
+    row(COLS.map(c=>c[0]),true,'#e8e9e5');
+    rows.slice(tp*perT,tp*perT+perT).forEach(r=>{
+      if(r.head){x.font=`700 21px ${FB}`;x.fillStyle='#121518';x.fillText(clip(x,r.head,W-2*M-12),M+6,y+25);x.fillRect(M,y+RH-2,W-2*M,2);y+=RH;return}
+      const it=r.it,c=r.c;row([itemLabel(it)||'#'+(r.k+1),String(SN.get(it)),fmt(num(it.len),0,L),c.n>1?`${c.n} × ${fmt(c.pl,0,L)} (${fmt(c.ov,0,L)})`:'—',fmt(c.q,0,L),it.color||'—',fmt(num(it.t,.5),1,L),it.note||''],false)});
     out.push(cv);
   }
   return out;
