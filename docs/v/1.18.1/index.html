@@ -138,6 +138,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .btn:hover{border-color:var(--ink)}
 .btn:active{transform:translateY(1px)}
 .btn:disabled{opacity:.45;cursor:default}
+.btn.dim{opacity:.45}
 .btn.pri{background:var(--hv);color:var(--hvink);border-color:#9fb30f}
 .btn.warn{border:2px solid var(--paint);box-shadow:0 0 0 2px color-mix(in srgb,var(--paint) 25%,transparent)}
 .btn.warn::after{content:'❗';margin-left:6px;font-size:14px}
@@ -223,7 +224,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}#bDim.flash{animation:none}}
 </style>
 </head>
-<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v1.18.0 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v1.18.1</a></div>
+<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v1.18.1 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v1.19.0</a></div>
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -771,8 +772,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const PREV='1.17.2';
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.18.0',DATA_V=2;
+const PREV='1.18.0';
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.18.1',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
@@ -873,7 +874,8 @@ const UI_RU={
  nekStart:'+ Подгиб 165° в начале',
  nekEnd:'+ Подгиб 165° в конце',
  nekShort:'Крайняя сторона короткая: для подгиба 10 мм нужно больше 20 мм',
- nekHem:'На этом краю загиб 180° — подгиб не ставится',
+ edgeHem:'На этом краю уже загиб 180°',
+ edgeNek:'На этом краю уже подгиб 165°',
  mirror:'Зеркально',
  rot:'Повернуть вид',
  level:'Выровнять',
@@ -1141,7 +1143,8 @@ const UI_EN={
  nekStart:'+ Kink 165° at start',
  nekEnd:'+ Kink 165° at end',
  nekShort:'Edge side too short: a 10 mm kink needs more than 20 mm',
- nekHem:'There is a 180° hem on this edge — no kink added',
+ edgeHem:'This edge already has a 180° hem',
+ edgeNek:'This edge already has a 165° kink',
  mirror:'Mirror',
  rot:'Rotate view',
  level:'Level view',
@@ -1409,7 +1412,8 @@ const UI_FI={
  nekStart:'+ Nekkaus alkuun',
  nekEnd:'+ Nekkaus loppuun',
  nekShort:'Reunasivu liian lyhyt: 10 mm nekkaus vaatii yli 20 mm',
- nekHem:'Reunassa on 180° taite — nekkausta ei lisätä',
+ edgeHem:'Reunassa on jo 180° taite',
+ edgeNek:'Reunassa on jo nekkaus',
  mirror:'Peilaa',
  rot:'Käännä näkymää',
  level:'Suorista näkymä',
@@ -2070,7 +2074,7 @@ fig.addEventListener('click',e=>{if(!S.dpick||!figOut.V)return;const r=fig.getBo
 // после переноса из эскиза: подсветить «+ Размер» на несколько секунд, чтобы было видно, где ставить размеры
 let flashT=0;function dimFlash(){const b=$('#bDim');b.classList.add('flash');clearTimeout(flashT);flashT=setTimeout(()=>b.classList.remove('flash'),6000);toast(t('skDimToast'))}
 function push(){S.hist.push(JSON.stringify(S.prof));if(S.hist.length>60)S.hist.shift()}
-function profChanged(full){if(full)renderEditor();drawMain();renderRead();persist()}
+function profChanged(full){if(full)renderEditor();edgeBtns();drawMain();renderRead();persist()}
 let snap=null;
 $('#segs').addEventListener('focusin',e=>{const tg=e.target;if(!tg.dataset.k)return;snap=JSON.stringify(S.prof);S.hl=tg.dataset.k==='L'?+tg.dataset.i:-1;document.querySelectorAll('.seg').forEach((r,i)=>r.classList.toggle('on',i===S.hl));drawMain()});
 $('#segs').addEventListener('focusout',e=>{if(!e.target.dataset.k)return;S.hl=-1;document.querySelectorAll('.seg').forEach(r=>r.classList.remove('on'));drawMain()});
@@ -2134,16 +2138,21 @@ let toastT=0;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=f
 let clearArm=0,clearT=0,pdfArm=0,pdfT=0;
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
-// можно ли поставить подгиб на крайнюю сторону i: сторона длиннее 20 мм и на этом краю нет загиба 180°
-function nekOk(p,i){const b=p.bends[i===0?0:i-1];if(b&&p.segs.length>1&&num(b.a)<1){toast(t('nekHem'));return false}if(!(num(p.segs[i])>20)){toast(t('nekShort'));return false}return true}
+// что уже стоит на крайней стороне i (0 — начало, последняя — конец): 'hem' загиб 180°, 'nek' подгиб 165° (полоса ≤ 20 мм)
+function edgeKind(p,i){const b=p.segs.length>1?p.bends[i===0?0:i-1]:null;if(!b)return'';if(num(b.a)<1)return'hem';if(num(b.a)===165&&num(p.segs[i])<=20)return'nek';return''}
+// почему нельзя поставить загиб / подгиб на край (ключ сообщения) или '' — можно; второй раз на тот же край не ставится
+function edgeWhy(p,i,kind){const e=edgeKind(p,i);if(e==='hem')return'edgeHem';if(e==='nek')return'edgeNek';if(kind==='nek'&&!(num(p.segs[i])>20))return'nekShort';return''}
+function edgeOk(p,i,kind){const w=edgeWhy(p,i,kind);if(w)toast(t(w));return!w}
+// кнопки загиба/подгиба бледнеют, если на этот край ставить нельзя (нажатие покажет почему)
+function edgeBtns(){const p=S.prof,n=p.segs.length-1;for(const[a,i,k]of[['hemStart',0,'hem'],['hemEnd',n,'hem'],['nekStart',0,'nek'],['nekEnd',n,'nek']]){const b=document.querySelector(`[data-act=${a}]`);if(b)b.classList.toggle('dim',!!edgeWhy(p,i,k))}}
 const A={
   addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);profChanged(true)},
   // загиб ложится на изнанку (d = −paint); в начале вид поворачивается на 180°, чтобы профиль остался на месте
-  hemStart(){push();const p=S.prof;p.segs.unshift(10);p.bends.unshift({a:0,d:-p.paint});p.rot=((p.rot||0)+180)%360;dimShift(p,k=>k+1);profChanged(true)},
-  hemEnd(){push();const p=S.prof;p.bends.splice(p.segs.length-1,0,{a:0,d:-p.paint});p.segs.push(10);profChanged(true)},
+  hemStart(){const p=S.prof;if(!edgeOk(p,0,'hem'))return;push();p.segs.unshift(10);p.bends.unshift({a:0,d:-p.paint});p.rot=((p.rot||0)+180)%360;dimShift(p,k=>k+1);profChanged(true)},
+  hemEnd(){const p=S.prof;if(!edgeOk(p,p.segs.length-1,'hem'))return;push();p.bends.splice(p.segs.length-1,0,{a:0,d:-p.paint});p.segs.push(10);profChanged(true)},
   // nekkaus: подгиб края 10 мм на 165°, берётся из крайней стороны (развёртка та же); ложится на изнанку, как загиб
-  nekStart(){const p=S.prof;if(!nekOk(p,0))return;push();const d=-p.paint;p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a:165,d});p.rot=(((p.rot||0)-15*d)%360+360)%360;dimShift(p,k=>k+1);profChanged(true)},
-  nekEnd(){const p=S.prof,n=p.segs.length-1;if(!nekOk(p,n))return;push();p.segs[n]=num(p.segs[n])-10;p.bends.splice(n,0,{a:165,d:-p.paint});p.segs.push(10);profChanged(true)},
+  nekStart(){const p=S.prof;if(!edgeOk(p,0,'nek'))return;push();const d=-p.paint;p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a:165,d});p.rot=(((p.rot||0)-15*d)%360+360)%360;dimShift(p,k=>k+1);profChanged(true)},
+  nekEnd(){const p=S.prof,n=p.segs.length-1;if(!edgeOk(p,n,'nek'))return;push();p.segs[n]=num(p.segs[n])-10;p.bends.splice(n,0,{a:165,d:-p.paint});p.segs.push(10);profChanged(true)},
   del(i){push();const p=S.prof;p.segs.splice(i,1);p.bends.splice(Math.min(i,p.bends.length-1),1);p.bends.length=Math.max(0,p.segs.length-1);dimShift(p,(k,ty)=>ty>=2?(k===i?null:k>i?k-1:k):(k>i?k-1:k));profChanged(true)},
   dir(i){push();S.prof.bends[i].d*=-1;profChanged(true)},
   mirror(){push();S.prof.bends.forEach(b=>b.d*=-1);S.prof.paint*=-1;S.prof.rot=(540-(S.prof.rot||0))%360;profChanged(true)},
@@ -2577,7 +2586,7 @@ function angUse(v){const a=num(v,-1);if(a<0||a>180)return;const k=String(a);S.an
 document.addEventListener('change',e=>{const tg=e.target;if(tg.dataset&&(tg.dataset.k==='A'||tg.dataset.ska!=null))angUse(tg.value)});
 // ==== js/main.js ====
 /* Запуск: загрузка сохранённого, первая отрисовка, service worker, подсказка установки. */
-function renderAll(){angList();applyLang();renderChips();renderEditor();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
+function renderAll(){angList();applyLang();renderChips();renderEditor();edgeBtns();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
 function start(){
   const d=Store.load();if(d)apply(d);else withIds(S.order);$('#ver').textContent=APP_VERSION;renderAll();route();
   $('#bShare').hidden=!canShareFiles();
