@@ -215,7 +215,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}#bDim.flash{animation:none}}
 </style>
 </head>
-<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v1.14.0 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v1.15.0</a></div>
+<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v1.15.0 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v1.16.0</a></div>
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -277,8 +277,9 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
         <label class="fl"><span data-t="len"></span><input id="ilen" inputmode="numeric" autocomplete="off" required aria-required="true"></label>
         <label class="fl"><span data-t="qty"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
         <label class="fl"><span data-t="color"></span><input id="icol" list="cols" autocomplete="off"></label>
-        <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option></select></label>
+        <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option><option value="1.2"></option><option value="1.5"></option><option value="2"></option><option value="3"></option></select></label>
       </div>
+      <label class="fl"><span data-t="mat"></span><input id="imat" list="mats" autocomplete="off"></label>
       <label class="fl"><span data-t="inote"></span><input id="inote" autocomplete="off" data-tp="inotePh"></label>
       <div class="g2">
         <label class="fl"><span data-t="sheetW"></span><input id="shW" inputmode="numeric" autocomplete="off"></label>
@@ -371,6 +372,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 <p class="foot"><span data-t="localOnly"></span> · v<span id="ver"></span><span id="oldWrap" hidden> · <a id="oldVer" href="#"></a></span></p>
 <datalist id="angs"></datalist>
 <datalist id="gnames"><option value="Ovet"><option value="Ikkunat"><option value="Kulmat"><option value="Sokkeli"><option value="Räystäs"></datalist>
+<datalist id="mats"></datalist>
 <datalist id="cols"><option value="RAL 9002"><option value="RAL 9010"><option value="RAL 9006"><option value="RAL 7016"><option value="RAL 9005"><option value="RR20"><option value="RR33"></datalist>
 <div class="toast" id="toast" hidden role="status"></div>
 <script>/* jsPDF 4.2.1, MIT licence, see LICENSE-jsPDF.txt */
@@ -757,8 +759,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const PREV='1.13.0';
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.14.0',DATA_V=2;
+const PREV='1.14.0';
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.15.0',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
@@ -858,7 +860,7 @@ const UI_RU={
  len:'Длина детали, мм *',
  qty:'Кол-во, шт',
  color:'Цвет (RR / RAL)',
- thick:'Толщина стали',
+ thick:'Толщина',
  inote:'Примечание к позиции',
  inotePh:'например: концы с подрезкой',
  add:'Добавить в заказ',
@@ -894,7 +896,7 @@ const UI_RU={
  pcs:'Штук',
  runM:'Погонных метров',
  blankM2:'Развёртка, м²',
- weight:'Вес стали, кг',
+ weight:'Вес, кг',
  blank:'Развёртка',
  length:'длина',
  noColor:'цвет не указан',
@@ -996,9 +998,11 @@ const UI_RU={
  jointV:'стык, нахлёст {o} мм',
  addedPart:'Эта сторона уже есть — добавлено как часть: {l}',
  gSel:'Группа',
- partNo:'Деталь №'
+ partNo:'Деталь №',
+ mat:'Материал',
+ wasteTot:'Отход листа'
 };
-const SH_RU={moreParts:n=>`+ ещё ${n} — см. сводку`,ovShort:'нахл.',shape:'Форма',partsT:'Детали',summary:'Сводка заказа',colLabel:'Метка',joint:'Стык',jointV:(n,l,o)=>`${n} части × ${l} мм, нахлёст ${o} мм`,sideV:'лев.',sideO:'прав.',sideY:'верх',sideA:'низ',opening:'проём',noGroup:'Без группы',labelsNote:'Метка: код группы + № проёма + сторона (V лев., O прав., Y верх, A низ)',title:'ЗАКАЗ ЖЕСТЯНКИ',dims:'Габариты',page:'Стр.',site:'Объект',delivery:'Доставка',client:'Заказчик',contact:'Контакт',phone:'Телефон',total:'Итого',notes:'Примечание',pcs:'шт',jm:'пог. м',mm:'мм',m2:'м²',blank:'Развёртка',length:'Длина',color:'Цвет',thick:'Толщина',sides:'Размеры',angles:'Углы',note:'Прим.',hem:'загиб',profile:'Профиль',noColor:'цвет ?',
+const SH_RU={mat:'Материал',cut:'Раскрой листов',cutNote:'Сначала листы режутся на полосы, потом полосы на детали. Размеры в мм, припуска на край нет.',sheetNo:'Лист',waste:'отход',strip:'полоса',sheetNos:'№',cutRef:'см. раскрой',moreParts:n=>`+ ещё ${n} — см. сводку`,ovShort:'нахл.',shape:'Форма',partsT:'Детали',summary:'Сводка заказа',colLabel:'Метка',joint:'Стык',jointV:(n,l,o)=>`${n} части × ${l} мм, нахлёст ${o} мм`,sideV:'лев.',sideO:'прав.',sideY:'верх',sideA:'низ',opening:'проём',noGroup:'Без группы',labelsNote:'Метка: код группы + № проёма + сторона (V лев., O прав., Y верх, A низ)',title:'ЗАКАЗ ЖЕСТЯНКИ',dims:'Габариты',page:'Стр.',site:'Объект',delivery:'Доставка',client:'Заказчик',contact:'Контакт',phone:'Телефон',total:'Итого',notes:'Примечание',pcs:'шт',jm:'пог. м',mm:'мм',m2:'м²',blank:'Развёртка',length:'Длина',color:'Цвет',thick:'Толщина',sides:'Размеры',angles:'Углы',note:'Прим.',hem:'загиб',profile:'Профиль',noColor:'цвет ?',
  foot:['Наружные размеры в мм, отсчёт от точки. Красная линия — окрашенная сторона. Загиб — 180°.','Гибы: расстояние от края, ↑ к окрашенной стороне, ↓ от неё; угол внутренний.'],bends:'Гибы от края',sheets:'Листы',perSheet:'шт/лист',tooLong:'длиннее листа, нужен стык',sheetsWord:n=>sheetsWord(n,'ru'),att:'Размеры наружные. Чертежи профилей в приложенном PDF.',file:'zakaz-zhestyanki'};
 const NAMES_RU={
  angle:'Уголок 50×50',
@@ -1011,6 +1015,15 @@ const NAMES_RU={
  sSill:'Отлив окна',
  sCorner:'Наружный угол',
  sCap:'Нащельник стыка'
+};
+// материалы (решение 25): в позиции хранится ключ, название — на языке экрана или листа
+const MATS_RU={
+ paint:'Окрашенная сталь',
+ galv:'Оцинкованная сталь',
+ alu:'Алюминий',
+ aluChk:'Рифлёный алюминий',
+ inox:'Нержавеющая сталь',
+ cu:'Медь'
 };
 // ==== js/i18n/en.js ====
 /* English (en): интерфейс UI_EN, лист заказа SH_EN, названия встроенных шаблонов NAMES_EN.
@@ -1103,7 +1116,7 @@ const UI_EN={
  len:'Piece length, mm *',
  qty:'Quantity, pcs',
  color:'Colour (RR / RAL)',
- thick:'Steel thickness',
+ thick:'Thickness',
  inote:'Item note',
  inotePh:'e.g. notched ends',
  add:'Add to order',
@@ -1139,7 +1152,7 @@ const UI_EN={
  pcs:'Pieces',
  runM:'Running metres',
  blankM2:'Blank area, m²',
- weight:'Steel weight, kg',
+ weight:'Weight, kg',
  blank:'Blank',
  length:'length',
  noColor:'no colour set',
@@ -1241,9 +1254,11 @@ const UI_EN={
  jointV:'joint, overlap {o} mm',
  addedPart:'This side already exists — added as a piece: {l}',
  gSel:'Group',
- partNo:'Part no.'
+ partNo:'Part no.',
+ mat:'Material',
+ wasteTot:'Sheet waste'
 };
-const SH_EN={moreParts:n=>`+ ${n} more — see summary`,ovShort:'overlap',shape:'Shape',partsT:'Parts',summary:'Order summary',colLabel:'Label',joint:'Joint',jointV:(n,l,o)=>`${n} pieces × ${l} mm, overlap ${o} mm`,sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
+const SH_EN={mat:'Material',cut:'Cutting plan',cutNote:'Sheets are first cut into strips, then strips into parts. Sizes in mm, no edge allowance.',sheetNo:'Sheet',waste:'waste',strip:'strip',sheetNos:'no.',cutRef:'see cutting plan',moreParts:n=>`+ ${n} more — see summary`,ovShort:'overlap',shape:'Shape',partsT:'Parts',summary:'Order summary',colLabel:'Label',joint:'Joint',jointV:(n,l,o)=>`${n} pieces × ${l} mm, overlap ${o} mm`,sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
  foot:['Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.','Bends: distance from the edge, ↑ towards the painted side, ↓ away from it; angle = inside angle.'],bends:'Bends from edge',sheets:'Sheets',perSheet:'pcs/sheet',tooLong:'longer than the sheet, needs a joint',sheetsWord:n=>sheetsWord(n,'en'),att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'};
 const NAMES_EN={
  angle:'Angle 50×50',
@@ -1256,6 +1271,15 @@ const NAMES_EN={
  sSill:'Window sill flashing',
  sCorner:'Outside corner',
  sCap:'Joint cover'
+};
+// материалы (решение 25): в позиции хранится ключ, название — на языке экрана или листа
+const MATS_EN={
+ paint:'Pre-painted steel',
+ galv:'Galvanised steel',
+ alu:'Aluminium',
+ aluChk:'Aluminium checker plate',
+ inox:'Stainless steel',
+ cu:'Copper'
 };
 // ==== js/i18n/fi.js ====
 /* Suomi (fi): интерфейс UI_FI, лист заказа SH_FI, названия встроенных шаблонов NAMES_FI.
@@ -1348,7 +1372,7 @@ const UI_FI={
  len:'Kappaleen pituus, mm *',
  qty:'Määrä, kpl',
  color:'Väri (RR / RAL)',
- thick:'Teräksen paksuus',
+ thick:'Paksuus',
  inote:'Rivin lisätieto',
  inotePh:'esim. lovetut päät',
  add:'Lisää tilaukseen',
@@ -1384,7 +1408,7 @@ const UI_FI={
  pcs:'Kappaleet',
  runM:'Juoksumetrit',
  blankM2:'Aihio, m²',
- weight:'Teräksen paino, kg',
+ weight:'Paino, kg',
  blank:'Levennys',
  length:'pituus',
  noColor:'väri puuttuu',
@@ -1486,9 +1510,11 @@ const UI_FI={
  jointV:'jatkos, limitys {o} mm',
  addedPart:'Tämä puoli on jo tilauksessa – lisätty osana: {l}',
  gSel:'Ryhmä',
- partNo:'Osa nro'
+ partNo:'Osa nro',
+ mat:'Materiaali',
+ wasteTot:'Levyhukka'
 };
-const SH_FI={moreParts:n=>`+ ${n} muuta – ks. yhteenveto`,ovShort:'limitys',shape:'Muoto',partsT:'Osat',summary:'Yhteenveto',colLabel:'Merkintä',joint:'Jatkos',jointV:(n,l,o)=>`${n} osaa × ${l} mm, limitys ${o} mm`,sideV:'vasen',sideO:'oikea',sideY:'ylä',sideA:'ala',opening:'aukko',noGroup:'Ei ryhmää',labelsNote:'Merkintä: ryhmän tunnus + aukon nro + puoli (V vasen, O oikea, Y ylä, A ala)',title:'PELTILISTATILAUS',dims:'Kokonaismitat',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
+const SH_FI={mat:'Materiaali',cut:'Leikkauskaava',cutNote:'Levyt leikataan ensin kaistoiksi, sitten kaistat osiksi. Mitat mm, ei reunavaraa.',sheetNo:'Levy',waste:'hukka',strip:'kaista',sheetNos:'nro',cutRef:'ks. leikkauskaava',moreParts:n=>`+ ${n} muuta – ks. yhteenveto`,ovShort:'limitys',shape:'Muoto',partsT:'Osat',summary:'Yhteenveto',colLabel:'Merkintä',joint:'Jatkos',jointV:(n,l,o)=>`${n} osaa × ${l} mm, limitys ${o} mm`,sideV:'vasen',sideO:'oikea',sideY:'ylä',sideA:'ala',opening:'aukko',noGroup:'Ei ryhmää',labelsNote:'Merkintä: ryhmän tunnus + aukon nro + puoli (V vasen, O oikea, Y ylä, A ala)',title:'PELTILISTATILAUS',dims:'Kokonaismitat',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
  foot:['Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.','Taivutukset: etäisyys reunasta, ↑ taivutus maalipinnan puolelle, ↓ toiselle puolelle; kulma = sisäkulma.'],bends:'Taivutukset reunasta',sheets:'Levyt',perSheet:'kpl/levy',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsWord:n=>sheetsWord(n,'fi'),att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'};
 const NAMES_FI={
  angle:'Kulmalista 50×50',
@@ -1502,6 +1528,15 @@ const NAMES_FI={
  sCorner:'Ulkonurkkalista',
  sCap:'Saumalista'
 };
+// материалы (решение 25): в позиции хранится ключ, название — на языке экрана или листа
+const MATS_FI={
+ paint:'Maalattu teräs',
+ galv:'Sinkitty teräs',
+ alu:'Alumiini',
+ aluChk:'Alumiini kyynellevy',
+ inox:'Ruostumaton teräs',
+ cu:'Kupari'
+};
 // ==== js/i18n/i18n.js ====
 /* Тексты: словари собираются из i18n/ru.js, en.js, fi.js. UI — интерфейс, SH — лист заказа, NAMES — встроенные шаблоны.
    t() — строка интерфейса на текущем языке, pname() — название профиля, strips / sheetsWord — склонения. */
@@ -1512,6 +1547,14 @@ const t=(k,v)=>fill((UI[S.lang]||UI.en)[k]??UI.en[k]??k,v);
 const pname=(p,lang=S.lang)=>(p.name||'').trim()||(NAMES[p.key]&&NAMES[p.key][lang])||'';
 function strips(n,lang){if(lang==='ru'){const a=n%10,b=n%100;return `${n} ${a===1&&b!==11?'полоса':a>=2&&a<=4&&(b<10||b>=20)?'полосы':'полос'}`}if(lang==='fi')return `${n} ${n===1?'kaista':'kaistaa'}`;return `${n} ${n===1?'strip':'strips'}`}
 function sheetsWord(n,lang){if(lang==='ru'){const a=n%10,b=n%100;return `${n} ${a===1&&b!==11?'лист':a>=2&&a<=4&&(b<10||b>=20)?'листа':'листов'}`}if(lang==='fi')return `${n} ${n===1?'levy':'levyä'}`;return `${n} ${n===1?'sheet':'sheets'}`}
+/* Материал позиции (решение 25): известный материал хранится ключом (paint, galv, alu…), своё — текстом.
+   matKey() — из введённого текста (название на любом языке → ключ), matName() — название на нужном языке. */
+const MATS={};for(const k in MATS_RU)MATS[k]={ru:MATS_RU[k],en:MATS_EN[k],fi:MATS_FI[k]};
+function matKey(v){const s=String(v??'').trim().slice(0,40),l=s.toLowerCase();if(!s)return'';if(MATS[s])return s;
+  for(const k in MATS)if(LANGS.some(g=>MATS[k][g].toLowerCase()===l))return k;return s}
+const matName=(v,lang=S.lang)=>v&&MATS[v]?MATS[v][lang]:String(v||'');
+// плотность, г/см³ — для веса (известные материалы; своё и пустое — как сталь)
+const matDens=v=>({alu:2.7,aluChk:2.7,cu:8.96,inox:7.9})[v]||7.85;
 // ==== js/presets.js ====
 /* Встроенные шаблоны профилей и пример заказа. */
 const P=(key,segs,bends,paint,rot)=>({key,name:'',segs,bends:bends.map(([a,d])=>({a,d})),paint,rot});
@@ -1526,13 +1569,13 @@ const PRESETS=[
 ];
 const preset=i=>clone(PRESETS[i]);
 const sample=()=>withIds({id:uid(),createdAt:now(),head:{site:'Halli B',client:'Esimerkki Oy',contact:'',phone:'',date:'',note:''},sample:true,items:[
-  {prof:{...preset(4),key:'sSill'},len:1800,qty:6,color:'RAL 9002',t:0.5,note:''},
-  {prof:{...preset(1),key:'sCorner'},len:3000,qty:4,color:'RAL 9002',t:0.5,note:''},
-  {prof:{...preset(2),key:'sCap'},len:2500,qty:10,color:'RAL 9006',t:0.5,note:''}]});
+  {prof:{...preset(4),key:'sSill'},len:1800,qty:6,mat:'paint',color:'RAL 9002',t:0.5,note:''},
+  {prof:{...preset(1),key:'sCorner'},len:3000,qty:4,mat:'paint',color:'RAL 9002',t:0.5,note:''},
+  {prof:{...preset(2),key:'sCap'},len:2500,qty:10,mat:'paint',color:'RAL 9006',t:0.5,note:''}]});
 // ==== js/state.js ====
 /* Состояние приложения S: всё, что на экране и сохраняется. */
 // по умолчанию финский: приложение для работы в Финляндии
-const S={lang:'fi',theme:'',skMode:'free',angFreq:{},sheetLang:'fi',prof:{...preset(4),key:'sSill'},item:{len:'',qty:1,color:'RAL 9002',t:0.5,note:'',g:'',o:''},order:sample(),lib:[],sheet:{w:1250,l:2500},price:{mode:'m2',val:'',alv:false},editIdx:-1,hl:-1,dhl:-1,dpick:null,hist:[],ts:0,gf:null,gShut:{}};
+const S={lang:'fi',theme:'',skMode:'free',angFreq:{},sheetLang:'fi',prof:{...preset(4),key:'sSill'},item:{len:'',qty:1,mat:'paint',color:'RAL 9002',t:0.5,note:'',g:'',o:''},order:sample(),lib:[],sheet:{w:1250,l:2500},price:{mode:'m2',val:'',alv:false},editIdx:-1,hl:-1,dhl:-1,dpick:null,hist:[],ts:0,gf:null,gShut:{}};
 // ==== js/geometry.js ====
 /* Геометрия профиля и SVG-чертёж. Без DOM: только расчёты и строка SVG (S.lang — язык по умолчанию для чисел). */
 /* g — зазор загиба 180° в единицах модели; svgProfile подбирает его так, чтобы на чертеже он был одинаковым в пикселях */
@@ -1726,14 +1769,14 @@ function splitLen(L,parts){const M=Math.max(shW(),shL()),ov=shOv(),k=Math.round(
   if(!(L>M)){if(k>=2&&L>0){const pl=Math.ceil((L+(k-1)*ov)/k);if(pl>ov)return{n:k,pl,ov}}return{n:1,pl:L,ov:0}}
   if(ov>=M/2)return null;const n=Math.max(Math.ceil((L-ov)/(M-ov)),k>=2?k:1);return{n,pl:Math.ceil((L+(n-1)*ov)/n),ov}}
 function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),sp=splitLen(L,it.parts)||{n:1,pl:L,ov:0},n=sp.n,pl=sp.pl,m2=b*pl*n*q/1e6,per=perSheet(b,pl);
-  return{b,L,n,pl,ov:sp.ov,jm:pl*n*q/1000,m2,kg:m2*th*7.85,q,per,sheets:per>0?Math.ceil(q*n/per):null,noLen:!(L>0),tooLong:!splitLen(L,it.parts)}}
+  return{b,L,n,pl,ov:sp.ov,jm:pl*n*q/1000,m2,kg:m2*th*matDens(it.mat),q,per,sheets:per>0?Math.ceil(q*n/per):null,noLen:!(L>0),tooLong:!splitLen(L,it.parts)}}
 // метки частей: A12V/1, A12V/2 (без метки — /1, /2)
 const partLabels=(it,n)=>{const lb=itemLabel(it),sep=lb.includes('/')?'.':'/';return Array.from({length:n},(_,k)=>`${lb}${sep}${k+1}`).join(', ')};
-/* листы: детали одной формы (то же сечение, цвет, толщина) режутся из одних листов — доли листа складываются по форме,
-   потом округляются вверх (ориентир; точно — раскрой). Разные формы — разные листы, как раньше. */
-function totals(){const fr=new Map(),a={q:0,jm:0,m2:0,kg:0,sheets:0,unknown:false};
-  S.order.items.forEach(it=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null){a.unknown=true;return}const k=shapeKey(it);fr.set(k,(fr.get(k)||0)+c.q*c.n/c.per)});
-  fr.forEach(v=>a.sheets+=Math.ceil(v-1e-9));return a}
+/* листы — по общему раскрою всего заказа (nest.js, решение 26): детали всех позиций одного материала, цвета и толщины
+   раскладываются вместе. waste — доля отхода листов, %. */
+function totals(){const a={q:0,jm:0,m2:0,kg:0,sheets:0,waste:0,unknown:false};
+  S.order.items.forEach(it=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null)a.unknown=true});
+  const ns=nestOrder();a.sheets=ns.sheets.length;a.waste=ns.waste;return a}
 const shapeSheets=sh=>Math.ceil(sh.items.reduce((a,e)=>a+(e.c.per>0?e.c.q*e.c.n/e.c.per:0),0)-1e-9);
 /* bend lines measured from the start edge (the dot), with direction relative to the painted side */
 function bendMarks(p){const out=[];let pos=0;const n=p.segs.length,ps=p.paint<0?-1:1;for(let i=0;i<n-1;i++){pos+=Math.max(0,num(p.segs[i]));const b=p.bends[i];if(!b)continue;const A=Math.min(180,Math.max(0,num(b.a,90)));if(A>179.5)continue;out.push({pos,A,up:(b.d<0?-1:1)===ps})}return out}
@@ -1765,12 +1808,57 @@ function sanitizeGroups(raw){if(!Array.isArray(raw))return[];const seen=new Set(
 function itemGroupFields(it,raw){if(raw&&typeof raw.g==='string'&&raw.g&&raw.g.length<=64){it.g=raw.g;const o=Math.round(num(raw.o));if(o>0)it.o=Math.min(o,99999);if(SIDES.includes(raw.side))it.side=raw.side}return it}
 /* Лист заказа по формам (решение 24): одинаковое сечение + цвет + толщина — один чертёж, под ним все детали этой формы.
    shapeList() → [{no, prof, items:[{it, i, ref, c}]}] в порядке заказа; ref — метка или «№ позиции» (по orderedItems). */
-const shapeKey=it=>JSON.stringify([it.prof.segs.map(v=>num(v)),it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>[num(b.a),b.d<0?-1:1]),it.prof.paint<0?-1:1,String(it.color||'').trim().toUpperCase(),num(it.t,.5)]);
+const shapeKey=it=>JSON.stringify([it.prof.segs.map(v=>num(v)),it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>[num(b.a),b.d<0?-1:1]),it.prof.paint<0?-1:1,String(it.color||'').trim().toUpperCase(),num(it.t,.5),matKey(it.mat)]);
 function shapeList(){const map=new Map(),out=[];
   orderedItems().forEach((e,k)=>{const key=shapeKey(e.it);let sh=map.get(key);if(!sh){sh={no:out.length+1,prof:e.it.prof,it:e.it,items:[]};map.set(key,sh);out.push(sh)}
     sh.items.push({it:e.it,i:e.i,g:e.g,ref:itemLabel(e.it)||'#'+(k+1),c:itemCalc(e.it)})});
   return out}
 const shapeNo=it=>{const k=shapeKey(it);return shapeList().findIndex(s=>shapeKey(s.it)===k)+1};
+// ==== js/nest.js ====
+/* Раскрой листа для всего заказа (решение 26), без DOM.
+   Детали = развёртка × длина части (длинные уже поделены на части со стыком, splitLen). На одном листе — только
+   один материал, цвет и толщина. Резка ручная, двухэтапная: лист режется на полосы во всю длину (или ширину) листа,
+   полоса — поперёк на детали. Припуск на край и на рез — 0 (режут от заводского края).
+   Жадно (FFDH): детали от широких к узким, внутри — от длинных к коротким. Каждая — в первую полосу, где хватает
+   длины и ширина полосы близка к развёртке; иначе новая полоса; иначе любая полоса, где влезает; иначе новый лист.
+   Деталь можно повернуть (цвет один, рисунка нет). Пробуются оба направления полос, берётся где меньше листов. */
+const NEST_TOL=.2; // «близкая» ширина: лишнее в полосе ≤ 20 % её ширины или ≤ 20 мм
+const NEST_MAX=5000; // предел деталей, чтобы телефон не зависал
+const nestKey=it=>JSON.stringify([matKey(it.mat),String(it.color||'').trim().toUpperCase(),num(it.t,.5)]);
+// детали заказа по группам «материал + цвет + толщина», в порядке заказа; метки частей — как в листе заказа (A12V/1)
+function nestPieces(){const gs=new Map();let cnt=0;
+  orderedItems().forEach((e,k)=>{const it=e.it,c=itemCalc(it);if(c.noLen||c.tooLong||!(c.b>0)||!(c.pl>0))return;
+    const key=nestKey(it);let g=gs.get(key);if(!g){g={key,mat:matKey(it.mat),color:String(it.color||'').trim(),t:num(it.t,.5),pcs:[]};gs.set(key,g)}
+    const lb=itemLabel(it)||'#'+(k+1),q=Math.max(0,Math.round(c.q));
+    for(let p=0;p<c.n;p++){const pl=c.n>1?`${lb}${lb.includes('/')?'.':'/'}${p+1}`:lb;for(let j=0;j<q&&cnt<NEST_MAX;j++,cnt++)g.pcs.push({b:c.b,l:c.pl,lb:pl,it})}});
+  return[...gs.values()].filter(g=>g.pcs.length)}
+// раскладка деталей pcs по листам: полосы длиной SL, укладываются поперёк на SS. null — какая-то деталь не влезает
+function nestPack(pcs,SL,SS){const P=[],E=1e-6;
+  for(const p of pcs){let h=p.b,len=p.l,r=false;if(!(len<=SL+E&&h<=SS+E)){if(p.b<=SL+E&&p.l<=SS+E){h=p.l;len=p.b;r=true}else return null}P.push({...p,h,len,r})}
+  P.sort((a,b)=>b.h-a.h||b.len-a.len);
+  const sheets=[],fits=(st,p,tight)=>st.h+E>=p.h&&st.used+p.len<=SL+E&&(!tight||st.h-p.h<=Math.max(20,st.h*NEST_TOL)+E),
+    find=tight=>{for(const sh of sheets){const st=sh.strips.find(s=>fits(s,p0,tight));if(st)return st}return null};
+  let p0;
+  for(const p of P){p0=p;let st=find(true);
+    if(!st){const sh=sheets.find(s=>s.used+p.h<=SS+E);if(sh){st={y:sh.used,h:p.h,used:0,pcs:[]};sh.strips.push(st);sh.used+=p.h}}
+    if(!st)st=find(false);
+    if(!st){st={y:0,h:p.h,used:0,pcs:[]};sheets.push({used:p.h,strips:[st]})}
+    st.pcs.push({x:st.used,len:p.len,h:p.h,r:p.r,b:p.b,l:p.l,lb:p.lb,it:p.it});st.used+=p.len}
+  return sheets}
+/* весь раскрой: sheets — [{no, mat, color, t, dir: 'L' (полосы вдоль длинной стороны) | 'W', SL, SS, strips, area}],
+   waste — отход, % от площади листов; byItem — номера листов каждой позиции (по id). Кэш — пока заказ и лист те же. */
+let nestCache={k:'',v:null};
+function nestOrder(){const ck=JSON.stringify([S.order.items,S.order.groups||[],S.sheet]);if(nestCache.k===ck&&nestCache.v)return nestCache.v;
+  const W=shW(),Lg=shL(),A=Math.max(W,Lg),B=Math.min(W,Lg),out={sheets:[],waste:0,used:0,byItem:new Map()};
+  for(const g of nestPieces()){const a=nestPack(g.pcs,A,B),b=A>B?nestPack(g.pcs,B,A):null;
+    const best=a&&(!b||a.length<=b.length)?{s:a,dir:'L',SL:A,SS:B}:b?{s:b,dir:'W',SL:B,SS:A}:null;if(!best)continue;
+    best.s.forEach(sh=>{const no=out.sheets.length+1,area=sh.strips.reduce((x,st)=>x+st.pcs.reduce((y,p)=>y+p.b*p.l,0),0);out.used+=area;
+      sh.strips.forEach(st=>st.pcs.forEach(p=>{const id=p.it.id||p.it;let m=out.byItem.get(id);if(!m)out.byItem.set(id,m=new Set());m.add(no)}));
+      out.sheets.push({no,mat:g.mat,color:g.color,t:g.t,dir:best.dir,SL:best.SL,SS:best.SS,strips:sh.strips,area})})}
+  const tot=out.sheets.length*W*Lg;out.waste=tot>0?Math.max(0,(1-out.used/tot)*100):0;
+  nestCache={k:ck,v:out};return out}
+// номера листов списком с диапазонами: 1–3, 5
+function nosText(set){const a=[...set].sort((x,y)=>x-y),r=[];for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;r.push(j>i?`${a[i]}–${a[j]}`:String(a[i]));i=j+1}return r.join(', ')}
 // ==== js/sketch.js ====
 /* Распознавание наброска пальцем: линия точек → профиль. Без DOM. */
 // Распознавание: упрощение линии (Рамер — Дуглас — Пекер), склейка почти прямых участков,
@@ -1839,14 +1927,14 @@ const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,s
 function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;if(o.groups)o.groups=sanitizeGroups(o.groups);(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
 function tplIds(p){const t0=now();p.id=p.id||uid();p.createdAt=p.createdAt||t0;p.updatedAt=p.updatedAt||p.createdAt;return p}
 function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','price'])if(d[k]!=null)S[k]=clone(d[k]);if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet=sheetOf(d.sheet);else if(num(d.coil)>0)S.sheet.w=num(d.coil);if(LANGS.includes(d.lang))S.lang=d.lang;if(d.theme==='light'||d.theme==='dark')S.theme=d.theme;if(d.skMode==='pts')S.skMode='pts';if(d.angFreq&&typeof d.angFreq==='object')for(const k in d.angFreq){const a=num(k,-1),c=num(d.angFreq[k]);if(a>=0&&a<=180&&c>0)S.angFreq[String(a)]=c}if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
-  if(S.order.sample)S.order=sample();withIds(S.order);S.lib.forEach(tplIds);S.ts=d.ts||0}
+  if(S.item&&S.item.mat==null)S.item.mat='paint';if(S.order.sample)S.order=sample();withIds(S.order);S.lib.forEach(tplIds);S.ts=d.ts||0}
 // размер листа и нахлёст стыка (ov — необязательное поле, с 1.13)
 function sheetOf(r){const o={w:num(r.w),l:num(r.l)},ov=num(r.ov,-1);if(r.ov!=null&&ov>=0&&ov<=1000)o.ov=ov;return o}
 function persist(){S.ts=Date.now();Store.save(dataObj())}
 function fixProf(p){if(!Array.isArray(p.segs)||!p.segs.length)p.segs=[50];if(!Array.isArray(p.bends))p.bends=[];p.bends=p.bends.slice(0,p.segs.length-1);while(p.bends.length<p.segs.length-1)p.bends.push({a:90,d:1});p.paint=p.paint<0?-1:1;fixDims(p)}
 const str=(v,n)=>String(v??'').slice(0,n);
 function sanitizeProf(raw){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)return null;const p={key:typeof raw.key==='string'?raw.key.slice(0,20):'',name:str(raw.name,80),segs:raw.segs.slice(0,40).map(v=>Math.max(0,num(v))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};if(Array.isArray(raw.dims))p.dims=raw.dims.slice(0,12).map(d=>({a:d&&d.a,b:d&&d.b,ax:d&&d.ax,s:d&&d.s,k:d&&d.k}));fixProf(p);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;return p}
-function sanitizeItem(raw){const prof=raw&&sanitizeProf(raw.prof);if(!prof)return null;const it={prof,len:Math.max(0,num(raw.len)),qty:Math.max(1,Math.round(num(raw.qty,1))),color:str(raw.color,40),t:num(raw.t,.5)||.5,note:str(raw.note,200)};if(typeof raw.id==='string'&&raw.id.length<=64)it.id=raw.id;if(typeof raw.createdAt==='string')it.createdAt=raw.createdAt.slice(0,40);const pt=Math.round(num(raw.parts));if(pt>=2&&pt<=9)it.parts=pt;return itemGroupFields(it,raw)}
+function sanitizeItem(raw){const prof=raw&&sanitizeProf(raw.prof);if(!prof)return null;const it={prof,len:Math.max(0,num(raw.len)),qty:Math.max(1,Math.round(num(raw.qty,1))),color:str(raw.color,40),t:num(raw.t,.5)||.5,note:str(raw.note,200)};const mt=matKey(raw.mat);if(mt)it.mat=mt;if(typeof raw.id==='string'&&raw.id.length<=64)it.id=raw.id;if(typeof raw.createdAt==='string')it.createdAt=raw.createdAt.slice(0,40);const pt=Math.round(num(raw.parts));if(pt>=2&&pt<=9)it.parts=pt;return itemGroupFields(it,raw)}
 // ==== js/ui/lang.js ====
 /* Тема и язык интерфейса: тексты по data-t, переключение языка. */
 // тема: '' — как в системе, 'light' / 'dark' — выбрана кнопкой
@@ -1860,7 +1948,9 @@ function applyLang(){
   document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
   document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ta)));
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===S.lang)));
-  const th=$('#ithk');['0.5','0.6','0.7','1'].forEach((v,i)=>th.options[i].textContent=`${fmt(num(v),1)} ${t('mm')}`);
+  const th=$('#ithk');[...th.options].forEach(o=>o.textContent=`${fmt(num(o.value),1)} ${t('mm')}`);
+  // материалы: подсказки и поле — на языке экрана (в позиции хранится ключ)
+  $('#mats').innerHTML=Object.keys(MATS).map(k=>`<option value="${esc(MATS[k][S.lang])}">`).join('');if(document.activeElement!==$('#imat'))$('#imat').value=matName(S.item.mat);
   $('#sLang').value=S.sheetLang;
   if(PREV&&!PREV.startsWith('__')){$('#oldWrap').hidden=false;$('#oldVer').href='v/'+PREV+'/';$('#oldVer').textContent=t('oldVer',{v:PREV})}
 }
@@ -1899,7 +1989,7 @@ function renderEditor(){
   $('#bUndo').disabled=!S.hist.length;renderDims();
   const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';$('#bAdd').textContent=e?t('saveItem',{n:S.editIdx+1}):t('add');
 }
-function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#shOv').value=shOv();$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||'';$('#iparts').value=String(num(it.parts)>=2?num(it.parts):'')}
+function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#shOv').value=shOv();$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;if(document.activeElement!==$('#imat'))$('#imat').value=matName(it.mat);$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||'';$('#iparts').value=String(num(it.parts)>=2?num(it.parts):'')}
 /* габаритные размеры в редакторе */
 const DSYM={h:'↔',v:'↕',d:'↗'},DKEY={h:'dimH',v:'dimV',d:'dimD'};
 const dimShow=d=>String(Math.round(dimVal(S.prof,d)*10)/10);
@@ -1941,6 +2031,8 @@ $('#segs').addEventListener('change',e=>{const tg=e.target,i=+tg.dataset.i;if(tg
 $('#pname').addEventListener('input',e=>{S.prof.name=e.target.value;persist()});
 const itemKeys={ilen:'len',iqty:'qty',icol:'color',ithk:'t',inote:'note',iparts:'parts'};
 for(const id in itemKeys)$('#'+id).addEventListener('input',e=>{S.item[itemKeys[id]]=e.target.value;e.target.closest('label').classList.remove('err');renderRead();persist()});
+$('#imat').addEventListener('input',e=>{S.item.mat=matKey(e.target.value);persist()});
+$('#imat').addEventListener('change',e=>{e.target.value=matName(S.item.mat)});
 for(const[id,k]of[['shW','w'],['shL','l']])$('#'+id).addEventListener('input',e=>{const v=num(e.target.value);if(v>0){S.sheet[k]=v;renderRead();renderTotals();persist()}});
 $('#shOv').addEventListener('input',e=>{const v=num(e.target.value,-1);if(e.target.value.trim()!==''&&v>=0&&v<=1000){S.sheet.ov=v;renderRead();renderOrder();persist()}});
 // ==== js/ui/order.js ====
@@ -1953,7 +2045,7 @@ function renderOrder(){
   const gs=S.order.groups||[];
   const rowH=(x,i)=>{const c=itemCalc(x),lb=itemLabel(x);return`<article class="row"><div class="thumb">${svgProfile(x.prof,128,88,{...pageSvg,labels:false,m:8})}</div><div><h3>${lb?`<span class="lbl">${esc(lb)}</span> `:`${i+1}. `}${esc(pname(x.prof)||t('profile'))}</h3>
     <div class="meta">${esc(sidesText(x.prof,S.lang))} ${esc(t('mm'))} · ${esc(angText(x.prof,t('hem'),S.lang))}</div>
-    <div class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${esc(t('mm'))}</b> · ${esc(t('length'))} <b>${mmL(num(x.len))} ${esc(t('mm'))}</b> · ${esc(x.color||t('noColor'))} · ${fmt(num(x.t,.5),1)} ${esc(t('mm'))}${x.note?' · '+esc(x.note):''}</div>
+    <div class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${esc(t('mm'))}</b> · ${esc(t('length'))} <b>${mmL(num(x.len))} ${esc(t('mm'))}</b> ${x.mat?' · '+esc(matName(x.mat)):''} · ${esc(x.color||t('noColor'))} · ${fmt(num(x.t,.5),1)} ${esc(t('mm'))}${x.note?' · '+esc(x.note):''}</div>
     <div class="meta">${c.noLen?`<span class="warnt">${esc(t('noLen'))}</span>`:c.tooLong?`<span class="warnt">${esc(t('tooLong'))}</span>`:c.n>1?`<b>${esc(t('splitV',{n:c.n,l:mmL(c.pl)}))}</b> · ${esc(t('jointV',{o:mmL(c.ov)}))}${lb?' · '+esc(partLabels(x,c.n)):''}<br>`+esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>':esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>'}</div>
     <div class="rowacts"><label class="meta">${esc(t('pcsShort'))} <input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria',{n:i+1}))}"></label><button class="btn sm" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn sm" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn sm" data-act="rm" data-i="${i}">${esc(t('del'))}</button></div></div></article>`};
   if(!it.length&&!gs.length){$('#rows').innerHTML=`<div class="empty">${esc(t('empty'))}</div>`;renderTotals();return}
@@ -1972,7 +2064,7 @@ function renderOrder(){
 }
 function renderTotals(){
   const tt=totals(),pr=S.price;
-  $('#tot').innerHTML=`<div><span class="k">${esc(t('pcs'))}</span><span class="big">${fmt(tt.q)}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm,1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2,2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg,0)}</span></div><div><span class="k">${esc(t('sheetsTot',{w:shW(),l:shL()}))}</span><span class="big">${tt.unknown?'≥ ':''}${fmt(tt.sheets)}</span></div>`;
+  $('#tot').innerHTML=`<div><span class="k">${esc(t('pcs'))}</span><span class="big">${fmt(tt.q)}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm,1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2,2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg,0)}</span></div><div><span class="k">${esc(t('sheetsTot',{w:shW(),l:shL()}))}</span><span class="big">${tt.unknown?'≥ ':''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${tt.sheets?fmt(tt.waste,0)+' %':'—'}</span></div>`;
   $('#pMode').value=pr.mode;if(document.activeElement!==$('#pVal'))$('#pVal').value=pr.val;$('#pAlv').checked=!!pr.alv;
   const v=num(pr.val),net=(pr.mode==='m2'?tt.m2:tt.jm)*v,vat=pr.alv?net*ALV:0;
   $('#pSum').innerHTML=v>0?`<p><span>${esc(t('exVat'))}</span><b>${fmt(net,2)} €</b></p>${pr.alv?`<p><span>${esc(t('vat'))}</span><b>${fmt(vat,2)} €</b></p><p><span>${esc(t('total'))}</span><b>${fmt(net+vat,2)} €</b></p>`:''}<p class="note">${esc(t('priceX',{x:pr.mode==='m2'?fmt(tt.m2,2)+' '+t('m2'):fmt(tt.jm,1)+' '+t('jm')}))}</p>`:`<p class="note">${esc(t('enterPrice'))}</p>`;
@@ -2015,7 +2107,7 @@ const A={
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
   saveLib(){const p=clone(S.prof);delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))},
   add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}
-    const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
+    const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const mt=matKey(S.item.mat);if(mt)it.mat=mt;const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
     if(S.order.sample)S.order=newOrder();
     const g=grpById(S.item.g);if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(g.kind==='open'&&SIDES.includes(S.item.side))it.side=S.item.side}delete S.item.side;
     let msg;if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;msg=t('updated',{n:itemLabel(it)||S.editIdx+1});S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);msg=itemLabel(it)?t(sameSide(it).length>1?'addedPart':'addedL',{l:itemLabel(it)}):t('added',{n:S.order.items.length})}
@@ -2024,7 +2116,7 @@ const A={
     if(g&&g.kind!=='open')S.item.o=grpNext(g.id);
     S.item.len='';S.item.qty=1;S.item.note='';S.item.parts='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist()},
   cancelEdit(){S.editIdx=-1;renderEditor();renderTarget()},
-  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',parts:it.parts||''};S.editIdx=i;S.hist=[];renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
+  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',parts:it.parts||''};S.editIdx=i;S.hist=[];renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
   dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
   rm(i){S.order.items.splice(i,1);if(S.editIdx===i)S.editIdx=-1;else if(S.editIdx>i)S.editIdx--;renderOrder();renderEditor();persist()},
   clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>b.textContent=t('clear'),4000);return}
@@ -2110,22 +2202,36 @@ $('#rows').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.datase
 const fiDate=(s,lang)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(LOCALE[lang]):''};
 const today=lang=>new Date().toLocaleDateString(LOCALE[lang]);
 function orderText(){
-  const L=S.sheetLang,s=SH[L],h=S.order.head,tt=totals(),out=[`${s.title} ${today(L)}`],shapes=shapeList(),SN=new Map();
+  const L=S.sheetLang,s=SH[L],h=S.order.head,tt=totals(),ns=nestOrder(),out=[`${s.title} ${today(L)}`],shapes=shapeList(),SN=new Map();
   [[s.site,h.site],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.delivery,fiDate(h.date,L)],[s.notes,h.note]].forEach(([k,v])=>v&&out.push(`${k}: ${v}`));out.push('');
   // 1) формы: одна форма — один раз, под ней все детали этой формы
-  shapes.forEach(sh=>{const it=sh.it,c=sh.items[0].c,q=sh.items.reduce((a,e)=>a+e.c.q,0),sheets=shapeSheets(sh);sh.items.forEach(e=>SN.set(e.it,sh.no));
-    out.push(`${s.shape} ${sh.no}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm} — ${fmt(q,0,L)} ${s.pcs}`);
+  shapes.forEach(sh=>{const it=sh.it,c=sh.items[0].c,q=sh.items.reduce((a,e)=>a+e.c.q,0);sh.items.forEach(e=>SN.set(e.it,sh.no));
+    out.push(`${s.shape} ${sh.no}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${matOr(it,L)}${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm} — ${fmt(q,0,L)} ${s.pcs}`);
     out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);
     if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);
     out.push(`   ${s.partsT}: ${sh.items.map(e=>partEntry(e,L)).join('  ·  ')}`);
-    out.push(`   ${s.sheets} ${shW()}×${shL()}: ${sh.items.some(e=>e.c.tooLong)?s.tooLong:s.sheetsWord(sheets)}`)});
+    out.push(`   ${s.sheets} ${shW()}×${shL()}: ${shapeNos(sh,ns,s)}`)});
   // 2) сводка: все детали по группам
   out.push('',`== ${s.summary} ==`);let cg=0;
   orderedItems().forEach(({it,g},k)=>{const c=itemCalc(it),lb=itemLabel(it)||'#'+(k+1);if(g!==cg&&(g||k)){cg=g;out.push(`== ${g?g.name+(g.code?' ('+g.code+')':''):s.noGroup} ==`)}
-    out.push(`${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side?' · '+s['side'+it.side]:''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
+    out.push(`${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side?' · '+s['side'+it.side]:''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${matOr(it,L)}${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
     if(c.n>1)out.push(`   ${s.joint}: ${s.jointV(c.n,mmL(c.pl),mmL(c.ov))}${itemLabel(it)?' — '+partLabels(it,c.n):''}`);cg=g;if(it.note)out.push(`   ${s.note} ${it.note}`)});
-  if(S.order.items.some(it=>it.side))out.push('',s.labelsNote);out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,s.foot[1],s.att);return out.join('\n');
+  if(S.order.items.some(it=>it.side))out.push('',s.labelsNote);
+  // 3) раскрой: по листам — полосы и детали в них
+  if(ns.sheets.length){out.push('',`== ${s.cut} ==`,s.cutNote);nestGroups(ns).forEach(gr=>{const sh=gr.sh;
+    out.push(`${sheetHead(gr,ns,L)}`);sh.strips.forEach(st=>out.push(`   ${s.strip} ${fmtD(st.h,L)}: ${st.pcs.map(p=>`${p.lb} ${mmL(p.l)}${p.r?' ↻':''}`).join(', ')}`))})}
+  out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}${tt.sheets?`, ${s.waste} ${fmt(tt.waste,0,L)} %`:''}`,s.foot[1],s.att);return out.join('\n');
 }
+// материал перед цветом: «Maalattu teräs, RAL 9002» (не указан — ничего)
+const matOr=(it,L)=>it.mat?matName(it.mat,L)+', ':'';
+// листы раскроя, где режется форма: «nro 1–3, 5»; длинная без стыка — «нужен стык»
+function shapeNos(sh,ns,s){if(sh.items.some(e=>e.c.tooLong))return s.tooLong;if(sh.items.some(e=>e.c.noLen))return'—';
+  const set=new Set();sh.items.forEach(e=>{const m=ns.byItem.get(e.it.id||e.it);if(m)m.forEach(n=>set.add(n))});return set.size?`${s.sheetNos} ${nosText(set)} (${s.cutRef})`:'—'}
+// одинаковые листы подряд (те же полосы и метки) — одной схемой «Лист 2–4 (3 шт)»
+function nestGroups(ns){const out=[];let prev='';ns.sheets.forEach(sh=>{const k=JSON.stringify([sh.mat,sh.color,sh.t,sh.dir,sh.strips.map(st=>[st.h,st.pcs.map(p=>[p.lb,p.len,p.h])])]);
+  if(k===prev)out[out.length-1].to=sh.no;else out.push({sh,to:sh.no});prev=k});return out}
+function sheetHead(gr,ns,L){const s=SH[L],sh=gr.sh,n=gr.to-sh.no+1,A=shW()*shL(),w=A>0?Math.max(0,(1-sh.area/A)*100):0;
+  return`${s.sheetNo} ${sh.no}${n>1?`–${gr.to} (${n} ${s.pcs})`:''}/${ns.sheets.length} · ${sh.mat?matName(sh.mat,L)+' · ':''}${sh.color||s.noColor} · ${fmt(sh.t,1,L)} ${s.mm} · ${shW()}×${shL()} · ${s.waste} ${fmt(w,0,L)} %`}
 // деталь в списке под чертежом: метка, длина, части стыка, количество
 const partEntry=(e,L)=>`${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n>1?` (${e.c.n} × ${mmL(e.c.pl)})`:''}${e.c.q>1?`, ${fmt(e.c.q,0,L)} ${SH[L].pcs}`:''}`;
 const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
@@ -2144,13 +2250,13 @@ function listLines(x,ents,w,max,s){const pack=list=>{const out=[];let cur='';for
   return[clip(x,s.moreParts(ents.length),w)]}
 async function renderPages(){
   try{await Promise.all([document.fonts.load('700 40px "Fira Sans Condensed"','AÄЖ'),document.fonts.load('400 20px "Fira Sans"','AÄЖ'),document.fonts.load('600 20px "Fira Sans"','AÄЖ')])}catch(e){}
-  const L=S.sheetLang,s=SH[L],shapes=shapeList(),per=4,W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
+  const L=S.sheetLang,s=SH[L],shapes=shapeList(),per=4,W=1240,H=1754,M=70,h=S.order.head,tt=totals(),ns=nestOrder(),ng=nestGroups(ns),out=[];
   const FB='"Fira Sans Condensed",Arial,sans-serif',FT='"Fira Sans",Arial,sans-serif';
   // сводка в конце: строки таблицы (заголовок группы или деталь) и сколько страниц она займёт
   const SN=new Map();shapes.forEach(sh=>sh.items.forEach(e=>SN.set(e.it,sh.no)));
   const rows=[];let cg=0;orderedItems().forEach(({it,g},k)=>{if(g!==cg&&(g||rows.length)){cg=g;rows.push({head:g?g.name+(g.code?' ('+g.code+')':''):s.noGroup})}cg=g;rows.push({it,k,c:itemCalc(it)})});
   const RH=34,TOP=M+64+14+44+20+56,perT=Math.floor((H-M-60-TOP)/RH),nT=rows.length?Math.ceil(rows.length/perT):0;
-  const nS=Math.max(1,Math.ceil(shapes.length/per)),n=nS+nT;
+  const nS=Math.max(1,Math.ceil(shapes.length/per)),perC=3,nC=Math.ceil(ng.length/perC),n=nS+nT+nC;
   const page=pg=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
     x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#121518';x.textBaseline='alphabetic';
     x.font=`700 46px ${FB}`;x.fillText(s.title,M,M+40);
@@ -2169,12 +2275,12 @@ async function renderPages(){
     const{cv,x,y}=page(pg);
     const gap=24,cw=(W-2*M-gap)/2,ch=(H-M-60-y-gap)/2,slice=shapes.slice(pg*per,pg*per+per);
     // строки под картинкой: [подпись, значение, жирный, макс. строк]; длинные гибы и список деталей переносятся
-    const LH=29,lay=slice.map(sh=>{const it=sh.it,c=sh.items[0].c,q=sh.items.reduce((a,e)=>a+e.c.q,0),sheets=shapeSheets(sh);return[
+    const LH=29,lay=slice.map(sh=>{const it=sh.it,c=sh.items[0].c,q=sh.items.reduce((a,e)=>a+e.c.q,0);return[
       [s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${fmt(q,0,L)} ${s.pcs}`,true,1],
-      [s.color,`${it.color||'—'}   ·   ${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`,false,1],
+      [it.mat?s.mat:s.color,[it.mat?matName(it.mat,L):'',it.color||(it.mat?'':'—'),`${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`].filter(Boolean).join('   ·   '),false,2],
       [s.sides,`${sidesText(it.prof,L)} ${s.mm}`,false,2],
       [s.bends,marksText(it.prof,s.hem,L),true,3],
-      [`${s.sheets} ${shW()}×${shL()}`,sh.items.some(e=>e.c.tooLong)?s.tooLong:sh.items.some(e=>e.c.noLen)?'—':s.sheetsWord(sheets),false,1],
+      [`${s.sheets} ${shW()}×${shL()}`,shapeNos(sh,ns,s),false,1],
       [s.partsT,sh.items.map(e=>partEntry(e,L)),true,4]
     ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:Array.isArray(v)?listLines(x,v,cw-32-kw,mx,s):wrapT(x,v,cw-32-kw,mx)}})});
     const extra=lay.map(r=>r.reduce((a,e)=>a+e.ls.length,0)-6);
@@ -2192,7 +2298,7 @@ async function renderPages(){
     out.push(cv);
   }
   // 2) сводка: все детали по группам — метка, форма, длина, стык, шт, цвет, толщина, примечание
-  const COLS=[[s.colLabel,150],[s.shape,90],[`${s.length}, ${s.mm}`,120],[s.joint,250],[s.pcs,70],[s.color,160],[s.mm,60],[s.note,200]];
+  const COLS=[[s.colLabel,140],[s.shape,80],[`${s.length}, ${s.mm}`,110],[s.joint,210],[s.pcs,60],[s.mat,170],[s.color,130],[s.mm,60],[s.note,140]];
   for(let tp=0;tp<nT;tp++){
     const{cv,x,y:y0}=page(nS+tp);let y=y0;
     x.font=`700 30px ${FB}`;x.fillText(s.summary,M,y+28);y+=56;
@@ -2201,7 +2307,34 @@ async function renderPages(){
     row(COLS.map(c=>c[0]),true,'#e8e9e5');
     rows.slice(tp*perT,tp*perT+perT).forEach(r=>{
       if(r.head){x.font=`700 21px ${FB}`;x.fillStyle='#121518';x.fillText(clip(x,r.head,W-2*M-12),M+6,y+25);x.fillRect(M,y+RH-2,W-2*M,2);y+=RH;return}
-      const it=r.it,c=r.c;row([itemLabel(it)||'#'+(r.k+1),String(SN.get(it)),mmL(num(it.len)),c.n>1?`${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}`:'—',fmt(c.q,0,L),it.color||'—',fmt(num(it.t,.5),1,L),it.note||''],false)});
+      const it=r.it,c=r.c;row([itemLabel(it)||'#'+(r.k+1),String(SN.get(it)),mmL(num(it.len)),c.n>1?`${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}`:'—',fmt(c.q,0,L),it.mat?matName(it.mat,L):'—',it.color||'—',fmt(num(it.t,.5),1,L),it.note||''],false)});
+    out.push(cv);
+  }
+  // 3) раскрой (решение 26): до 3 схем листа на странице; одинаковые листы подряд — одна схема «Levy 2–4 (3 kpl)»
+  const A=Math.max(shW(),shL()),B=Math.min(shW(),shL());
+  for(let cp=0;cp<nC;cp++){
+    const{cv,x,y:y0}=page(nS+nT+cp);let y=y0;
+    x.font=`700 30px ${FB}`;x.fillText(s.cut,M,y+28);y+=44;x.fillStyle='#5a6065';x.font=`400 18px ${FT}`;x.fillText(clip(x,s.cutNote,W-2*M),M,y+18);y+=34;
+    const gap=26,slot=(H-M-60-y-gap*(perC-1))/perC,RW=78,RB=30,k=Math.min((W-2*M-RW)/A,(slot-42-RB)/B);
+    ng.slice(cp*perC,cp*perC+perC).forEach((gr,j)=>{const sh=gr.sh,top=y+j*(slot+gap),ox=M,oy=top+42;
+      x.fillStyle='#121518';x.font=`600 22px ${FT}`;x.fillText(clip(x,sheetHead(gr,ns,L),W-2*M),M,top+26);
+      x.fillStyle='#e4e6e1';x.fillRect(ox,oy,A*k,B*k);
+      // полоса и деталь → прямоугольник на схеме (длинная сторона листа — по горизонтали)
+      const R=(st,p)=>sh.dir==='L'?(p?[ox+p.x*k,oy+st.y*k,p.len*k,p.h*k]:[ox,oy+st.y*k,A*k,st.h*k]):(p?[ox+st.y*k,oy+p.x*k,p.h*k,p.len*k]:[ox+st.y*k,oy,st.h*k,B*k]);
+      sh.strips.forEach(st=>{
+        st.pcs.forEach(p=>{const[rx,ry,rw,rh]=R(st,p);x.fillStyle='#fff';x.fillRect(rx,ry,rw,rh);x.strokeStyle='#121518';x.lineWidth=1.5;x.strokeRect(rx+.75,ry+.75,rw-1.5,rh-1.5);
+          // подпись: метка и размер «длина × развёртка»; узкая высокая деталь — текст повёрнут
+          const vert=rh>rw*1.2,bw=vert?rh:rw,bh=vert?rw:rh,two=bh>=48,fs=two?Math.min(22,bh*.36):Math.max(9,Math.min(18,bh*.62));
+          x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();x.translate(rx+rw/2,ry+rh/2);if(vert)x.rotate(-Math.PI/2);x.textAlign='center';x.fillStyle='#121518';
+          const dim=`${mmL(p.l)}×${fmtD(p.b,L)}`;
+          if(two){x.font=`700 ${fs}px ${FT}`;x.fillText(clip(x,p.lb,bw-8),0,-fs*.15);x.font=`400 ${fs*.8}px ${FT}`;x.fillText(clip(x,dim,bw-8),0,fs*.95)}
+          else{x.font=`700 ${fs}px ${FT}`;x.fillText(clip(x,`${p.lb}  ${dim}`,bw-8),0,fs*.35)}
+          x.restore()});
+        // ширина полосы — у края листа (справа или снизу)
+        const[sx,sy,sw,sh2]=R(st);x.strokeStyle='#121518';x.lineWidth=2.5;x.strokeRect(sx,sy,sw,sh2);x.fillStyle='#3b4146';x.font=`600 17px ${FT}`;
+        if(sh.dir==='L'){x.textAlign='left';if(sh2>=14)x.fillText(fmtD(st.h,L),ox+A*k+8,sy+sh2/2+6)}else{x.textAlign='center';if(sw>=30)x.fillText(fmtD(st.h,L),sx+sw/2,oy+B*k+22)}
+        x.textAlign='left'});
+      x.strokeStyle='#121518';x.lineWidth=3;x.strokeRect(ox,oy,A*k,B*k)});
     out.push(cv);
   }
   return out;
