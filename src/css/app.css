@@ -69,7 +69,8 @@ main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
 .skmode button[aria-pressed=true]{background:var(--hv);color:var(--hvink)}
 #v-draw .btn[aria-pressed=true]{background:var(--hv);color:var(--hvink);border-color:var(--hv)}
 #v-draw [hidden]{display:none!important}
-.skhem{display:inline-flex;gap:4px}
+.skhem{display:inline-flex;flex-wrap:wrap;gap:4px}
+.skhem .btn{white-space:nowrap}
 .skw.g{background-image:none}
 .skw canvas.pan{cursor:grab}
 #skPan[aria-pressed=true]{background:var(--hv);color:var(--hvink)}

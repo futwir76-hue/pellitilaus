@@ -40,6 +40,8 @@ const UI_EN={
  skBack:'↩ Point',
  skHemS:'Hem at start',
  skHemE:'Hem at end',
+ skNekS:'Kink 165° at start',
+ skNekE:'Kink 165° at end',
  tabDrawS:'Sketch',
  tabDraw:'Finger sketch (experimental)',
  skTitle:'Finger sketch · experimental',

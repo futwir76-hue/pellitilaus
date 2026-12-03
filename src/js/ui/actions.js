@@ -54,13 +54,14 @@ const A={
   pdf(){exportFile('pdf')},png(){exportFile('png')},sharePdf(){exportFile('pdf',true)},
   tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
   theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist();skPaint()},
-  skClear(){SK.z=20/(S.skGrid||10);SK.o=[0,0];SK.pts=[];SK.prof=null;SK.base=null;SK.v=[];SK.hs=0;SK.he=0;SK.ed={s:{},a:{}};skBuild()},
+  skClear(){SK.z=20/(S.skGrid||10);SK.o=[0,0];SK.pts=[];SK.prof=null;SK.base=null;SK.v=[];SK.hs=SK.he=SK.ns=SK.ne=0;SK.ed={s:{},a:{}};skBuild()},
   skFree(){skSetMode('free')},skGrid(_,b){skSetGrid(+b.dataset.n)},skZin(){const r=skc.getBoundingClientRect();skView(1.4,r.width/2,r.height/2,0,0)},skZout(){const r=skc.getBoundingClientRect();skView(1/1.4,r.width/2,r.height/2,0,0)},skPanT(){SK.pan=!SK.pan;SK.pin=null;skMode()},skVFit(){skViewFit()},skPts(){skSetMode('pts')},
   skBack(){SK.v.pop();skBuild()},
   // загиб по кругу: нет → ↶ → ↷ → нет
   // загиб: кнопка включает/выключает, «⇅» переворачивает на другую сторону
-  skHemS(){SK.hs=SK.hs?0:(SK.base?-SK.base.paint:1);skShift(SK.hs?1:-1);skBuild()},skFlipS(){if(SK.hs){SK.hs*=-1;skBuild()}},
-  skHemE(){SK.he=SK.he?0:(SK.base?-SK.base.paint:1);skBuild()},skFlipE(){if(SK.he){SK.he*=-1;skBuild()}},
+  // на краю либо загиб 180°, либо подгиб 165° (nekkaus): включение одного выключает другое; «⇅» переворачивает тот, что стоит
+  skHemS(){skEdge('s','h')},skHemE(){skEdge('e','h')},skNekS(){skEdge('s','n')},skNekE(){skEdge('e','n')},
+  skFlipS(){if(SK.hs||SK.ns){SK.hs*=-1;SK.ns*=-1;skBuild()}},skFlipE(){if(SK.he||SK.ne){SK.he*=-1;SK.ne*=-1;skBuild()}},
   skUse(){if(!SK.prof)return;push();const{_pts,...p}=SK.prof;p.segs=p.segs.map(v=>Math.max(0,num(v)));p.bends=p.bends.map(b=>({a:Math.min(180,Math.max(0,num(b.a,90))),d:b.d}));S.prof=clone(p);S.editIdx=-1;profChanged(true);location.hash='profile';dimFlash()},
   copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
 };

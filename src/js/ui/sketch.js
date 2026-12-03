@@ -1,7 +1,7 @@
 /* Вкладка «Эскиз»: рисование на canvas, режимы «от руки» и «по точкам», загибы, перенос в профиль. */
 // pts — линия от руки; v — вершины режима «по точкам»; hs/he — загиб в начале/конце (0, 1 ↶, -1 ↷);
 // ed — размеры и углы, которые человек уже поправил (чтобы не терялись при добавлении точек)
-const SK={pts:[],draw:false,prof:null,v:[],cur:null,hs:0,he:0,ed:{s:{},a:{}},o:[0,0],z:2,pan:false,tp:new Map(),pin:null};
+const SK={pts:[],draw:false,prof:null,v:[],cur:null,hs:0,he:0,ns:0,ne:0,ed:{s:{},a:{}},o:[0,0],z:2,pan:false,tp:new Map(),pin:null};
 // сетка «по точкам»: S.skGrid — мм в клетке (0 — без сетки). Вид: SK.z — px на 1 мм, SK.o — экранная точка 0 мм.
 // Клетка на экране = SK.z × шаг. Двигать и масштабировать вид — отдельно от шага (пальцы, колесо, кнопки)
 const SK_GRIDS=[0,5,10,20,50],SK_CMIN=8,SK_CMAX=160;
@@ -26,7 +26,11 @@ function skHemDraw(c,P,col){if(!P||P.length<2)return;const L=20,g=7,hook=(M,Q,d)
       X=[mx+nx*g,my+ny*g],T=[X[0]-Math.cos(h)*L,X[1]-Math.sin(h)*L];
     c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(mx,-my);c.quadraticCurveTo(mx+Math.cos(h)*g*.8+nx*g/2,-(my+Math.sin(h)*g*.8+ny*g/2),X[0],-X[1]);c.lineTo(T[0],-T[1]);c.stroke()};
   // начало: идём от загиба к стороне, поэтому направление стороны «назад» и знак поворота обратный
-  if(SK.hs)hook(P[0],P[1],-SK.hs);if(SK.he)hook(P[P.length-1],P[P.length-2],SK.he)}
+  // подгиб 165°: прямая черта назад вдоль стороны, отклонена на 15°
+  const nek=(M,Q,d)=>{const mx=M[0],my=-M[1],h=Math.atan2(-Q[1]-my,Q[0]-mx)+Math.PI,f=h+Math.PI-d*Math.PI/12;
+    c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(mx,-my);c.lineTo(mx+Math.cos(f)*L,-(my+Math.sin(f)*L));c.stroke()};
+  if(SK.hs)hook(P[0],P[1],-SK.hs);if(SK.he)hook(P[P.length-1],P[P.length-2],SK.he);
+  if(SK.ns)nek(P[0],P[1],-SK.ns);if(SK.ne)nek(P[P.length-1],P[P.length-2],SK.ne)}
 function skPaint(){const c=skc.getContext('2d'),k=devicePixelRatio||1;
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,skc.width,skc.height);c.setTransform(k,0,0,k,0,0);c.lineCap=c.lineJoin='round';
   const line=(P,col,w)=>{if(P.length<2)return;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(P[0][0],P[0][1]);P.slice(1).forEach(p=>c.lineTo(p[0],p[1]));c.stroke()};
@@ -59,7 +63,7 @@ function skMode(){const pts=S.skMode==='pts';$('#skMF').setAttribute('aria-press
     $('#skGrB').innerHTML=SK_GRIDS.map(n=>`<button data-act="skGrid" data-n="${n}" aria-pressed="${S.skGrid===n}">${n?n:esc(t('skGridOff'))}</button>`).join('')}
   $('#skPh').textContent=t(pts?(skG()?'skHintGrid':'skHintPts'):'skHint');$('#skNote').textContent=t(pts?'skNotePts':'skNote');$('#skBack').hidden=!pts;$('#skVw').hidden=!pts;$('#skPan').setAttribute('aria-pressed',String(SK.pan));skc.classList.toggle('pan',pts&&SK.pan);
   const hv=pts||!!SK.base;$('#skHS').parentNode.hidden=$('#skHE').parentNode.hidden=!hv;
-  $('#skHS').setAttribute('aria-pressed',String(!!SK.hs));$('#skHE').setAttribute('aria-pressed',String(!!SK.he));$('#skFS').hidden=!SK.hs;$('#skFE').hidden=!SK.he}
+  for(const[id,v]of[['skHS',SK.hs],['skHE',SK.he],['skNS',SK.ns],['skNE',SK.ne]])$('#'+id).setAttribute('aria-pressed',String(!!v));$('#skFS').hidden=!(SK.hs||SK.ns);$('#skFE').hidden=!(SK.he||SK.ne)}
 function skSetGrid(n){if(!SK_GRIDS.includes(n)||n===S.skGrid)return;const o=S.skGrid;S.skGrid=n;persist();
   // пустой холст — клетка 20 px; с рисунком масштаб тот же (рисунок стоит на месте), только если клетка не слишком мелкая/крупная
   if(!SK.v.length)SK.z=20/(n||10);else{const c=skCell();if(c<SK_CMIN||c>SK_CMAX){SK.z*=Math.min(SK_CMAX,Math.max(SK_CMIN,c))/c;SK.o=SK.v[0];skViewFit()}
@@ -79,7 +83,20 @@ function skFromPts(){const V=SK.v.map(([x,y])=>[x,-y]);if(V.length<2)return null
 // загибы добавляются к основе (base) отдельно, чтобы их можно было включать и переворачивать в обоих режимах
 // лицевая (окрашенная) сторона — та, что смотрит вверх: сумма длин × «вверх-составляющая» левой нормали
 function skUpPaint(b){const g=geom({...b,segs:b.segs.map(v=>num(v)),bends:b.bends});let up=0;g.G.forEach(s=>up+=s.L*Math.cos(s.h));return up>=0?1:-1}
-function skHems(b){const p=clone(b);if(SK.hs){p.segs.unshift(10);p.bends.unshift({a:0,d:SK.hs});p.rot=(p.rot+180)%360}if(SK.he){p.segs.push(10);p.bends.push({a:0,d:SK.he})}return p}
+// подгиб 165° берёт 10 мм из крайней стороны (развёртка та же), ставится, только если сторона длиннее 20 мм
+const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>20;
+function skHems(b){const p=clone(b),n=p.segs.length-1;
+  if(SK.hs){p.segs.unshift(10);p.bends.unshift({a:0,d:SK.hs});p.rot=(p.rot+180)%360}
+  else if(SK.ns&&skNekFits(b,'s')){p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a:165,d:SK.ns});p.rot=((p.rot-15*SK.ns)%360+360)%360}
+  if(SK.he){p.segs.push(10);p.bends.push({a:0,d:SK.he})}
+  else if(SK.ne&&skNekFits(b,'e')){const m=p.segs.length-1;p.segs[m]=num(p.segs[m])-10;p.segs.push(10);p.bends.push({a:165,d:SK.ne})}
+  return p}
+// кнопки края: e — 's' начало / 'e' конец, k — 'h' загиб / 'n' подгиб; повторное нажатие снимает
+function skEdge(e,k){const H='h'+e,N='n'+e,was=!!(SK[H]||SK[N]),d=SK[H]||SK[N]||(SK.base?-SK.base.paint:1);
+  if(k==='n'&&!SK[N]&&!skNekFits(SK.base,e)){toast(t('nekShort'));return}
+  const on=k==='h'?!SK[H]:!SK[N];SK[H]=SK[N]=0;if(on)SK[k==='h'?H:N]=d;
+  // сторона в начале добавилась или убралась — номера поправок сторон и углов сдвигаются
+  if(e==='s'&&was!==on)skShift(on?1:-1);skBuild()}
 function skBuild(){if(S.skMode==='pts')SK.base=skFromPts();if(SK.base)SK.base.paint=skUpPaint(SK.base);SK.prof=SK.base?skHems(SK.base):null;{if(SK.prof){for(const i in SK.ed.s)if(+i<SK.prof.segs.length)SK.prof.segs[+i]=SK.ed.s[i];for(const i in SK.ed.a)if(+i<SK.prof.bends.length)SK.prof.bends[+i].a=SK.ed.a[i]}}
   skMode();skPaint();skShow()}
 function skShow(){const p=SK.prof,res=$('#skRes');res.hidden=!p;
@@ -111,7 +128,7 @@ skc.addEventListener('pointermove',e=>{if(SK.tp.has(e.pointerId))SK.tp.set(e.poi
 const skEnd=()=>{if(!SK.draw)return;SK.draw=false;
   if(S.skMode==='pts'){const q=SK.v[SK.v.length-1],c=SK.cur;SK.cur=null;if(c&&Math.hypot(c[0]-q[0],c[1]-q[1])>=(skG()?1:8))SK.v.push(c);skBuild();return}
   // от руки: распознанные загибы отделяем от основы, дальше ими управляют кнопки
-  const r=sketchRecognize(SK.pts);SK.ed={s:{},a:{}};SK.hs=SK.he=0;
+  const r=sketchRecognize(SK.pts);SK.ed={s:{},a:{}};SK.hs=SK.he=SK.ns=SK.ne=0;
   if(r){SK.hs=r._hs;SK.he=r._he;if(r._hs){r.segs.shift();r.bends.shift();r.rot=(r.rot+180)%360}if(r._he){r.segs.pop();r.bends.pop()}}
   SK.base=r;skBuild()};
 const skUp=e=>{const was=SK.pin;SK.tp.delete(e.pointerId);if(was){SK.pin=SK.tp.size&&(SK.pan||SK.tp.size>1)?skPin():null;return}skEnd()};

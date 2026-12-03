@@ -40,6 +40,8 @@ const UI_FI={
  skBack:'↩ Piste',
  skHemS:'Taite alkuun',
  skHemE:'Taite loppuun',
+ skNekS:'Nekkaus alkuun',
+ skNekE:'Nekkaus loppuun',
  tabDrawS:'Luonnos',
  tabDraw:'Luonnos sormella (kokeilu)',
  skTitle:'Luonnos sormella · kokeilu',

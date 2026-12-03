@@ -219,6 +219,18 @@ async def run(url):
         await page.mouse.move(bx['x'] + 160, bx['y'] + 140, steps=4); await page.mouse.up()
         await page.click('#skPan')
         check(await ev(segv) == '70,80', 'эскиз: масштаб и сдвиг вида не меняют размеры', await ev(segv))
+        # подгиб 165° в эскизе: 10 мм из крайней стороны; с загибом на том же краю — либо одно, либо другое
+        angv = "[...document.querySelectorAll('[data-ska]')].map(i=>i.value).join()"
+        await page.click('#skNS')
+        r1 = await ev(segv) + '|' + await ev(angv)
+        await page.click('#skHS')
+        r2 = await ev(segv) + '|' + await ev(angv)
+        await page.click('#skHS')
+        await page.click('#skNE')
+        r3 = await ev(segv) + '|' + await ev(angv)
+        await page.click('#skNE')
+        check(r1 == '10,60,80|165,90' and r2 == '10,70,80|0,90' and r3 == '70,70,10|90,165' and await ev(segv) == '70,80',
+              'эскиз: подгиб 165° в начале и в конце, загиб его заменяет', ' / '.join([r1, r2, r3]))
         await page.click('[data-act=skUse]')
         await page.wait_for_timeout(300)
         check(await ev("location.hash") == '#profile' and await ev("document.querySelector('#bDim').classList.contains('flash')"),
