@@ -287,6 +287,18 @@ async def run(url):
         check((await sv())['dims'] == [{'a': 1, 'b': 3, 'ax': 'h'}], 'размер: загиб в начале сдвигает номера точек')
         await page.click('[data-act=del][data-i="0"]')
         check((await sv())['dims'] == [{'a': 0, 'b': 2, 'ax': 'h'}], 'размер: удаление стороны сдвигает номера назад')
+        # nekkaus: подгиб 10 мм / 165° берётся из крайней стороны, развёртка та же
+        p0 = await sv()
+        await page.click('[data-act=nekStart]')
+        await page.click('[data-act=nekEnd]')
+        p3 = await sv()
+        sg0 = [float(v) for v in p0['segs']]
+        sg3 = [float(v) for v in p3['segs']]
+        check(len(sg3) == len(sg0) + 2 and sg3[0] == 10 and sg3[-1] == 10 and abs(sum(sg3) - sum(sg0)) < 1e-6
+              and p3['bends'][0]['a'] == 165 and p3['bends'][-1]['a'] == 165, 'nekkaus: в начале и в конце, развёртка та же', str(sg3))
+        await page.click('[data-act=undo]')
+        await page.click('[data-act=undo]')
+        check((await sv())['segs'] == p0['segs'], 'nekkaus: отмена')
         # размер уходит в заказ, PDF и обратно
         await page.fill('#ilen', '2000')
         await page.click('#bAdd')
