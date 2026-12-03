@@ -4,16 +4,21 @@ let toastT=0;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=f
 let clearArm=0,clearT=0,pdfArm=0,pdfT=0;
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
-// можно ли поставить подгиб на крайнюю сторону i: сторона длиннее 20 мм и на этом краю нет загиба 180°
-function nekOk(p,i){const b=p.bends[i===0?0:i-1];if(b&&p.segs.length>1&&num(b.a)<1){toast(t('nekHem'));return false}if(!(num(p.segs[i])>20)){toast(t('nekShort'));return false}return true}
+// что уже стоит на крайней стороне i (0 — начало, последняя — конец): 'hem' загиб 180°, 'nek' подгиб 165° (полоса ≤ 20 мм)
+function edgeKind(p,i){const b=p.segs.length>1?p.bends[i===0?0:i-1]:null;if(!b)return'';if(num(b.a)<1)return'hem';if(num(b.a)===165&&num(p.segs[i])<=20)return'nek';return''}
+// почему нельзя поставить загиб / подгиб на край (ключ сообщения) или '' — можно; второй раз на тот же край не ставится
+function edgeWhy(p,i,kind){const e=edgeKind(p,i);if(e==='hem')return'edgeHem';if(e==='nek')return'edgeNek';if(kind==='nek'&&!(num(p.segs[i])>20))return'nekShort';return''}
+function edgeOk(p,i,kind){const w=edgeWhy(p,i,kind);if(w)toast(t(w));return!w}
+// кнопки загиба/подгиба бледнеют, если на этот край ставить нельзя (нажатие покажет почему)
+function edgeBtns(){const p=S.prof,n=p.segs.length-1;for(const[a,i,k]of[['hemStart',0,'hem'],['hemEnd',n,'hem'],['nekStart',0,'nek'],['nekEnd',n,'nek']]){const b=document.querySelector(`[data-act=${a}]`);if(b)b.classList.toggle('dim',!!edgeWhy(p,i,k))}}
 const A={
   addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);profChanged(true)},
   // загиб ложится на изнанку (d = −paint); в начале вид поворачивается на 180°, чтобы профиль остался на месте
-  hemStart(){push();const p=S.prof;p.segs.unshift(10);p.bends.unshift({a:0,d:-p.paint});p.rot=((p.rot||0)+180)%360;dimShift(p,k=>k+1);profChanged(true)},
-  hemEnd(){push();const p=S.prof;p.bends.splice(p.segs.length-1,0,{a:0,d:-p.paint});p.segs.push(10);profChanged(true)},
+  hemStart(){const p=S.prof;if(!edgeOk(p,0,'hem'))return;push();p.segs.unshift(10);p.bends.unshift({a:0,d:-p.paint});p.rot=((p.rot||0)+180)%360;dimShift(p,k=>k+1);profChanged(true)},
+  hemEnd(){const p=S.prof;if(!edgeOk(p,p.segs.length-1,'hem'))return;push();p.bends.splice(p.segs.length-1,0,{a:0,d:-p.paint});p.segs.push(10);profChanged(true)},
   // nekkaus: подгиб края 10 мм на 165°, берётся из крайней стороны (развёртка та же); ложится на изнанку, как загиб
-  nekStart(){const p=S.prof;if(!nekOk(p,0))return;push();const d=-p.paint;p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a:165,d});p.rot=(((p.rot||0)-15*d)%360+360)%360;dimShift(p,k=>k+1);profChanged(true)},
-  nekEnd(){const p=S.prof,n=p.segs.length-1;if(!nekOk(p,n))return;push();p.segs[n]=num(p.segs[n])-10;p.bends.splice(n,0,{a:165,d:-p.paint});p.segs.push(10);profChanged(true)},
+  nekStart(){const p=S.prof;if(!edgeOk(p,0,'nek'))return;push();const d=-p.paint;p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a:165,d});p.rot=(((p.rot||0)-15*d)%360+360)%360;dimShift(p,k=>k+1);profChanged(true)},
+  nekEnd(){const p=S.prof,n=p.segs.length-1;if(!edgeOk(p,n,'nek'))return;push();p.segs[n]=num(p.segs[n])-10;p.bends.splice(n,0,{a:165,d:-p.paint});p.segs.push(10);profChanged(true)},
   del(i){push();const p=S.prof;p.segs.splice(i,1);p.bends.splice(Math.min(i,p.bends.length-1),1);p.bends.length=Math.max(0,p.segs.length-1);dimShift(p,(k,ty)=>ty>=2?(k===i?null:k>i?k-1:k):(k>i?k-1:k));profChanged(true)},
   dir(i){push();S.prof.bends[i].d*=-1;profChanged(true)},
   mirror(){push();S.prof.bends.forEach(b=>b.d*=-1);S.prof.paint*=-1;S.prof.rot=(540-(S.prof.rot||0))%360;profChanged(true)},

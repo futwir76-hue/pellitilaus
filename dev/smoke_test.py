@@ -296,9 +296,24 @@ async def run(url):
         sg3 = [float(v) for v in p3['segs']]
         check(len(sg3) == len(sg0) + 2 and sg3[0] == 10 and sg3[-1] == 10 and abs(sum(sg3) - sum(sg0)) < 1e-6
               and p3['bends'][0]['a'] == 165 and p3['bends'][-1]['a'] == 165, 'nekkaus: в начале и в конце, развёртка та же', str(sg3))
+        # второй раз на тот же край — ни подгиб, ни загиб не ставятся, кнопки бледные
+        for a in ('nekStart', 'nekEnd', 'hemStart', 'hemEnd'):
+            await page.click(f'[data-act={a}]')
+        check((await sv())['segs'] == p3['segs'] and await ev("[...document.querySelectorAll('[data-act^=nek],[data-act^=hem]')].every(b=>b.classList.contains('dim'))"),
+              'nekkaus: второй раз на край не ставится, кнопки бледные')
         await page.click('[data-act=undo]')
         await page.click('[data-act=undo]')
         check((await sv())['segs'] == p0['segs'], 'nekkaus: отмена')
+        # загиб 180°: на край только один раз, потом ни загиб, ни подгиб
+        await page.click('[data-act=hemEnd]')
+        p4 = await sv()
+        await page.click('[data-act=hemEnd]')
+        await page.click('[data-act=nekEnd]')
+        check((await sv())['segs'] == p4['segs'] and await ev("document.querySelector('[data-act=hemEnd]').classList.contains('dim')")
+              and not await ev("document.querySelector('[data-act=hemStart]').classList.contains('dim')"),
+              'загиб: второй раз на край не ставится')
+        await page.click('[data-act=undo]')
+        check((await sv())['segs'] == p0['segs'], 'загиб: отмена')
         # размер уходит в заказ, PDF и обратно
         await page.fill('#ilen', '2000')
         await page.click('#bAdd')

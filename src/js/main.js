@@ -1,5 +1,5 @@
 /* Запуск: загрузка сохранённого, первая отрисовка, service worker, подсказка установки. */
-function renderAll(){angList();applyLang();renderChips();renderEditor();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
+function renderAll(){angList();applyLang();renderChips();renderEditor();edgeBtns();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
 function start(){
   const d=Store.load();if(d)apply(d);else withIds(S.order);$('#ver').textContent=APP_VERSION;renderAll();route();
   $('#bShare').hidden=!canShareFiles();

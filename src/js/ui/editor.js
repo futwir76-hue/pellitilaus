@@ -64,7 +64,7 @@ fig.addEventListener('click',e=>{if(!S.dpick||!figOut.V)return;const r=fig.getBo
 // после переноса из эскиза: подсветить «+ Размер» на несколько секунд, чтобы было видно, где ставить размеры
 let flashT=0;function dimFlash(){const b=$('#bDim');b.classList.add('flash');clearTimeout(flashT);flashT=setTimeout(()=>b.classList.remove('flash'),6000);toast(t('skDimToast'))}
 function push(){S.hist.push(JSON.stringify(S.prof));if(S.hist.length>60)S.hist.shift()}
-function profChanged(full){if(full)renderEditor();drawMain();renderRead();persist()}
+function profChanged(full){if(full)renderEditor();edgeBtns();drawMain();renderRead();persist()}
 let snap=null;
 $('#segs').addEventListener('focusin',e=>{const tg=e.target;if(!tg.dataset.k)return;snap=JSON.stringify(S.prof);S.hl=tg.dataset.k==='L'?+tg.dataset.i:-1;document.querySelectorAll('.seg').forEach((r,i)=>r.classList.toggle('on',i===S.hl));drawMain()});
 $('#segs').addEventListener('focusout',e=>{if(!e.target.dataset.k)return;S.hl=-1;document.querySelectorAll('.seg').forEach(r=>r.classList.remove('on'));drawMain()});
