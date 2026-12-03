@@ -14,12 +14,12 @@ function orderText(){
   // 2) сводка: все детали по группам
   out.push('',`== ${s.summary} ==`);let cg=0;
   orderedItems().forEach(({it,g},k)=>{const c=itemCalc(it),lb=itemLabel(it)||'#'+(k+1);if(g!==cg&&(g||k)){cg=g;out.push(`== ${g?g.name+(g.code?' ('+g.code+')':''):s.noGroup} ==`)}
-    out.push(`${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side?' · '+s['side'+it.side]:''}: ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
-    if(c.n>1)out.push(`   ${s.joint}: ${s.jointV(c.n,fmt(c.pl,0,L),fmt(c.ov,0,L))}${itemLabel(it)?' — '+partLabels(it,c.n):''}`);cg=g;if(it.note)out.push(`   ${s.note} ${it.note}`)});
+    out.push(`${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side?' · '+s['side'+it.side]:''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
+    if(c.n>1)out.push(`   ${s.joint}: ${s.jointV(c.n,mmL(c.pl),mmL(c.ov))}${itemLabel(it)?' — '+partLabels(it,c.n):''}`);cg=g;if(it.note)out.push(`   ${s.note} ${it.note}`)});
   if(S.order.items.some(it=>it.side))out.push('',s.labelsNote);out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,s.foot[1],s.att);return out.join('\n');
 }
 // деталь в списке под чертежом: метка, длина, части стыка, количество
-const partEntry=(e,L)=>`${e.ref} ${fmt(num(e.it.len),0,L)}${e.c.n>1?` (${e.c.n}×${fmt(e.c.pl,0,L)})`:''}${e.c.q>1?` ×${fmt(e.c.q,0,L)}`:''}`;
+const partEntry=(e,L)=>`${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n>1?` (${e.c.n} × ${mmL(e.c.pl)})`:''}${e.c.q>1?`, ${fmt(e.c.q,0,L)} ${SH[L].pcs}`:''}`;
 const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
 const expSvg={ink:'#121518',paint:'#d2341a',hv:'#000',bg:'#ffffff',mute:'#3b4146',font:'Arial,Helvetica,sans-serif'};
 function clip(x,s,w){s=String(s);if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
@@ -29,6 +29,11 @@ function wrapT(x,s,w,max){s=String(s);const sep=s.includes('  ·  ')?'  ·  ':' 
   if(cur)out.push(cur);const res=out.flatMap(l=>x.measureText(l).width<=w||sep===' '?[l]:wrapT(x,l,w,max));
   if(res.length>max){const r=res.slice(0,max);r[max-1]=clip(x,res.slice(max-1).join(sep)+'…',w);return r}
   return res.map(l=>clip(x,l,w))}
+// список деталей под чертежом: целые записи по строкам; не влезает — последняя строка «+N — см. сводку», ничего не теряется молча
+function listLines(x,ents,w,max,s){const pack=list=>{const out=[];let cur='';for(const e of list){const c=cur?cur+'  ·  '+e:e;if(!cur||x.measureText(c).width<=w)cur=c;else{out.push(cur);cur=e}}if(cur)out.push(cur);return out};
+  let ls=pack(ents);if(ls.length<=max)return ls.map(l=>clip(x,l,w));
+  for(let k=ents.length-1;k>0;k--){ls=pack([...ents.slice(0,k),s.moreParts(ents.length-k)]);if(ls.length<=max)return ls.map(l=>clip(x,l,w))}
+  return[clip(x,s.moreParts(ents.length),w)]}
 async function renderPages(){
   try{await Promise.all([document.fonts.load('700 40px "Fira Sans Condensed"','AÄЖ'),document.fonts.load('400 20px "Fira Sans"','AÄЖ'),document.fonts.load('600 20px "Fira Sans"','AÄЖ')])}catch(e){}
   const L=S.sheetLang,s=SH[L],shapes=shapeList(),per=4,W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
@@ -62,8 +67,8 @@ async function renderPages(){
       [s.sides,`${sidesText(it.prof,L)} ${s.mm}`,false,2],
       [s.bends,marksText(it.prof,s.hem,L),true,3],
       [`${s.sheets} ${shW()}×${shL()}`,sh.items.some(e=>e.c.tooLong)?s.tooLong:sh.items.some(e=>e.c.noLen)?'—':s.sheetsWord(sheets),false,1],
-      [s.partsT,sh.items.map(e=>partEntry(e,L)).join('  ·  '),true,4]
-    ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:wrapT(x,v,cw-32-kw,mx)}})});
+      [s.partsT,sh.items.map(e=>partEntry(e,L)),true,4]
+    ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:Array.isArray(v)?listLines(x,v,cw-32-kw,mx,s):wrapT(x,v,cw-32-kw,mx)}})});
     const extra=lay.map(r=>r.reduce((a,e)=>a+e.ls.length,0)-6);
     const imgs=await Promise.all(slice.map((sh,j)=>svgImg(svgProfile(sh.it.prof,Math.round(cw-32),Math.round(ch-252-extra[j]*LH),{...expSvg,fs:21,m:54,lang:L}))));
     slice.forEach((sh,j)=>{
@@ -79,7 +84,7 @@ async function renderPages(){
     out.push(cv);
   }
   // 2) сводка: все детали по группам — метка, форма, длина, стык, шт, цвет, толщина, примечание
-  const COLS=[[s.colLabel,150],[s.shape,90],[s.length,120],[s.joint,190],[s.pcs,70],[s.color,170],[s.mm,60],[s.note,250]];
+  const COLS=[[s.colLabel,150],[s.shape,90],[`${s.length}, ${s.mm}`,120],[s.joint,250],[s.pcs,70],[s.color,160],[s.mm,60],[s.note,200]];
   for(let tp=0;tp<nT;tp++){
     const{cv,x,y:y0}=page(nS+tp);let y=y0;
     x.font=`700 30px ${FB}`;x.fillText(s.summary,M,y+28);y+=56;
@@ -88,7 +93,7 @@ async function renderPages(){
     row(COLS.map(c=>c[0]),true,'#e8e9e5');
     rows.slice(tp*perT,tp*perT+perT).forEach(r=>{
       if(r.head){x.font=`700 21px ${FB}`;x.fillStyle='#121518';x.fillText(clip(x,r.head,W-2*M-12),M+6,y+25);x.fillRect(M,y+RH-2,W-2*M,2);y+=RH;return}
-      const it=r.it,c=r.c;row([itemLabel(it)||'#'+(r.k+1),String(SN.get(it)),fmt(num(it.len),0,L),c.n>1?`${c.n} × ${fmt(c.pl,0,L)} (${fmt(c.ov,0,L)})`:'—',fmt(c.q,0,L),it.color||'—',fmt(num(it.t,.5),1,L),it.note||''],false)});
+      const it=r.it,c=r.c;row([itemLabel(it)||'#'+(r.k+1),String(SN.get(it)),mmL(num(it.len)),c.n>1?`${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}`:'—',fmt(c.q,0,L),it.color||'—',fmt(num(it.t,.5),1,L),it.note||''],false)});
     out.push(cv);
   }
   return out;

@@ -11,3 +11,5 @@ const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
 const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(m,k)=>v&&v[k]!=null?v[k]:m);
 const fmt=(n,dec=0,lang=S.lang)=>Number(n||0).toLocaleString(LOCALE[lang]||'fi-FI',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 const fmtD=(n,lang)=>fmt(n,n%1?1:0,lang);
+// длина в мм без разделителя тысяч: «2100», а не «2 100» — чтобы не читалось как «2 шт по 100»
+const mmL=v=>String(Math.round(num(v)));

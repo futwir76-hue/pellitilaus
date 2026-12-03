@@ -765,6 +765,8 @@ const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
 const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(m,k)=>v&&v[k]!=null?v[k]:m);
 const fmt=(n,dec=0,lang=S.lang)=>Number(n||0).toLocaleString(LOCALE[lang]||'fi-FI',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 const fmtD=(n,lang)=>fmt(n,n%1?1:0,lang);
+// длина в мм без разделителя тысяч: «2100», а не «2 100» — чтобы не читалось как «2 шт по 100»
+const mmL=v=>String(Math.round(num(v)));
 // ==== js/i18n/ru.js ====
 /* Русский (ru): интерфейс UI_RU, лист заказа SH_RU, названия встроенных шаблонов NAMES_RU.
    Новая строка интерфейса добавляется во все три языка; проверка — node dev/test_calc.js. */
@@ -996,7 +998,7 @@ const UI_RU={
  gSel:'Группа',
  partNo:'Деталь №'
 };
-const SH_RU={shape:'Форма',partsT:'Детали',summary:'Сводка заказа',colLabel:'Метка',joint:'Стык',jointV:(n,l,o)=>`${n} части × ${l} мм, нахлёст ${o} мм`,sideV:'лев.',sideO:'прав.',sideY:'верх',sideA:'низ',opening:'проём',noGroup:'Без группы',labelsNote:'Метка: код группы + № проёма + сторона (V лев., O прав., Y верх, A низ)',title:'ЗАКАЗ ЖЕСТЯНКИ',dims:'Габариты',page:'Стр.',site:'Объект',delivery:'Доставка',client:'Заказчик',contact:'Контакт',phone:'Телефон',total:'Итого',notes:'Примечание',pcs:'шт',jm:'пог. м',mm:'мм',m2:'м²',blank:'Развёртка',length:'Длина',color:'Цвет',thick:'Толщина',sides:'Размеры',angles:'Углы',note:'Прим.',hem:'загиб',profile:'Профиль',noColor:'цвет ?',
+const SH_RU={moreParts:n=>`+ ещё ${n} — см. сводку`,ovShort:'нахл.',shape:'Форма',partsT:'Детали',summary:'Сводка заказа',colLabel:'Метка',joint:'Стык',jointV:(n,l,o)=>`${n} части × ${l} мм, нахлёст ${o} мм`,sideV:'лев.',sideO:'прав.',sideY:'верх',sideA:'низ',opening:'проём',noGroup:'Без группы',labelsNote:'Метка: код группы + № проёма + сторона (V лев., O прав., Y верх, A низ)',title:'ЗАКАЗ ЖЕСТЯНКИ',dims:'Габариты',page:'Стр.',site:'Объект',delivery:'Доставка',client:'Заказчик',contact:'Контакт',phone:'Телефон',total:'Итого',notes:'Примечание',pcs:'шт',jm:'пог. м',mm:'мм',m2:'м²',blank:'Развёртка',length:'Длина',color:'Цвет',thick:'Толщина',sides:'Размеры',angles:'Углы',note:'Прим.',hem:'загиб',profile:'Профиль',noColor:'цвет ?',
  foot:['Наружные размеры в мм, отсчёт от точки. Красная линия — окрашенная сторона. Загиб — 180°.','Гибы: расстояние от края, ↑ к окрашенной стороне, ↓ от неё; угол внутренний.'],bends:'Гибы от края',sheets:'Листы',perSheet:'шт/лист',tooLong:'длиннее листа, нужен стык',sheetsWord:n=>sheetsWord(n,'ru'),att:'Размеры наружные. Чертежи профилей в приложенном PDF.',file:'zakaz-zhestyanki'};
 const NAMES_RU={
  angle:'Уголок 50×50',
@@ -1241,7 +1243,7 @@ const UI_EN={
  gSel:'Group',
  partNo:'Part no.'
 };
-const SH_EN={shape:'Shape',partsT:'Parts',summary:'Order summary',colLabel:'Label',joint:'Joint',jointV:(n,l,o)=>`${n} pieces × ${l} mm, overlap ${o} mm`,sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
+const SH_EN={moreParts:n=>`+ ${n} more — see summary`,ovShort:'overlap',shape:'Shape',partsT:'Parts',summary:'Order summary',colLabel:'Label',joint:'Joint',jointV:(n,l,o)=>`${n} pieces × ${l} mm, overlap ${o} mm`,sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
  foot:['Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.','Bends: distance from the edge, ↑ towards the painted side, ↓ away from it; angle = inside angle.'],bends:'Bends from edge',sheets:'Sheets',perSheet:'pcs/sheet',tooLong:'longer than the sheet, needs a joint',sheetsWord:n=>sheetsWord(n,'en'),att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'};
 const NAMES_EN={
  angle:'Angle 50×50',
@@ -1486,7 +1488,7 @@ const UI_FI={
  gSel:'Ryhmä',
  partNo:'Osa nro'
 };
-const SH_FI={shape:'Muoto',partsT:'Osat',summary:'Yhteenveto',colLabel:'Merkintä',joint:'Jatkos',jointV:(n,l,o)=>`${n} osaa × ${l} mm, limitys ${o} mm`,sideV:'vasen',sideO:'oikea',sideY:'ylä',sideA:'ala',opening:'aukko',noGroup:'Ei ryhmää',labelsNote:'Merkintä: ryhmän tunnus + aukon nro + puoli (V vasen, O oikea, Y ylä, A ala)',title:'PELTILISTATILAUS',dims:'Kokonaismitat',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
+const SH_FI={moreParts:n=>`+ ${n} muuta – ks. yhteenveto`,ovShort:'limitys',shape:'Muoto',partsT:'Osat',summary:'Yhteenveto',colLabel:'Merkintä',joint:'Jatkos',jointV:(n,l,o)=>`${n} osaa × ${l} mm, limitys ${o} mm`,sideV:'vasen',sideO:'oikea',sideY:'ylä',sideA:'ala',opening:'aukko',noGroup:'Ei ryhmää',labelsNote:'Merkintä: ryhmän tunnus + aukon nro + puoli (V vasen, O oikea, Y ylä, A ala)',title:'PELTILISTATILAUS',dims:'Kokonaismitat',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
  foot:['Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.','Taivutukset: etäisyys reunasta, ↑ taivutus maalipinnan puolelle, ↓ toiselle puolelle; kulma = sisäkulma.'],bends:'Taivutukset reunasta',sheets:'Levyt',perSheet:'kpl/levy',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsWord:n=>sheetsWord(n,'fi'),att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'};
 const NAMES_FI={
  angle:'Kulmalista 50×50',
@@ -1878,7 +1880,7 @@ function renderRead(){
   else if(b>Math.max(W,Lg)){st.className='warn';st.textContent=t('wider');wt.textContent=''}
   else if(!(L>0)){st.className='';st.textContent=strips(Math.floor(W/b)||n,S.lang);wt.textContent=t('stripsHint')}
   else if(L>Math.max(W,Lg)||num(S.item.parts)>=2&&splitLen(L,S.item.parts).n>1){const sp=splitLen(L,S.item.parts);if(!sp){st.className='warn';st.textContent=t('tooLong');wt.textContent=''}
-    else{const pp=perSheet(b,sp.pl);st.className='';st.textContent=t('splitV',{n:sp.n,l:fmt(sp.pl)});wt.textContent=t('jointV',{o:fmt(sp.ov)})+' · '+t('sheetsFor',{q:fmt(q*sp.n),s:pp>0?sheetsWord(Math.ceil(q*sp.n/pp),S.lang):'—'})}}
+    else{const pp=perSheet(b,sp.pl);st.className='';st.textContent=t('splitV',{n:sp.n,l:mmL(sp.pl)});wt.textContent=t('jointV',{o:mmL(sp.ov)})+' · '+t('sheetsFor',{q:fmt(q*sp.n),s:pp>0?sheetsWord(Math.ceil(q*sp.n/pp),S.lang):'—'})}}
   else{st.className='';st.textContent=t('perSheetV',{n:per});wt.textContent=t('sheetsFor',{q:fmt(q),s:sheetsWord(Math.ceil(q/per),S.lang)})}
   $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang);
   $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,.5)*7.85,1)} ${t('kg')}`:'—';
@@ -1951,8 +1953,8 @@ function renderOrder(){
   const gs=S.order.groups||[];
   const rowH=(x,i)=>{const c=itemCalc(x),lb=itemLabel(x);return`<article class="row"><div class="thumb">${svgProfile(x.prof,128,88,{...pageSvg,labels:false,m:8})}</div><div><h3>${lb?`<span class="lbl">${esc(lb)}</span> `:`${i+1}. `}${esc(pname(x.prof)||t('profile'))}</h3>
     <div class="meta">${esc(sidesText(x.prof,S.lang))} ${esc(t('mm'))} · ${esc(angText(x.prof,t('hem'),S.lang))}</div>
-    <div class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${esc(t('mm'))}</b> · ${esc(t('length'))} <b>${fmt(num(x.len))} ${esc(t('mm'))}</b> · ${esc(x.color||t('noColor'))} · ${fmt(num(x.t,.5),1)} ${esc(t('mm'))}${x.note?' · '+esc(x.note):''}</div>
-    <div class="meta">${c.noLen?`<span class="warnt">${esc(t('noLen'))}</span>`:c.tooLong?`<span class="warnt">${esc(t('tooLong'))}</span>`:c.n>1?`<b>${esc(t('splitV',{n:c.n,l:fmt(c.pl)}))}</b> · ${esc(t('jointV',{o:fmt(c.ov)}))}${lb?' · '+esc(partLabels(x,c.n)):''}<br>`+esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>':esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>'}</div>
+    <div class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${esc(t('mm'))}</b> · ${esc(t('length'))} <b>${mmL(num(x.len))} ${esc(t('mm'))}</b> · ${esc(x.color||t('noColor'))} · ${fmt(num(x.t,.5),1)} ${esc(t('mm'))}${x.note?' · '+esc(x.note):''}</div>
+    <div class="meta">${c.noLen?`<span class="warnt">${esc(t('noLen'))}</span>`:c.tooLong?`<span class="warnt">${esc(t('tooLong'))}</span>`:c.n>1?`<b>${esc(t('splitV',{n:c.n,l:mmL(c.pl)}))}</b> · ${esc(t('jointV',{o:mmL(c.ov)}))}${lb?' · '+esc(partLabels(x,c.n)):''}<br>`+esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>':esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>'}</div>
     <div class="rowacts"><label class="meta">${esc(t('pcsShort'))} <input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria',{n:i+1}))}"></label><button class="btn sm" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn sm" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn sm" data-act="rm" data-i="${i}">${esc(t('del'))}</button></div></div></article>`};
   if(!it.length&&!gs.length){$('#rows').innerHTML=`<div class="empty">${esc(t('empty'))}</div>`;renderTotals();return}
   if(!gs.length){$('#rows').innerHTML=it.map((x,i)=>rowH(x,i)).join('');renderTotals();return}
@@ -2120,12 +2122,12 @@ function orderText(){
   // 2) сводка: все детали по группам
   out.push('',`== ${s.summary} ==`);let cg=0;
   orderedItems().forEach(({it,g},k)=>{const c=itemCalc(it),lb=itemLabel(it)||'#'+(k+1);if(g!==cg&&(g||k)){cg=g;out.push(`== ${g?g.name+(g.code?' ('+g.code+')':''):s.noGroup} ==`)}
-    out.push(`${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side?' · '+s['side'+it.side]:''}: ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
-    if(c.n>1)out.push(`   ${s.joint}: ${s.jointV(c.n,fmt(c.pl,0,L),fmt(c.ov,0,L))}${itemLabel(it)?' — '+partLabels(it,c.n):''}`);cg=g;if(it.note)out.push(`   ${s.note} ${it.note}`)});
+    out.push(`${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side?' · '+s['side'+it.side]:''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);
+    if(c.n>1)out.push(`   ${s.joint}: ${s.jointV(c.n,mmL(c.pl),mmL(c.ov))}${itemLabel(it)?' — '+partLabels(it,c.n):''}`);cg=g;if(it.note)out.push(`   ${s.note} ${it.note}`)});
   if(S.order.items.some(it=>it.side))out.push('',s.labelsNote);out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,s.foot[1],s.att);return out.join('\n');
 }
 // деталь в списке под чертежом: метка, длина, части стыка, количество
-const partEntry=(e,L)=>`${e.ref} ${fmt(num(e.it.len),0,L)}${e.c.n>1?` (${e.c.n}×${fmt(e.c.pl,0,L)})`:''}${e.c.q>1?` ×${fmt(e.c.q,0,L)}`:''}`;
+const partEntry=(e,L)=>`${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n>1?` (${e.c.n} × ${mmL(e.c.pl)})`:''}${e.c.q>1?`, ${fmt(e.c.q,0,L)} ${SH[L].pcs}`:''}`;
 const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
 const expSvg={ink:'#121518',paint:'#d2341a',hv:'#000',bg:'#ffffff',mute:'#3b4146',font:'Arial,Helvetica,sans-serif'};
 function clip(x,s,w){s=String(s);if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
@@ -2135,6 +2137,11 @@ function wrapT(x,s,w,max){s=String(s);const sep=s.includes('  ·  ')?'  ·  ':' 
   if(cur)out.push(cur);const res=out.flatMap(l=>x.measureText(l).width<=w||sep===' '?[l]:wrapT(x,l,w,max));
   if(res.length>max){const r=res.slice(0,max);r[max-1]=clip(x,res.slice(max-1).join(sep)+'…',w);return r}
   return res.map(l=>clip(x,l,w))}
+// список деталей под чертежом: целые записи по строкам; не влезает — последняя строка «+N — см. сводку», ничего не теряется молча
+function listLines(x,ents,w,max,s){const pack=list=>{const out=[];let cur='';for(const e of list){const c=cur?cur+'  ·  '+e:e;if(!cur||x.measureText(c).width<=w)cur=c;else{out.push(cur);cur=e}}if(cur)out.push(cur);return out};
+  let ls=pack(ents);if(ls.length<=max)return ls.map(l=>clip(x,l,w));
+  for(let k=ents.length-1;k>0;k--){ls=pack([...ents.slice(0,k),s.moreParts(ents.length-k)]);if(ls.length<=max)return ls.map(l=>clip(x,l,w))}
+  return[clip(x,s.moreParts(ents.length),w)]}
 async function renderPages(){
   try{await Promise.all([document.fonts.load('700 40px "Fira Sans Condensed"','AÄЖ'),document.fonts.load('400 20px "Fira Sans"','AÄЖ'),document.fonts.load('600 20px "Fira Sans"','AÄЖ')])}catch(e){}
   const L=S.sheetLang,s=SH[L],shapes=shapeList(),per=4,W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
@@ -2168,8 +2175,8 @@ async function renderPages(){
       [s.sides,`${sidesText(it.prof,L)} ${s.mm}`,false,2],
       [s.bends,marksText(it.prof,s.hem,L),true,3],
       [`${s.sheets} ${shW()}×${shL()}`,sh.items.some(e=>e.c.tooLong)?s.tooLong:sh.items.some(e=>e.c.noLen)?'—':s.sheetsWord(sheets),false,1],
-      [s.partsT,sh.items.map(e=>partEntry(e,L)).join('  ·  '),true,4]
-    ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:wrapT(x,v,cw-32-kw,mx)}})});
+      [s.partsT,sh.items.map(e=>partEntry(e,L)),true,4]
+    ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:Array.isArray(v)?listLines(x,v,cw-32-kw,mx,s):wrapT(x,v,cw-32-kw,mx)}})});
     const extra=lay.map(r=>r.reduce((a,e)=>a+e.ls.length,0)-6);
     const imgs=await Promise.all(slice.map((sh,j)=>svgImg(svgProfile(sh.it.prof,Math.round(cw-32),Math.round(ch-252-extra[j]*LH),{...expSvg,fs:21,m:54,lang:L}))));
     slice.forEach((sh,j)=>{
@@ -2185,7 +2192,7 @@ async function renderPages(){
     out.push(cv);
   }
   // 2) сводка: все детали по группам — метка, форма, длина, стык, шт, цвет, толщина, примечание
-  const COLS=[[s.colLabel,150],[s.shape,90],[s.length,120],[s.joint,190],[s.pcs,70],[s.color,170],[s.mm,60],[s.note,250]];
+  const COLS=[[s.colLabel,150],[s.shape,90],[`${s.length}, ${s.mm}`,120],[s.joint,250],[s.pcs,70],[s.color,160],[s.mm,60],[s.note,200]];
   for(let tp=0;tp<nT;tp++){
     const{cv,x,y:y0}=page(nS+tp);let y=y0;
     x.font=`700 30px ${FB}`;x.fillText(s.summary,M,y+28);y+=56;
@@ -2194,7 +2201,7 @@ async function renderPages(){
     row(COLS.map(c=>c[0]),true,'#e8e9e5');
     rows.slice(tp*perT,tp*perT+perT).forEach(r=>{
       if(r.head){x.font=`700 21px ${FB}`;x.fillStyle='#121518';x.fillText(clip(x,r.head,W-2*M-12),M+6,y+25);x.fillRect(M,y+RH-2,W-2*M,2);y+=RH;return}
-      const it=r.it,c=r.c;row([itemLabel(it)||'#'+(r.k+1),String(SN.get(it)),fmt(num(it.len),0,L),c.n>1?`${c.n} × ${fmt(c.pl,0,L)} (${fmt(c.ov,0,L)})`:'—',fmt(c.q,0,L),it.color||'—',fmt(num(it.t,.5),1,L),it.note||''],false)});
+      const it=r.it,c=r.c;row([itemLabel(it)||'#'+(r.k+1),String(SN.get(it)),mmL(num(it.len)),c.n>1?`${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}`:'—',fmt(c.q,0,L),it.color||'—',fmt(num(it.t,.5),1,L),it.note||''],false)});
     out.push(cv);
   }
   return out;
