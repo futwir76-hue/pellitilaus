@@ -31,7 +31,7 @@ function renderEditor(){
   $('#bUndo').disabled=!S.hist.length;renderDims();
   const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';$('#bAdd').textContent=e?t('saveItem',{n:S.editIdx+1}):t('add');
 }
-function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#shOv').value=shOv();$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||'';$('#iparts').value=String(num(it.parts)>=2?num(it.parts):'')}
+function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#shOv').value=shOv();$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;if(document.activeElement!==$('#imat'))$('#imat').value=matName(it.mat);$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||'';$('#iparts').value=String(num(it.parts)>=2?num(it.parts):'')}
 /* габаритные размеры в редакторе */
 const DSYM={h:'↔',v:'↕',d:'↗'},DKEY={h:'dimH',v:'dimV',d:'dimD'};
 const dimShow=d=>String(Math.round(dimVal(S.prof,d)*10)/10);
@@ -73,5 +73,7 @@ $('#segs').addEventListener('change',e=>{const tg=e.target,i=+tg.dataset.i;if(tg
 $('#pname').addEventListener('input',e=>{S.prof.name=e.target.value;persist()});
 const itemKeys={ilen:'len',iqty:'qty',icol:'color',ithk:'t',inote:'note',iparts:'parts'};
 for(const id in itemKeys)$('#'+id).addEventListener('input',e=>{S.item[itemKeys[id]]=e.target.value;e.target.closest('label').classList.remove('err');renderRead();persist()});
+$('#imat').addEventListener('input',e=>{S.item.mat=matKey(e.target.value);persist()});
+$('#imat').addEventListener('change',e=>{e.target.value=matName(S.item.mat)});
 for(const[id,k]of[['shW','w'],['shL','l']])$('#'+id).addEventListener('input',e=>{const v=num(e.target.value);if(v>0){S.sheet[k]=v;renderRead();renderTotals();persist()}});
 $('#shOv').addEventListener('input',e=>{const v=num(e.target.value,-1);if(e.target.value.trim()!==''&&v>=0&&v<=1000){S.sheet.ov=v;renderRead();renderOrder();persist()}});

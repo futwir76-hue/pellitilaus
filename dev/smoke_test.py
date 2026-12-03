@@ -337,6 +337,26 @@ async def run(url):
         labs = await ev("orderedItems().map(e=>itemLabel(e.it)).filter(l=>/A$|A\\//.test(l)).join(' ')")
         check(re.search(r'A(\d)A/1 A\1A/2', labs) is not None, 'та же сторона ещё раз — части /1 и /2', labs)
 
+        # материал: ввод названием на языке экрана, хранится ключом, в листе — на языке листа
+        await page.fill('#imat', 'Alumiini kyynellevy'); await page.fill('#ilen', '1500'); await page.click('[data-act=addAt][data-s=V]')
+        await page.wait_for_timeout(100)
+        mk = await ev("orderedItems().map(e=>e.it.mat).filter(m=>m&&m!=='paint').pop()")
+        tx = await ev("orderText()")
+        check(mk == 'aluChk' and 'Alumiini kyynellevy' in tx, 'материал: ключ в позиции, название в листе заказа', mk)
+        # раскрой: раздел в тексте, страницы схем в PDF, разные материалы — разные листы, отход в итогах
+        ns = await ev("(()=>{const n=nestOrder();return{sh:n.sheets.length,mix:n.sheets.some(sh=>new Set(sh.strips.flatMap(st=>st.pcs.map(p=>p.it.mat||''))).size>1),w:n.waste}})()")
+        check('== Leikkauskaava ==' in tx and re.search(r'Levy \d', tx) is not None and 'kaista' in tx, 'раскрой: раздел в тексте заказа', tx[-600:])
+        check(ns['sh'] >= 2 and not ns['mix'], 'раскрой: материалы не смешиваются на листе', str(ns))
+        await ev("location.hash='sheet'"); await page.wait_for_timeout(2500)
+        pg = await ev("document.querySelectorAll('#pages img').length")
+        n_sh = await ev("Math.max(1,Math.ceil(shapeList().length/4))+Math.ceil(nestGroups(nestOrder()).length/3)")
+        check(pg >= n_sh + 1, 'раскрой: страницы схем листов в листе заказа (PDF)', f'{pg} стр., формы + раскрой {n_sh}')
+        await page.screenshot(path='/tmp/sheet_tab.png', full_page=True)
+        await ev("location.hash='order'"); await page.wait_for_timeout(150)
+        tot = await ev("document.querySelector('#tot').textContent")
+        check(any(w in tot for w in ('Levyhukka', 'Отход листа', 'Sheet waste')) and '%' in tot, 'итоги: отход листа в %', tot)
+        await ev("location.hash='profile'"); await page.wait_for_timeout(150)
+
         # откат: предыдущая версия открывается по ссылке в подвале и видит те же данные
         href = await ev("document.querySelector('#oldWrap').hidden?'':document.querySelector('#oldVer').getAttribute('href')")
         prev = href[2:-1] if href else ''

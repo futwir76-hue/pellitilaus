@@ -11,6 +11,6 @@ const PRESETS=[
 ];
 const preset=i=>clone(PRESETS[i]);
 const sample=()=>withIds({id:uid(),createdAt:now(),head:{site:'Halli B',client:'Esimerkki Oy',contact:'',phone:'',date:'',note:''},sample:true,items:[
-  {prof:{...preset(4),key:'sSill'},len:1800,qty:6,color:'RAL 9002',t:0.5,note:''},
-  {prof:{...preset(1),key:'sCorner'},len:3000,qty:4,color:'RAL 9002',t:0.5,note:''},
-  {prof:{...preset(2),key:'sCap'},len:2500,qty:10,color:'RAL 9006',t:0.5,note:''}]});
+  {prof:{...preset(4),key:'sSill'},len:1800,qty:6,mat:'paint',color:'RAL 9002',t:0.5,note:''},
+  {prof:{...preset(1),key:'sCorner'},len:3000,qty:4,mat:'paint',color:'RAL 9002',t:0.5,note:''},
+  {prof:{...preset(2),key:'sCap'},len:2500,qty:10,mat:'paint',color:'RAL 9006',t:0.5,note:''}]});

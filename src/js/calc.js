@@ -13,14 +13,14 @@ function splitLen(L,parts){const M=Math.max(shW(),shL()),ov=shOv(),k=Math.round(
   if(!(L>M)){if(k>=2&&L>0){const pl=Math.ceil((L+(k-1)*ov)/k);if(pl>ov)return{n:k,pl,ov}}return{n:1,pl:L,ov:0}}
   if(ov>=M/2)return null;const n=Math.max(Math.ceil((L-ov)/(M-ov)),k>=2?k:1);return{n,pl:Math.ceil((L+(n-1)*ov)/n),ov}}
 function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),sp=splitLen(L,it.parts)||{n:1,pl:L,ov:0},n=sp.n,pl=sp.pl,m2=b*pl*n*q/1e6,per=perSheet(b,pl);
-  return{b,L,n,pl,ov:sp.ov,jm:pl*n*q/1000,m2,kg:m2*th*7.85,q,per,sheets:per>0?Math.ceil(q*n/per):null,noLen:!(L>0),tooLong:!splitLen(L,it.parts)}}
+  return{b,L,n,pl,ov:sp.ov,jm:pl*n*q/1000,m2,kg:m2*th*matDens(it.mat),q,per,sheets:per>0?Math.ceil(q*n/per):null,noLen:!(L>0),tooLong:!splitLen(L,it.parts)}}
 // метки частей: A12V/1, A12V/2 (без метки — /1, /2)
 const partLabels=(it,n)=>{const lb=itemLabel(it),sep=lb.includes('/')?'.':'/';return Array.from({length:n},(_,k)=>`${lb}${sep}${k+1}`).join(', ')};
-/* листы: детали одной формы (то же сечение, цвет, толщина) режутся из одних листов — доли листа складываются по форме,
-   потом округляются вверх (ориентир; точно — раскрой). Разные формы — разные листы, как раньше. */
-function totals(){const fr=new Map(),a={q:0,jm:0,m2:0,kg:0,sheets:0,unknown:false};
-  S.order.items.forEach(it=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null){a.unknown=true;return}const k=shapeKey(it);fr.set(k,(fr.get(k)||0)+c.q*c.n/c.per)});
-  fr.forEach(v=>a.sheets+=Math.ceil(v-1e-9));return a}
+/* листы — по общему раскрою всего заказа (nest.js, решение 26): детали всех позиций одного материала, цвета и толщины
+   раскладываются вместе. waste — доля отхода листов, %. */
+function totals(){const a={q:0,jm:0,m2:0,kg:0,sheets:0,waste:0,unknown:false};
+  S.order.items.forEach(it=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null)a.unknown=true});
+  const ns=nestOrder();a.sheets=ns.sheets.length;a.waste=ns.waste;return a}
 const shapeSheets=sh=>Math.ceil(sh.items.reduce((a,e)=>a+(e.c.per>0?e.c.q*e.c.n/e.c.per:0),0)-1e-9);
 /* bend lines measured from the start edge (the dot), with direction relative to the painted side */
 function bendMarks(p){const out=[];let pos=0;const n=p.segs.length,ps=p.paint<0?-1:1;for(let i=0;i<n-1;i++){pos+=Math.max(0,num(p.segs[i]));const b=p.bends[i];if(!b)continue;const A=Math.min(180,Math.max(0,num(b.a,90)));if(A>179.5)continue;out.push({pos,A,up:(b.d<0?-1:1)===ps})}return out}

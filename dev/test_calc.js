@@ -15,7 +15,7 @@ const code = PURE.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC
 const NAMES_OUT = ['S', 'UI_RU', 'UI_EN', 'UI_FI', 'SH', 'NAMES', 'PRESETS', 'preset', 'num', 'fmtD', 'geom', 'isSym', 'levelRot', 'vtx',
   'svgProfile', 'pageSvg', 'blank', 'perSheet', 'itemCalc', 'totals', 'bendMarks', 'marksText', 'sidesText', 'angText', 'fixDims',
   'dimVal', 'dimSolve', 'dimShift', 'sketchRecognize', 'apply', 'dataObj', 'sanitizeProf', 'sanitizeItem', 'fixProf', 'DATA_V', 'KEY',
-  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf', 'shapeList', 'shapeSheets'];
+  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf', 'shapeList', 'shapeSheets', 'nestOrder', 'nestPack', 'matKey', 'matName', 'MATS', 'sanitizeItem'];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 const M = new Function(code + `\nreturn {${NAMES_OUT.join(',')}};`)();
 
@@ -70,7 +70,7 @@ S.sheet = { w: 1250, l: 2500 };
 ok(M.itemCalc({ prof: P('angle'), len: '', qty: 1 }).noLen, 'позиция без длины');
 S.order = { items: [{ prof: P('sill'), len: 1800, qty: 6, t: 0.5 }, { prof: P('angle'), len: 2500, qty: 10, t: 0.5 }, { prof: P('stepDrip'), len: 3000, qty: 2, t: 0.5 }] };
 let tt = M.totals();
-ok(tt.q === 18 && tt.sheets === 2 + 1 + 2 && !tt.unknown && near(tt.jm, 10.8 + 25 + 6.4), 'итоги: штуки, листы (с деталями на стык), пог. м', tt);
+ok(tt.q === 18 && tt.sheets === 3 && near(tt.waste, (1 - tt.m2 / (3 * 3.125)) * 100) && !tt.unknown && near(tt.jm, 10.8 + 25 + 6.4), 'итоги: штуки, листы по общему раскрою (6,9 м² → 3 листа), отход, пог. м', tt);
 S.sheet = { w: 1000, l: 2000 };
 ok(M.perSheet(220, 1800) === 4, 'другой лист 1000×2000 → 4 шт', M.perSheet(220, 1800));
 S.sheet = { w: 1250, l: 2500 };
@@ -205,7 +205,59 @@ section('лист заказа по формам');
   const sl = M.shapeList();
   ok(sl.length === 3 && eq(sl[0].items.map(e => e.ref), ['A1V', 'A2V', '#5']) && eq(sl[1].items.map(e => e.ref), ['A1Y']) && eq(sl[2].items.map(e => e.ref), ['A2O']),
     'одинаковые сечение + цвет + толщина — одна форма; другой цвет — своя форма; без метки — #№', sl.map(s => s.items.map(e => e.ref)));
-  ok(M.shapeSheets(sl[0]) === Math.ceil(2 / 12 + 3 / 12 - 1e-9) && M.totals().sheets === 3, 'листы по форме: доли складываются, итог по формам', M.totals());
+  ok(M.shapeSheets(sl[0]) === Math.ceil(2 / 12 + 3 / 12 - 1e-9) && M.totals().sheets === 2, 'листы по форме: доли складываются; итог — раскрой (RAL 9010 и 9006 — 2 листа)', M.totals());
+}
+
+section('материал');
+{
+  ok(M.matKey('Maalattu teräs') === 'paint' && M.matKey(' алюминий ') === 'alu' && M.matKey('Galvanised steel') === 'galv' && M.matKey('Corten') === 'Corten' && M.matKey('') === '',
+    'материал: название на любом языке → ключ, своё — текстом');
+  ok(M.matName('aluChk', 'fi') === 'Alumiini kyynellevy' && M.matName('Corten', 'ru') === 'Corten' && M.matName('', 'fi') === '', 'материал: название на языке листа');
+  ok(['ru', 'en', 'fi'].every(l => Object.keys(M.MATS).every(k => M.MATS[k][l])), 'материалы на трёх языках');
+  const si = M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1, mat: 'Alumiini' }), s0 = M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1 });
+  ok(si.mat === 'alu' && !('mat' in s0), 'sanitizeItem: материал ключом, старые позиции без материала');
+  ok(near(M.itemCalc({ prof: P('angle'), len: 1000, qty: 1, t: 1, mat: 'alu' }).kg, 0.1 * 1 * 2.7), 'вес алюминия — по его плотности');
+}
+section('раскрой листа');
+{
+  // проверка схемы: детали внутри листа и не налезают друг на друга
+  const sane = ns => ns.sheets.every(sh => { const r = [];
+    sh.strips.forEach(st => st.pcs.forEach(p => r.push([p.x, st.y, p.x + p.len, st.y + p.h])));
+    return r.every(a => a[0] >= -1e-6 && a[1] >= -1e-6 && a[2] <= sh.SL + 1e-6 && a[3] <= sh.SS + 1e-6) &&
+      r.every((a, i) => r.every((b, j) => i >= j || a[2] <= b[0] + 1e-6 || b[2] <= a[0] + 1e-6 || a[3] <= b[1] + 1e-6 || b[3] <= a[1] + 1e-6)) });
+  const cnt = ns => ns.sheets.reduce((a, sh) => a + sh.strips.reduce((b, st) => b + st.pcs.length, 0), 0);
+  S.sheet = { w: 1250, l: 2500 };
+  S.order = { items: [{ id: 'n1', prof: P('angle'), len: 2500, qty: 12, color: 'RAL 9002', t: 0.5 }] };
+  let ns = M.nestOrder();
+  ok(ns.sheets.length === 1 && cnt(ns) === 12 && near(ns.waste, 4) && sane(ns), '12 уголков 100×2500 — один лист, отход 4 %', ns.waste);
+  S.order = { items: [{ id: 'n1', prof: P('angle'), len: 2500, qty: 13, color: 'RAL 9002', t: 0.5 }] };
+  ok(M.nestOrder().sheets.length === 2, '13 уголков — 2 листа');
+  // разные материалы / цвета / толщины не смешиваются на одном листе
+  S.order = { items: [{ id: 'a', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9002', t: 0.5, mat: 'paint' },
+    { id: 'b', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9002', t: 0.5, mat: 'alu' },
+    { id: 'c', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9006', t: 0.5, mat: 'paint' },
+    { id: 'd', prof: P('angle'), len: 1000, qty: 1, color: 'ral 9002 ', t: 0.5, mat: 'paint' }] };
+  ns = M.nestOrder();
+  ok(ns.sheets.length === 3 && ns.sheets.every(sh => new Set(sh.strips.flatMap(st => st.pcs.map(p => JSON.stringify([p.it.mat, p.it.color.trim().toUpperCase()])))).size === 1),
+    'материал и цвет — отдельные листы (регистр и пробелы в цвете не важны)', ns.sheets.length);
+  // длинная деталь — части со своими метками, обрезки идут на другие позиции
+  S.order = { groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }], items: [
+    { id: 'p1', prof: P('angle'), len: 3400, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'V' },
+    { id: 'p2', prof: P('angle'), len: 600, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'Y' }] };
+  ns = M.nestOrder();
+  const lbs = ns.sheets.flatMap(sh => sh.strips.flatMap(st => st.pcs.map(p => p.lb))).sort();
+  ok(ns.sheets.length === 1 && eq(lbs, ['A1V/1', 'A1V/2', 'A1Y']) && sane(ns) && eq([...ns.byItem.get('p1')], [1]), 'части стыка A1V/1, A1V/2 и A1Y на одном листе', lbs);
+  // 40 дверей × 3 наличника: всё разложено, листов не меньше площади и заметно меньше, чем по позициям
+  const it40 = [];for (let d = 1; d <= 40; d++) for (const [side, len] of [['V', 2100 + d % 3 * 10], ['O', 2100], ['Y', 980 + d % 4 * 20]]) it40.push({ id: 'd' + d + side, prof: P(side === 'Y' ? 'z' : 'angle'), len, qty: 1, color: 'RR20', t: 0.5, g: 'g', o: d, side });
+  S.order = { groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }], items: it40 };
+  ns = M.nestOrder();const need = Math.ceil(ns.used / (1250 * 2500));
+  ok(cnt(ns) === 120 && sane(ns) && ns.sheets.length >= need && ns.sheets.length <= need + 1, '40 дверей: 120 деталей, листов ≈ по площади', [ns.sheets.length, need, Math.round(ns.waste)]);
+  // поворот: детали 1200 × 600 (короче ширины листа) — полосы поперёк, если так выгоднее
+  const wide = { segs: [600], bends: [], paint: 1, rot: 0 };
+  S.order = { items: [{ id: 'w', prof: wide, len: 1200, qty: 4, color: '', t: 0.5 }] };
+  ns = M.nestOrder();ok(ns.sheets.length === 1 && cnt(ns) === 4 && sane(ns), '4 детали 600×1200 — один лист (2 × 2)', ns.sheets.map(s => s.dir));
+  ok(M.nestPack([{ b: 1300, l: 1300, lb: 'x' }], 2500, 1250) === null, 'деталь не влезает ни так, ни повёрнутой → null');
+  S.order = { items: [{ id: 'e', prof: P('angle'), len: '', qty: 1 }] };ok(M.nestOrder().sheets.length === 0 && M.totals().unknown, 'без длины — не раскладывается, итог «≥»');
 }
 
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);

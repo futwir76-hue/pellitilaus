@@ -88,7 +88,7 @@ const UI_EN={
  len:'Piece length, mm *',
  qty:'Quantity, pcs',
  color:'Colour (RR / RAL)',
- thick:'Steel thickness',
+ thick:'Thickness',
  inote:'Item note',
  inotePh:'e.g. notched ends',
  add:'Add to order',
@@ -124,7 +124,7 @@ const UI_EN={
  pcs:'Pieces',
  runM:'Running metres',
  blankM2:'Blank area, m²',
- weight:'Steel weight, kg',
+ weight:'Weight, kg',
  blank:'Blank',
  length:'length',
  noColor:'no colour set',
@@ -226,9 +226,11 @@ const UI_EN={
  jointV:'joint, overlap {o} mm',
  addedPart:'This side already exists — added as a piece: {l}',
  gSel:'Group',
- partNo:'Part no.'
+ partNo:'Part no.',
+ mat:'Material',
+ wasteTot:'Sheet waste'
 };
-const SH_EN={moreParts:n=>`+ ${n} more — see summary`,ovShort:'overlap',shape:'Shape',partsT:'Parts',summary:'Order summary',colLabel:'Label',joint:'Joint',jointV:(n,l,o)=>`${n} pieces × ${l} mm, overlap ${o} mm`,sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
+const SH_EN={mat:'Material',cut:'Cutting plan',cutNote:'Sheets are first cut into strips, then strips into parts. Sizes in mm, no edge allowance.',sheetNo:'Sheet',waste:'waste',strip:'strip',sheetNos:'no.',cutRef:'see cutting plan',moreParts:n=>`+ ${n} more — see summary`,ovShort:'overlap',shape:'Shape',partsT:'Parts',summary:'Order summary',colLabel:'Label',joint:'Joint',jointV:(n,l,o)=>`${n} pieces × ${l} mm, overlap ${o} mm`,sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
  foot:['Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.','Bends: distance from the edge, ↑ towards the painted side, ↓ away from it; angle = inside angle.'],bends:'Bends from edge',sheets:'Sheets',perSheet:'pcs/sheet',tooLong:'longer than the sheet, needs a joint',sheetsWord:n=>sheetsWord(n,'en'),att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'};
 const NAMES_EN={
  angle:'Angle 50×50',
@@ -241,4 +243,13 @@ const NAMES_EN={
  sSill:'Window sill flashing',
  sCorner:'Outside corner',
  sCap:'Joint cover'
+};
+// материалы (решение 25): в позиции хранится ключ, название — на языке экрана или листа
+const MATS_EN={
+ paint:'Pre-painted steel',
+ galv:'Galvanised steel',
+ alu:'Aluminium',
+ aluChk:'Aluminium checker plate',
+ inox:'Stainless steel',
+ cu:'Copper'
 };

@@ -4,7 +4,7 @@
 
 - `src/index.html` — только разметка (`<head>`, вкладки) и три метки: `/*FONTS*/`, `/*CSS*/`, `/*JS*/`;
 - `src/css/app.css` — все стили;
-- `src/js/**` — скрипт, 25 модулей.
+- `src/js/**` — скрипт, 26 модулей.
 
 `build.py` подставляет шрифты, стили и модули по списку `JS` (порядок задан там явно), вставляет jsPDF перед скриптом,
 ставит `__VERSION__` и `__PREV__`. Все модули идут подряд в **одном** блоке `{ … }` — это одна область видимости:
@@ -26,13 +26,14 @@
 | **Без DOM** | |
 | `util.js` | `$`, `esc`, `num`, `clone`, `uid`, `now`, константы (`KEY`, `DATA_V`, `APP_VERSION`, `ALV`, `LANGS`, `RAD`, `PREV`), `LOCALE`, `fill`, `fmt`, `fmtD` |
 | `i18n/ru.js`, `en.js`, `fi.js` | словари одного языка: `UI_RU` (интерфейс, по ключу на строку), `SH_RU` (лист заказа), `NAMES_RU` (встроенные шаблоны) |
-| `i18n/i18n.js` | сборка `UI`, `SH`, `NAMES` из трёх языков; `t()`, `pname()`, склонения `strips`, `sheetsWord` |
+| `i18n/i18n.js` | сборка `UI`, `SH`, `NAMES`, `MATS` из трёх языков; `t()`, `pname()`, материал `matKey` / `matName` / `matDens`, склонения `strips`, `sheetsWord` |
 | `presets.js` | `PRESETS`, `preset(i)`, пример заказа `sample()` |
 | `state.js` | состояние `S` |
 | `geometry.js` | `geom`, `vtx`, симметрия и «Выровнять» (`isSym`, `needLevel`, `levelRot`), чертёж `svgProfile`, цвета экрана `pageSvg` |
 | `dims.js` | габаритные размеры: `fixDims`, `dimVal`, `dimSolve` (с `sideRaw`, `withAng`, `roots`, `dimPair`), `dimShift` |
 | `calc.js` | `blank`, `perSheet`, `itemCalc`, `totals`, `bendMarks`, `marksText`, `sidesText`, `angText`, размер листа `shW`/`shL` |
 | `groups.js` | группы деталей: `SIDES`, `grpList`, `grpById`, `grpNext`, метка `itemLabel`, порядок `orderedItems`, одинаковая форма `sameProf` / `sameAs`, `sanitizeGroups`, `itemGroupFields` |
+| `nest.js` | раскрой листа для всего заказа (решение 26): `nestPieces`, `nestPack` (полосы, FFDH), `nestOrder` (кэш, `byItem`), `nosText` |
 | `sketch.js` | распознавание наброска: `rdp`, `sketchRecognize` |
 | `storage.js` | `Store`, `dataObj`, `withIds`, `tplIds`, `apply` (миграция), `persist`, `fixProf`, `sanitizeProf`, `sanitizeItem` |
 | **Интерфейс** | |
@@ -122,7 +123,7 @@
   prof, item: {len, qty, color, t, note},   // редактор и поля позиции
   order: { id, createdAt, sample?, head: {site, client, contact, phone, date, note},
            groups?: [{ id, createdAt, name, code, kind: 'open' | 'plain' }],   // с 1.12, необязательно
-           items: [{ id, createdAt, updatedAt?, prof, len, qty, color, t, note, g?, o?, side?, parts? }] },  // parts — «Частей» 2–9, с 1.13  // g — id группы, o — № проёма/детали, side — V|O|Y|A
+           items: [{ id, createdAt, updatedAt?, prof, len, qty, mat?, color, t, note, g?, o?, side?, parts? }] },  // mat — ключ материала или свой текст, с 1.15  // parts — «Частей» 2–9, с 1.13  // g — id группы, o — № проёма/детали, side — V|O|Y|A
   lib: [ профиль + createdAt, updatedAt ],   // свои шаблоны
   sheet: { w: 1250, l: 2500, ov?: 200 },   // ov — нахлёст стыка длинной детали, с 1.13, необязательно
   price: { mode: 'm2' | 'jm', val, alv } }
@@ -140,12 +141,22 @@
 Деталь длиннее большей стороны листа делится `splitLen(L)` на `n` равных частей со стыком внахлёст `shOv()` (решение 23):
 `pl = ⌈(L + (n−1)·ov) / n⌉` (`item.parts` ≥ 2 — не меньше стольких частей, даже если влезает), листов = `ceil(qty·n / perSheet(b, pl))`, пог. м и м² — по частям. «Нужен стык» без расчёта —
 только если нахлёст ≥ половины листа. Метки частей — `partLabels(it, n)`.
+Это расход одной позиции (подсказка в «Профиле» и «Заказе»). Итог листов заказа — по общему раскрою (`totals()` → `nestOrder()`).
+
+## Раскрой (`nest.js`)
+
+- Детали: на каждую позицию `qty × частей` штук размером развёртка × длина части; метки как в листе (`A12V/1`, `#5`).
+- Группы `nestKey` = материал + цвет (без регистра и пробелов) + толщина: на одном листе только одна группа.
+- `nestPack(pcs, SL, SS)`: полосы длиной `SL` укладываются поперёк на `SS`; для каждой группы пробуются `SL` = длинная
+  и короткая сторона листа. Результат `nestOrder()`: `sheets[{no, mat, color, t, dir, SL, SS, strips[{y, h, pcs[{x, len, h, r, b, l, lb, it}]}], area}]`,
+  `waste` (%), `byItem` (id позиции → номера листов). Кэш по JSON заказа и листа.
+- PDF: страницы «Leikkauskaava» после сводки, `nestGroups()` склеивает одинаковые листы подряд, `sheetHead()` — заголовок листа.
 
 ## PDF
 
 - По формам (решение 24): `shapeList()` (в `groups.js`) — формы в порядке заказа, плитка на форму (до 4 на странице),
   строка «Osat» — детали формы; затем страницы сводки (таблица по группам, `RH` = 34 px на строку).
-  Итог листов — `totals()` / `shapeSheets()`: доли листа по форме, округление вверх.
+  Итог листов — `totals()` по раскрою (`nestOrder()`); у формы — номера её листов (`shapeNos`).
 
 - Страница — canvas 1240 × 1754 (A4, 150 dpi), до 4 позиций на странице, первая страница с шапкой заказа.
 - Чертёж позиции — тот же `svgProfile`, превращённый в картинку (шрифт Arial внутри SVG-картинки).

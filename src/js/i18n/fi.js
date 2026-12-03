@@ -88,7 +88,7 @@ const UI_FI={
  len:'Kappaleen pituus, mm *',
  qty:'Määrä, kpl',
  color:'Väri (RR / RAL)',
- thick:'Teräksen paksuus',
+ thick:'Paksuus',
  inote:'Rivin lisätieto',
  inotePh:'esim. lovetut päät',
  add:'Lisää tilaukseen',
@@ -124,7 +124,7 @@ const UI_FI={
  pcs:'Kappaleet',
  runM:'Juoksumetrit',
  blankM2:'Aihio, m²',
- weight:'Teräksen paino, kg',
+ weight:'Paino, kg',
  blank:'Levennys',
  length:'pituus',
  noColor:'väri puuttuu',
@@ -226,9 +226,11 @@ const UI_FI={
  jointV:'jatkos, limitys {o} mm',
  addedPart:'Tämä puoli on jo tilauksessa – lisätty osana: {l}',
  gSel:'Ryhmä',
- partNo:'Osa nro'
+ partNo:'Osa nro',
+ mat:'Materiaali',
+ wasteTot:'Levyhukka'
 };
-const SH_FI={moreParts:n=>`+ ${n} muuta – ks. yhteenveto`,ovShort:'limitys',shape:'Muoto',partsT:'Osat',summary:'Yhteenveto',colLabel:'Merkintä',joint:'Jatkos',jointV:(n,l,o)=>`${n} osaa × ${l} mm, limitys ${o} mm`,sideV:'vasen',sideO:'oikea',sideY:'ylä',sideA:'ala',opening:'aukko',noGroup:'Ei ryhmää',labelsNote:'Merkintä: ryhmän tunnus + aukon nro + puoli (V vasen, O oikea, Y ylä, A ala)',title:'PELTILISTATILAUS',dims:'Kokonaismitat',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
+const SH_FI={mat:'Materiaali',cut:'Leikkauskaava',cutNote:'Levyt leikataan ensin kaistoiksi, sitten kaistat osiksi. Mitat mm, ei reunavaraa.',sheetNo:'Levy',waste:'hukka',strip:'kaista',sheetNos:'nro',cutRef:'ks. leikkauskaava',moreParts:n=>`+ ${n} muuta – ks. yhteenveto`,ovShort:'limitys',shape:'Muoto',partsT:'Osat',summary:'Yhteenveto',colLabel:'Merkintä',joint:'Jatkos',jointV:(n,l,o)=>`${n} osaa × ${l} mm, limitys ${o} mm`,sideV:'vasen',sideO:'oikea',sideY:'ylä',sideA:'ala',opening:'aukko',noGroup:'Ei ryhmää',labelsNote:'Merkintä: ryhmän tunnus + aukon nro + puoli (V vasen, O oikea, Y ylä, A ala)',title:'PELTILISTATILAUS',dims:'Kokonaismitat',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
  foot:['Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.','Taivutukset: etäisyys reunasta, ↑ taivutus maalipinnan puolelle, ↓ toiselle puolelle; kulma = sisäkulma.'],bends:'Taivutukset reunasta',sheets:'Levyt',perSheet:'kpl/levy',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsWord:n=>sheetsWord(n,'fi'),att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'};
 const NAMES_FI={
  angle:'Kulmalista 50×50',
@@ -241,4 +243,13 @@ const NAMES_FI={
  sSill:'Ikkunan vesipelti',
  sCorner:'Ulkonurkkalista',
  sCap:'Saumalista'
+};
+// материалы (решение 25): в позиции хранится ключ, название — на языке экрана или листа
+const MATS_FI={
+ paint:'Maalattu teräs',
+ galv:'Sinkitty teräs',
+ alu:'Alumiini',
+ aluChk:'Alumiini kyynellevy',
+ inox:'Ruostumaton teräs',
+ cu:'Kupari'
 };

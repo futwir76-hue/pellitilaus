@@ -10,7 +10,9 @@ function applyLang(){
   document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
   document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.ta)));
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===S.lang)));
-  const th=$('#ithk');['0.5','0.6','0.7','1'].forEach((v,i)=>th.options[i].textContent=`${fmt(num(v),1)} ${t('mm')}`);
+  const th=$('#ithk');[...th.options].forEach(o=>o.textContent=`${fmt(num(o.value),1)} ${t('mm')}`);
+  // материалы: подсказки и поле — на языке экрана (в позиции хранится ключ)
+  $('#mats').innerHTML=Object.keys(MATS).map(k=>`<option value="${esc(MATS[k][S.lang])}">`).join('');if(document.activeElement!==$('#imat'))$('#imat').value=matName(S.item.mat);
   $('#sLang').value=S.sheetLang;
   if(PREV&&!PREV.startsWith('__')){$('#oldWrap').hidden=false;$('#oldVer').href='v/'+PREV+'/';$('#oldVer').textContent=t('oldVer',{v:PREV})}
 }

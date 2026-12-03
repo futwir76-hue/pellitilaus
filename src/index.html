@@ -77,8 +77,9 @@
         <label class="fl"><span data-t="len"></span><input id="ilen" inputmode="numeric" autocomplete="off" required aria-required="true"></label>
         <label class="fl"><span data-t="qty"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
         <label class="fl"><span data-t="color"></span><input id="icol" list="cols" autocomplete="off"></label>
-        <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option></select></label>
+        <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option><option value="1.2"></option><option value="1.5"></option><option value="2"></option><option value="3"></option></select></label>
       </div>
+      <label class="fl"><span data-t="mat"></span><input id="imat" list="mats" autocomplete="off"></label>
       <label class="fl"><span data-t="inote"></span><input id="inote" autocomplete="off" data-tp="inotePh"></label>
       <div class="g2">
         <label class="fl"><span data-t="sheetW"></span><input id="shW" inputmode="numeric" autocomplete="off"></label>
@@ -171,6 +172,7 @@
 <p class="foot"><span data-t="localOnly"></span> · v<span id="ver"></span><span id="oldWrap" hidden> · <a id="oldVer" href="#"></a></span></p>
 <datalist id="angs"></datalist>
 <datalist id="gnames"><option value="Ovet"><option value="Ikkunat"><option value="Kulmat"><option value="Sokkeli"><option value="Räystäs"></datalist>
+<datalist id="mats"></datalist>
 <datalist id="cols"><option value="RAL 9002"><option value="RAL 9010"><option value="RAL 9006"><option value="RAL 7016"><option value="RAL 9005"><option value="RR20"><option value="RR33"></datalist>
 <div class="toast" id="toast" hidden role="status"></div>
 <script>
