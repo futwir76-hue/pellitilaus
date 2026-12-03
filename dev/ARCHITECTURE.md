@@ -1,7 +1,58 @@
 # Устройство кода
 
-Всё приложение — `src/index.html`: стили, разметка трёх вкладок и один скрипт в блоке `{ ... }`.
-`build.py` встраивает шрифты (`/*FONTS*/`) и jsPDF (перед основным скриптом), подставляет `__VERSION__`.
+Исходник разложен по файлам, на выходе — один `docs/index.html` (решения 10 и 21):
+
+- `src/index.html` — только разметка (`<head>`, вкладки) и три метки: `/*FONTS*/`, `/*CSS*/`, `/*JS*/`;
+- `src/css/app.css` — все стили;
+- `src/js/**` — скрипт, 23 модуля.
+
+`build.py` подставляет шрифты, стили и модули по списку `JS` (порядок задан там явно), вставляет jsPDF перед скриптом,
+ставит `__VERSION__` и `__PREV__`. Все модули идут подряд в **одном** блоке `{ … }` — это одна область видимости:
+модули видят константы и функции друг друга без `import`/`export`, как в прежнем едином файле. Перед каждым модулем
+в собранной странице стоит строка `// ==== js/имя.js ====` — по ней легко найти место ошибки в консоли.
+
+Правила для модулей:
+- `const` / `let` верхнего уровня должны быть объявлены раньше, чем их используют **при загрузке** (порядок в `JS`).
+  Внутри функций порядок не важен: к моменту вызова всё уже объявлено. `function` видны во всём блоке.
+- Имена общие для всех модулей — новое имя проверить поиском, чтобы не совпало.
+- Новый модуль — файл в `src/js/` и строка в `JS` в `build.py` (иначе сборка остановится с ошибкой).
+- Модули без DOM (до `storage.js` включительно) не трогают `document` / `window` при загрузке и в своих функциях
+  (кроме `$` в `util.js`, `Store` — `localStorage`) — их загружает `dev/test_calc.js` в Node.
+
+## Модули (`src/js/`, в порядке сборки)
+
+| Файл | Что внутри |
+|---|---|
+| **Без DOM** | |
+| `util.js` | `$`, `esc`, `num`, `clone`, `uid`, `now`, константы (`KEY`, `DATA_V`, `APP_VERSION`, `ALV`, `LANGS`, `RAD`, `PREV`), `LOCALE`, `fill`, `fmt`, `fmtD` |
+| `i18n/ru.js`, `en.js`, `fi.js` | словари одного языка: `UI_RU` (интерфейс, по ключу на строку), `SH_RU` (лист заказа), `NAMES_RU` (встроенные шаблоны) |
+| `i18n/i18n.js` | сборка `UI`, `SH`, `NAMES` из трёх языков; `t()`, `pname()`, склонения `strips`, `sheetsWord` |
+| `presets.js` | `PRESETS`, `preset(i)`, пример заказа `sample()` |
+| `state.js` | состояние `S` |
+| `geometry.js` | `geom`, `vtx`, симметрия и «Выровнять» (`isSym`, `needLevel`, `levelRot`), чертёж `svgProfile`, цвета экрана `pageSvg` |
+| `dims.js` | габаритные размеры: `fixDims`, `dimVal`, `dimSolve` (с `sideRaw`, `withAng`, `roots`, `dimPair`), `dimShift` |
+| `calc.js` | `blank`, `perSheet`, `itemCalc`, `totals`, `bendMarks`, `marksText`, `sidesText`, `angText`, размер листа `shW`/`shL` |
+| `sketch.js` | распознавание наброска: `rdp`, `sketchRecognize` |
+| `storage.js` | `Store`, `dataObj`, `withIds`, `tplIds`, `apply` (миграция), `persist`, `fixProf`, `sanitizeProf`, `sanitizeItem` |
+| **Интерфейс** | |
+| `ui/lang.js` | тема `applyTheme`, тексты `applyLang` (по `data-t`), `setLang` |
+| `ui/editor.js` | вкладка «Профиль»: `drawMain`, `renderRead`, `renderChips`, `renderEditor`, `renderItem`, размеры `renderDims`, ввод сторон и углов, отмена `push` |
+| `ui/order.js` | вкладка «Заказ»: `HEAD`, `renderOrder`, `renderTotals`, поля заказа и цены |
+| `ui/sheet.js` | вкладка «Лист заказа»: язык листа, превью `renderSheet` |
+| `ui/actions.js` | действия `A.*` (по `data-act`, один обработчик кликов), `toast`, `status`, `fieldErr` |
+| `pdf.js` | `orderText`, страницы A4 `renderPages`, `buildFile` (PDF/PNG), данные в PDF (`orderPayload`, base64url), «Открыть из PDF» |
+| `files.js` | имя файла, сохранить / поделиться (`saveBlob`, `shareBlob`), `exportFile`, экспорт и импорт шаблонов |
+| `ui/tabs.js` | вкладки `route()` по `location.hash` |
+| `ui/sketch.js` | вкладка «Эскиз»: `SK`, рисование на canvas, «по точкам», загибы, перенос в профиль |
+| `ui/angles.js` | частые углы `angTop`, `angList`, `angUse` |
+| `main.js` | `renderAll`, запуск `start()`: загрузка, service worker, подсказки установки |
+
+## Проверки
+
+- `node dev/test_calc.js` — модули без DOM в Node: тексты трёх языков (одинаковые ключи), развёртка, детали из листа,
+  гибы от края, габаритные размеры, чертёж, набросок, миграция `apply()`, `sanitize*`. Список модулей берётся из `build.py`.
+- `python3 dev/smoke_test.py` — собранная страница в Chromium: синтаксис каждого модуля и всего скрипта, вкладки, PDF и обратная
+  загрузка, работа без сети, откат на прошлую версию.
 
 ## Вкладки (маршрут по `location.hash`)
 
@@ -11,19 +62,6 @@
 | `#order` | Заказ | данные заказа, итоги, цена, список позиций, «Открыть из PDF» |
 | `#draw` | ✎ β (эксперимент) | набросок пальцем: canvas → `sketchRecognize()` → размеры → в профиль |
 | `#sheet` | Лист заказа | язык листа, превью страниц, PDF / PNG / текст |
-
-## Порядок разделов скрипта
-
-1. Утилиты: `$`, `esc`, `num`, `clone`, `uid`, `now`, константы (`KEY`, `DATA_V`, `APP_VERSION`, `ALV`), `Store`.
-2. Тексты: `UI` (интерфейс), `SH` (лист заказа), `NAMES` (названия встроенных шаблонов) — у каждого ru / en / fi.
-3. Шаблоны `PRESETS`, пример заказа `sample()`, состояние `S`, `t()` и форматирование `fmt` / `fmtD`.
-4. Геометрия: `geom()` → отрезки, углы, загибы; `svgProfile()` рисует SVG для экрана, превью и PDF.
-5. Расчёты: `blank`, `perSheet`, `itemCalc`, `totals`, `bendMarks`, `marksText`.
-6. Хранение: `dataObj`, `withIds`, `apply` (с миграцией), `persist`.
-7. Отрисовка: `applyLang`, `renderRead`, `renderChips`, `renderEditor`, `renderItem`, `renderOrder`, `renderTotals`.
-8. Действия `A.*` (по `data-act` на кнопках, один обработчик кликов).
-9. Лист заказа: `orderText`, `renderPages` (canvas A4), `buildFile`, `exportFile`, импорт PDF и шаблонов.
-10. Вкладки `route()`, запуск `start()`: загрузка, service worker, подсказки установки.
 
 ## Профиль
 
@@ -109,6 +147,7 @@
 ## Подводные камни
 
 - Функции внутри блока `{ }` по правилам браузера попадают и в `window` (поэтому `toast`, `status` и т. п. в
-  консоли — функции). Не полагаться на `window.<id>` для элементов.
+  консоли — функции; смоук-тест этим пользуется). Не полагаться на `window.<id>` для элементов.
+- `src/index.html` без сборки не работает (в нём нет ни стилей, ни скрипта) — открывать `docs/index.html` после `python3 build.py`.
 - Тексты в SVG для PDF рисуются Arial (встроенные шрифты в SVG-картинку не попадают).
 - Стрелки ↑ ↓ есть в латинском наборе Fira Sans, ↶ ↷ ↩ берутся из системного шрифта.
