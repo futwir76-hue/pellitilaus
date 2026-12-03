@@ -11,7 +11,7 @@ function renderRead(){
   if(!(b>0)){st.className='';st.textContent='—';wt.textContent=''}
   else if(b>Math.max(W,Lg)){st.className='warn';st.textContent=t('wider');wt.textContent=''}
   else if(!(L>0)){st.className='';st.textContent=strips(Math.floor(W/b)||n,S.lang);wt.textContent=t('stripsHint')}
-  else if(L>Math.max(W,Lg)){const sp=splitLen(L);if(!sp){st.className='warn';st.textContent=t('tooLong');wt.textContent=''}
+  else if(L>Math.max(W,Lg)||num(S.item.parts)>=2&&splitLen(L,S.item.parts).n>1){const sp=splitLen(L,S.item.parts);if(!sp){st.className='warn';st.textContent=t('tooLong');wt.textContent=''}
     else{const pp=perSheet(b,sp.pl);st.className='';st.textContent=t('splitV',{n:sp.n,l:fmt(sp.pl)});wt.textContent=t('jointV',{o:fmt(sp.ov)})+' · '+t('sheetsFor',{q:fmt(q*sp.n),s:pp>0?sheetsWord(Math.ceil(q*sp.n/pp),S.lang):'—'})}}
   else{st.className='';st.textContent=t('perSheetV',{n:per});wt.textContent=t('sheetsFor',{q:fmt(q),s:sheetsWord(Math.ceil(q/per),S.lang)})}
   $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang);
@@ -31,7 +31,7 @@ function renderEditor(){
   $('#bUndo').disabled=!S.hist.length;renderDims();
   const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';$('#bAdd').textContent=e?t('saveItem',{n:S.editIdx+1}):t('add');
 }
-function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#shOv').value=shOv();$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||''}
+function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#shOv').value=shOv();$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||'';$('#iparts').value=String(num(it.parts)>=2?num(it.parts):'')}
 /* габаритные размеры в редакторе */
 const DSYM={h:'↔',v:'↕',d:'↗'},DKEY={h:'dimH',v:'dimV',d:'dimD'};
 const dimShow=d=>String(Math.round(dimVal(S.prof,d)*10)/10);
@@ -71,7 +71,7 @@ $('#segs').addEventListener('focusout',e=>{if(!e.target.dataset.k)return;S.hl=-1
 $('#segs').addEventListener('input',e=>{const tg=e.target,i=+tg.dataset.i;if(tg.dataset.k==='L')S.prof.segs[i]=tg.value;else if(tg.dataset.k==='A'){S.prof.bends[i].a=tg.value;const tag=$('#tg'+i);if(tag)tag.hidden=!(num(tg.value,90)<1)}profChanged(false)});
 $('#segs').addEventListener('change',e=>{const tg=e.target,i=+tg.dataset.i;if(tg.dataset.k==='L')S.prof.segs[i]=num(tg.value);else if(tg.dataset.k==='A'){const a=Math.min(180,Math.max(0,num(tg.value,90)));S.prof.bends[i].a=a;tg.value=a}if(snap&&snap!==JSON.stringify(S.prof)){S.hist.push(snap);$('#bUndo').disabled=false}snap=JSON.stringify(S.prof);drawMain();renderRead();persist()});
 $('#pname').addEventListener('input',e=>{S.prof.name=e.target.value;persist()});
-const itemKeys={ilen:'len',iqty:'qty',icol:'color',ithk:'t',inote:'note'};
+const itemKeys={ilen:'len',iqty:'qty',icol:'color',ithk:'t',inote:'note',iparts:'parts'};
 for(const id in itemKeys)$('#'+id).addEventListener('input',e=>{S.item[itemKeys[id]]=e.target.value;e.target.closest('label').classList.remove('err');renderRead();persist()});
 for(const[id,k]of[['shW','w'],['shL','l']])$('#'+id).addEventListener('input',e=>{const v=num(e.target.value);if(v>0){S.sheet[k]=v;renderRead();renderTotals();persist()}});
 $('#shOv').addEventListener('input',e=>{const v=num(e.target.value,-1);if(e.target.value.trim()!==''&&v>=0&&v<=1000){S.sheet.ov=v;renderRead();renderOrder();persist()}});

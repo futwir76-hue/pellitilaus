@@ -324,6 +324,11 @@ async def run(url):
         await page.wait_for_timeout(100)
         rs = await ev("document.querySelector('#rStrips').textContent")
         check(rs.startswith('2 ×') and '800' in rs, 'стык: в «Профиле» 3400 → 2 × 1800', rs)
+        await page.fill('#ilen', '2400'); await page.select_option('#iparts', '2')
+        await page.wait_for_timeout(100)
+        rs = await ev("document.querySelector('#rStrips').textContent")
+        check(rs.startswith('2 ×') and '300' in rs, 'стык вручную: «Частей 2», 2400 → 2 × 1300', rs)
+        await page.select_option('#iparts', ''); await page.fill('#ilen', '3400')
         await page.click('[data-act=addAt][data-s=A]')
         tx = await ev("orderText()")
         check(re.search(r'A(\d)A/1, A\1A/2', tx) is not None and re.search(r'2 osaa × 1\D?800 mm, limitys 200 mm', tx) is not None,

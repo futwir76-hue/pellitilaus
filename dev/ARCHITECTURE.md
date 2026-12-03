@@ -122,7 +122,7 @@
   prof, item: {len, qty, color, t, note},   // редактор и поля позиции
   order: { id, createdAt, sample?, head: {site, client, contact, phone, date, note},
            groups?: [{ id, createdAt, name, code, kind: 'open' | 'plain' }],   // с 1.12, необязательно
-           items: [{ id, createdAt, updatedAt?, prof, len, qty, color, t, note, g?, o?, side? }] },  // g — id группы, o — № проёма/детали, side — V|O|Y|A
+           items: [{ id, createdAt, updatedAt?, prof, len, qty, color, t, note, g?, o?, side?, parts? }] },  // parts — «Частей» 2–9, с 1.13  // g — id группы, o — № проёма/детали, side — V|O|Y|A
   lib: [ профиль + createdAt, updatedAt ],   // свои шаблоны
   sheet: { w: 1250, l: 2500, ov?: 200 },   // ov — нахлёст стыка длинной детали, с 1.13, необязательно
   price: { mode: 'm2' | 'jm', val, alv } }
@@ -138,7 +138,7 @@
 
 `perSheet(b, len) = max(⌊W/b⌋·⌊L/len⌋, ⌊L/b⌋·⌊W/len⌋)`, листов на позицию = `ceil(qty / perSheet)`.
 Деталь длиннее большей стороны листа делится `splitLen(L)` на `n` равных частей со стыком внахлёст `shOv()` (решение 23):
-`pl = ⌈(L + (n−1)·ov) / n⌉`, листов = `ceil(qty·n / perSheet(b, pl))`, пог. м и м² — по частям. «Нужен стык» без расчёта —
+`pl = ⌈(L + (n−1)·ov) / n⌉` (`item.parts` ≥ 2 — не меньше стольких частей, даже если влезает), листов = `ceil(qty·n / perSheet(b, pl))`, пог. м и м² — по частям. «Нужен стык» без расчёта —
 только если нахлёст ≥ половины листа. Метки частей — `partLabels(it, n)`.
 
 ## PDF

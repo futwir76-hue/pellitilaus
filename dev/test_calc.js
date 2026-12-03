@@ -58,6 +58,12 @@ ok(!c.tooLong && c.n === 2 && c.pl === 1600 && c.ov === 200 && c.per === 3 && c.
   'длиннее листа: 3000 → 2 × 1600 (нахлёст 200), 4 части → 2 листа, пог. м с нахлёстом', c);
 for (const [L, n, pl] of [[2500, 1, 2500], [3400, 2, 1800], [4800, 2, 2500], [4801, 3, 1734], [6000, 3, 2134]]) {
   const sp = M.splitLen(L); ok(sp && sp.n === n && sp.pl === pl && sp.pl <= 2500, `деление ${L} → ${n} × ${pl}`, sp); }
+ok(M.splitLen(2400, 2).n === 2 && M.splitLen(2400, 2).pl === 1300, 'вручную 2 части: 2400 → 2 × 1300 (влезает в лист, но делим)');
+ok(M.splitLen(6000, 2).n === 3 && M.splitLen(2400, '').n === 1 && M.splitLen(2400, 1).n === 1, 'вручную меньше нужного — берётся нужное; пусто или 1 — авто');
+c = M.itemCalc({ prof: P('angle'), len: 2400, qty: 3, parts: 2 });
+ok(c.n === 2 && c.pl === 1300 && near(c.jm, 7.8) && c.sheets === Math.ceil(6 / M.perSheet(100, 1300)), 'позиция «Частей 2»: 3 шт → 6 частей по 1300', c);
+const sp2 = M.sanitizeItem({ prof: P('angle'), len: 1, qty: 1, parts: '3' }), sp3 = M.sanitizeItem({ prof: P('angle'), len: 1, qty: 1, parts: 12 });
+ok(sp2.parts === 3 && !('parts' in sp3), 'sanitizeItem: «Частей» 2–9');
 S.sheet = { w: 1250, l: 2500, ov: 100 }; ok(M.splitLen(3400).pl === 1750, 'свой нахлёст 100: 3400 → 2 × 1750');
 S.sheet = { w: 1250, l: 2500, ov: 1300 }; ok(M.splitLen(3400) === null && M.itemCalc({ prof: P('angle'), len: 3400, qty: 1 }).tooLong, 'нахлёст ≥ половины листа → «нужен стык», без деления');
 S.sheet = { w: 1250, l: 2500 };

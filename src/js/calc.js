@@ -8,9 +8,12 @@ function perSheet(b,len){if(!(b>0&&len>0))return 0;const W=shW(),Lg=shL();return
 /* деталь длиннее листа делится на n равных частей со стыком внахлёст (S.sheet.ov, по умолчанию 200 мм):
    длина части = (L + (n − 1)·нахлёст) / n, n — наименьшее, при котором часть влезает в лист. 3400 → 2 × 1800 */
 const shOv=()=>{const v=num(S.sheet.ov,200);return v>=0?v:200};
-function splitLen(L){const M=Math.max(shW(),shL()),ov=shOv();if(!(L>M))return{n:1,pl:L,ov:0};if(ov>=M/2)return null;const n=Math.ceil((L-ov)/(M-ov));return{n,pl:Math.ceil((L+(n-1)*ov)/n),ov}}
-function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),sp=splitLen(L)||{n:1,pl:L,ov:0},n=sp.n,pl=sp.pl,m2=b*pl*n*q/1e6,per=perSheet(b,pl);
-  return{b,L,n,pl,ov:sp.ov,jm:pl*n*q/1000,m2,kg:m2*th*7.85,q,per,sheets:per>0?Math.ceil(q*n/per):null,noLen:!(L>0),tooLong:!splitLen(L)}}
+// parts — «Частей» у позиции: 2…9 вручную (даже если влезает в лист), иначе авто; меньше нужного не бывает
+function splitLen(L,parts){const M=Math.max(shW(),shL()),ov=shOv(),k=Math.round(num(parts));
+  if(!(L>M)){if(k>=2&&L>0){const pl=Math.ceil((L+(k-1)*ov)/k);if(pl>ov)return{n:k,pl,ov}}return{n:1,pl:L,ov:0}}
+  if(ov>=M/2)return null;const n=Math.max(Math.ceil((L-ov)/(M-ov)),k>=2?k:1);return{n,pl:Math.ceil((L+(n-1)*ov)/n),ov}}
+function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),sp=splitLen(L,it.parts)||{n:1,pl:L,ov:0},n=sp.n,pl=sp.pl,m2=b*pl*n*q/1e6,per=perSheet(b,pl);
+  return{b,L,n,pl,ov:sp.ov,jm:pl*n*q/1000,m2,kg:m2*th*7.85,q,per,sheets:per>0?Math.ceil(q*n/per):null,noLen:!(L>0),tooLong:!splitLen(L,it.parts)}}
 // метки частей: A12V/1, A12V/2 (без метки — /1, /2)
 const partLabels=(it,n)=>Array.from({length:n},(_,k)=>`${itemLabel(it)}/${k+1}`).join(', ');
 function totals(){return S.order.items.reduce((a,it)=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null)a.unknown=true;else a.sheets+=c.sheets;return a},{q:0,jm:0,m2:0,kg:0,sheets:0,unknown:false})}
