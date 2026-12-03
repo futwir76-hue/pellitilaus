@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pellitilaus — макет «Профиль»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@700&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  рабочий инструмент монтажника: просто, точно, крупно, под палец в перчатке
+   IDEA   бумажный бланк заказа жестянщика: клетчатое поле чертежа, под ним одна графа за раз
+   PICTURE живое сечение профиля крупно на клетке, сверху и всегда на виду
+   COLOUR графитовая полоса, белый лист в клетку, чёрная тушь, красный маркер окраски, жёлтый «хай-виз» для действий
+   TYPE   Fira Sans Condensed 700 для заголовков и цифр, Fira Sans для текста
+   LAYOUT телефон: шапка, чертёж (липкий), одна панель, внизу кнопка «В заказ» */
+:root{color-scheme:light dark;--bg:light-dark(#e8e8e3,#111416);--sheet:light-dark(#fff,#1b1f22);--ink:light-dark(#121518,#eceeec);--mute:light-dark(#575d62,#a3aaaf);--line:light-dark(#cdd0ca,#363c41);--grid:light-dark(#eaeeec,#22272b);--grid2:light-dark(#d5dcd8,#2e3439);--paint:light-dark(#d2341a,#ff6d4f);--hv:#d6ef1d;--hvink:#121518;--band:#1c2125;--field:light-dark(#fff,#15181b);--soft:light-dark(#f3f3ef,#202528);--tab:light-dark(#7a8a96,#8fa0ad);--sel:light-dark(#1f6fd1,#6aa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Fira Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Fira Sans Condensed","Fira Sans",Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.seg button:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
+.pri{background:var(--hv);color:var(--hvink);border-color:var(--hv);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#f1f3f0;padding:12px 16px 0}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{margin:0;font-size:26px;line-height:1.05}
+.top p{margin:2px 0 10px;color:#b8bfc3;font-size:14px}
+.cmp{display:flex;border:1px solid #4a5258;border-radius:8px;overflow:hidden}
+.cmp button{background:none;border:0;color:#dfe3e0;min-height:40px;padding:0 12px;cursor:pointer;font-weight:600}
+.cmp button[aria-pressed=true]{background:var(--hv);color:var(--hvink)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs span{flex:none;padding:10px 12px;border-radius:8px 8px 0 0;color:#b8bfc3;font-weight:600;font-size:15px}
+.tabs .on{background:var(--bg);color:var(--ink)}
+.tabs .badge{display:inline-block;background:var(--hv);color:var(--hvink);padding:0 6px;border-radius:9px;padding:0 6px;font-size:12px;margin-left:3px}
+.sample{font-size:13px;color:var(--mute);margin:8px 16px 0}
+</style>
+<header class="top">
+  <div class="hrow">
+    <div><h1>Pellitilaus</h1><p>Макет новой вкладки «Профиль»</p></div>
+    <div class="cmp" role="group" aria-label="Сравнение"><button id="mOld" aria-pressed="false">Сейчас</button><button id="mNew" aria-pressed="true">Новое</button></div>
+  </div>
+  <nav class="tabs" aria-hidden="true"><span class="on">Профиль</span><span>Заказ<span class="badge">3</span></span><span>Лист заказа</span><span>Эскиз</span></nav>
+</header>
+<p class="sample">Пример: порог из трёх сторон. Это только макет: данные не сохраняются, в заказ ничего не уходит.</p>
+
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:8px 12px 110px}
+.prow{display:flex;gap:8px;align-items:center;margin:6px 0 8px}
+.prow input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 10px;font-size:16px;font-weight:600}
+.figbox{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:4px}
+.fig{position:relative;height:clamp(180px,32vh,260px);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  background-color:var(--sheet);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);background-size:12px 12px,12px 12px,60px 60px,60px 60px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.rd{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;font-size:14px;color:var(--mute);padding:6px 2px 8px}
+.rd b{font:700 22px "Fira Sans Condensed",Arial;color:var(--ink)}
+.hint{font-size:13px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sheet)}
+.seg button{min-height:46px;border:0;background:none;cursor:pointer;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.seg small{display:block;font-weight:400;font-size:12px;opacity:.75;line-height:1}
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:8px}
+</style>
+<main class="wrap" id="vNew">
+  <div class="prow"><input id="pname" value="Порог" aria-label="Название профиля"><button class="btn" id="bTpl">Шаблоны ▾</button></div>
+  <div class="figbox">
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Чертёж профиля"></svg></div>
+    <div class="rd"><span>Развёртка <b id="rBlank">0</b> мм</span><span id="rInfo"></span></div>
+  </div>
+  <div class="seg" role="group" aria-label="Что править">
+    <button data-p="sides" aria-pressed="true">Стороны<small id="sSides"></small></button>
+    <button data-p="dims" aria-pressed="false">Размеры<small id="sDims">1</small></button>
+    <button data-p="ends" aria-pressed="false">Торцы<small id="sEnds">нет</small></button>
+  </div>
+
+<style>
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ch{min-height:44px;min-width:52px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer;font:700 17px "Fira Sans Condensed",Arial}
+.ch.on{background:color-mix(in srgb,var(--sel) 12%,var(--sheet));color:var(--sel);border-color:var(--sel)}
+.ch small{display:block;font:400 11px "Fira Sans",Arial;opacity:.7;line-height:1}
+.ang{font-size:14px;color:var(--mute);white-space:nowrap}
+.card{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.ctop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ctop h2{margin:0;font-size:22px}
+.nav{display:flex;gap:6px}
+.nav .btn{min-width:44px;padding:0}
+.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px}
+.f>span{font-size:14px;color:var(--mute)}
+.in{display:flex;align-items:center;gap:6px}
+.in input{width:100%;max-width:130px;min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 10px;font:700 20px "Fira Sans Condensed",Arial}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{min-height:40px;min-width:44px;padding:0 10px;border:1px solid var(--line);border-radius:20px;background:var(--soft);cursor:pointer}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.tools{display:flex;gap:8px;margin-top:12px}
+.tools .btn{flex:1}
+.tools .more{flex:none;width:56px;font-size:20px}
+</style>
+  <section class="panel" id="pSides">
+    <div class="chain" id="chain"></div>
+    <div class="card" id="card"></div>
+    <div class="tools"><button class="btn" id="bAdd">+ Сторона</button><button class="btn" id="bUndo">↩ Отменить</button><button class="btn more" id="bMore" aria-label="Ещё действия">⋯</button></div>
+    <p class="hint">Нажми на сторону на чертеже или в цепочке — откроется только её карточка.</p>
+  </section>
+
+<style>
+.dimrow{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.dimrow b{font:700 20px "Fira Sans Condensed",Arial}
+</style>
+  <section class="panel" id="pDims" hidden>
+    <div class="dimrow"><span>Высота, точки 1 → 4 &nbsp;↕</span><span><b id="dimV">0</b> мм</span></div>
+    <p class="hint">Габарит между двумя точками. Здесь же: выбор точек касанием чертежа, ↔ ↕ ⤢, «Меняется: сторона / угол» — всё как сейчас, только в своей панели.</p>
+    <div class="tools"><button class="btn">+ Размер</button></div>
+  </section>
+
+<style>
+.iso{height:190px;position:relative;margin-top:10px;border:1px dashed var(--line);border-radius:8px;background:var(--soft)}
+.iso svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:13px;color:var(--mute);margin:4px 0 0}
+.wip{border:1px dashed var(--mute);border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:10px;background:var(--soft)}
+.off{opacity:.45;pointer-events:none}
+</style>
+  <section class="panel" id="pEnds" hidden>
+    <div class="wip"><b>В разработке.</b> Параметры торцов уточняем по замерам и фото готовых изделий. Ниже — как это будет выглядеть, пример: левый торец на стороне 2.</div>
+    <div class="card off" style="margin:0;border:0;padding:0" aria-disabled="true">
+      <div class="f"><span>Где</span><div class="pills" id="eWhere"></div></div>
+      <div class="f"><span>Какие стороны</span><div class="pills" id="eSides"></div></div>
+      <div class="f"><span>Высота</span><div class="in"><input id="eH" inputmode="numeric" value="20" disabled><span>мм</span></div></div>
+      <div class="f"><span>Куда</span><div class="pills" id="eDir"></div></div>
+    </div>
+    <div class="iso"><svg id="iso" aria-label="Вид в объёме"></svg></div>
+    <p class="cap">Вид в объёме (пример) — для поставщика, пойдёт в PDF.</p>
+    <div class="iso"><svg id="flat" aria-label="Выкройка заготовки"></svg></div>
+    <p class="cap">Выкройка: язычки торцов, пунктир — линии гиба, красное — надрезы.</p>
+  </section>
+</main>
+
+<style>
+.old{max-width:560px;margin:0 auto;padding:8px 12px 40px}
+.old h2{font-size:20px;margin:18px 0 6px}
+.old .row{display:flex;gap:8px;align-items:center;padding:4px 0}
+.old .row span{flex:1;font-size:14px;color:var(--mute)}
+.old input,.old select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 8px;width:110px}
+.old .bt{display:flex;flex-wrap:wrap;gap:6px}
+.old .fl{display:grid;gap:2px;margin:6px 0}
+.old .fl input{width:100%}
+.oldnote{background:var(--hv);color:var(--hvink);border-radius:8px;padding:8px 10px;font-size:14px}
+</style>
+<main class="old" id="vOld" hidden>
+  <p class="oldnote">Так сейчас: всё одной лентой. Прокрути вниз — до кнопки «Добавить» далеко.</p>
+  <div class="fig"><svg id="svgOld"></svg></div>
+  <div id="oldBody"></div>
+</main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--band);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.bar>div{max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bar .sum{flex:1;color:#cfd5d2;font-size:14px;line-height:1.25}
+.bar .sum b{color:#fff}
+.bar .pri{min-height:50px;font-size:17px;padding:0 18px}
+.shade{position:fixed;inset:0;background:#0008;z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--sheet);border-radius:16px 16px 0 0;max-height:88vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+.sheet>div{max-width:560px;margin:0 auto}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet h2{margin:0 0 10px;font-size:24px}
+.sheet .card{border:0;padding:0;margin:0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lab{display:grid;gap:3px;font-size:14px;color:var(--mute)}
+.lab input,.lab select{min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 10px;font-size:17px;color:var(--ink);width:100%}
+.lab input.req{border-color:var(--paint)}
+details{border-top:1px solid var(--line);padding-top:8px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.side4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.side4 .pill{border-radius:8px;min-height:48px;font:700 18px "Fira Sans Condensed",Arial}
+.menu{display:grid;gap:6px}
+.menu .btn{text-align:left;min-height:50px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--sheet);padding:10px 16px;border-radius:8px;z-index:40}
+</style>
+<div class="bar" id="bar"><div><div class="sum" id="barSum"></div><button class="btn pri" id="bOrder">В заказ →</button></div></div>
+<div class="shade" id="shade" hidden></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true"><div id="sheetIn"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const P={L:[40,160,40],A:[135,135],D:[-1,-1],rot:45,paint:1};
+const WIP=true; /* торцы: в разработке — панель показывает пример, параметры заглушены */
+const E={where:WIP?'left':'none',sides:[1],h:20,dir:'in'};
+const O={len:'',qty:1,col:'RAL 9006',grp:'Ovet',door:12,side:'V'};
+let sel=1,panel='sides',hist=[];
+const save=()=>{hist.push(JSON.stringify(P));if(hist.length>30)hist.shift()};
+
+function pts(){let x=0,y=0,t=P.rot*Math.PI/180;const r=[[0,0]];
+  P.L.forEach((l,i)=>{x+=l*Math.cos(t);y+=l*Math.sin(t);r.push([x,y]);if(i<P.A.length)t+=P.D[i]*(180-P.A[i])*Math.PI/180});return r}
+function inward(p,i,dir){const a=p[i],b=p[i+1];let nx=-(b[1]-a[1]),ny=b[0]-a[0];const n=Math.hypot(nx,ny)||1;nx/=n;ny/=n;
+  const cx=p.reduce((s,q)=>s+q[0],0)/p.length,cy=p.reduce((s,q)=>s+q[1],0)/p.length,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+  if((cx-mx)*nx+(cy-my)*ny<0){nx=-nx;ny=-ny}return dir==='out'?[-nx,-ny]:[nx,ny]}
+const endsOn=()=>E.where!=='none'&&E.sides.length;
+const endsMain=()=>!WIP&&endsOn();
+function tabs(p,demo){if(!(demo?endsOn():endsMain()))return[];return E.sides.filter(i=>i<P.L.length).map(i=>{const n=inward(p,i,E.dir),a=p[i],b=p[i+1],h=+E.h||0;
+  return{i,q:[a,b,[b[0]+n[0]*h,b[1]+n[1]*h],[a[0]+n[0]*h,a[1]+n[1]*h]]}})}
+
+function draw(svg,interactive){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;const p=pts(),tb=tabs(p);
+  const all=p.concat(...tb.map(t=>t.q));let x0=Math.min(...all.map(q=>q[0])),x1=Math.max(...all.map(q=>q[0])),y0=Math.min(...all.map(q=>q[1])),y1=Math.max(...all.map(q=>q[1]));
+  const pad=46,k=Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad)/((y1-y0)||1)),ox=(W-(x1-x0)*k)/2-x0*k,oy=(H+(y1-y0)*k)/2+y0*k;
+  const X=q=>[ox+q[0]*k,oy-q[1]*k];let s=`<defs><pattern id="ht${interactive?1:0}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="1.4" opacity=".45"/></pattern></defs>`;
+  tb.forEach(t=>{const q=t.q.map(X);s+=`<polygon points="${q.map(v=>v.join(',')).join(' ')}" fill="url(#ht${interactive?1:0})" stroke="var(--mute)" stroke-dasharray="4 3" style="color:var(--ink)"/>`;
+    const c=[(q[2][0]+q[3][0])/2,(q[2][1]+q[3][1])/2];s+=`<text x="${c[0]}" y="${c[1]+16}" text-anchor="middle" font-size="12" fill="var(--mute)">торец ${esc(E.h)}</text>`});
+  const sp=p.map(X);
+  P.L.forEach((l,i)=>{const a=sp[i],b=sp[i+1],on=interactive&&i===sel;
+    if(on)s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--sel)" stroke-opacity=".16" stroke-width="14" stroke-linecap="round"/>`;
+    s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${on?'var(--sel)':'var(--ink)'}" stroke-width="${on?2.6:2}" stroke-linecap="round"/>`;
+    const n=inward(p,i,'in'),m=[(a[0]+b[0])/2-n[0]*20,(a[1]+b[1])/2+n[1]*20];
+    s+=`<text x="${m[0]}" y="${m[1]+6}" text-anchor="middle" font-family="Fira Sans Condensed, Arial, sans-serif" font-weight="700" font-size="17" fill="${on?'var(--sel)':'var(--ink)'}" paint-order="stroke" stroke="var(--sheet)" stroke-width="4">${esc(l)}</text>`});
+  /* окрашенная сторона — снаружи */
+  P.L.forEach((l,i)=>{const n=inward(p,i,'in'),a=sp[i],b=sp[i+1],d=3.5;s+=`<line x1="${a[0]-n[0]*d}" y1="${a[1]+n[1]*d}" x2="${b[0]-n[0]*d}" y2="${b[1]+n[1]*d}" stroke="var(--paint)" stroke-width="1.2" stroke-opacity=".85"/>`});
+  P.A.forEach((a,i)=>{const v=sp[i+1],n1=inward(p,i,'in'),n2=inward(p,i+1,'in'),nx=(n1[0]+n2[0]),ny=(n1[1]+n2[1]),m=Math.hypot(nx,ny)||1;
+    s+=`<text x="${v[0]+nx/m*24}" y="${v[1]-ny/m*24+5}" text-anchor="middle" font-size="13" fill="var(--mute)">${esc(a)}°</text>`});
+  sp.forEach((v,i)=>{s+=`<circle cx="${v[0]}" cy="${v[1]}" r="${i===0?3.5:2}" fill="var(--ink)"/>`});
+  if(interactive)P.L.forEach((l,i)=>{const a=sp[i],b=sp[i+1];s+=`<line data-s="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="34" style="cursor:pointer"/>`});
+  svg.innerHTML=s}
+
+function drawIso(){const svg=$('#iso'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const p=pts(),tb=tabs(p,true),Lz=260,cx=Math.cos(Math.PI/5)*.55,cy=Math.sin(Math.PI/5)*.55;
+  const pr=(q,z)=>[q[0]+z*cx,q[1]+z*cy];const raw=[];p.forEach(q=>{raw.push(pr(q,0),pr(q,Lz))});tb.forEach(t=>t.q.forEach(q=>{raw.push(pr(q,0),pr(q,Lz))}));
+  const x0=Math.min(...raw.map(q=>q[0])),x1=Math.max(...raw.map(q=>q[0])),y0=Math.min(...raw.map(q=>q[1])),y1=Math.max(...raw.map(q=>q[1]));
+  const k=Math.min((W-30)/(x1-x0),(H-30)/(y1-y0)),ox=(W-(x1-x0)*k)/2-x0*k,oy=(H+(y1-y0)*k)/2+y0*k,S=(q,z)=>{const v=pr(q,z);return[ox+v[0]*k,oy-v[1]*k]};
+  const poly=(a,f,st)=>`<polygon points="${a.map(v=>v.join(',')).join(' ')}" fill="${f}" stroke="${st||'var(--ink)'}" stroke-width="1.3" stroke-linejoin="round"/>`;let s='';
+  const zs=[];if(E.where==='right'||E.where==='both')zs.push(Lz);
+  tb.forEach(t=>{if(zs.includes(Lz))s+=poly(t.q.map(q=>S(q,Lz)),'var(--grid2)','var(--mute)')});
+  P.L.forEach((l,i)=>{s+=poly([S(p[i],0),S(p[i+1],0),S(p[i+1],Lz),S(p[i],Lz)],i%2?'var(--sheet)':'var(--grid)')});
+  if(E.where==='left'||E.where==='both')tb.forEach(t=>{s+=poly(t.q.map(q=>S(q,0)),'color-mix(in srgb,var(--sel) 30%,var(--sheet))','var(--sel)')});
+  s+=`<text x="8" y="16" font-size="12" fill="var(--mute)">левый торец — спереди</text>`;svg.innerHTML=s}
+
+function drawFlat(){const svg=$('#flat'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const tot=P.L.reduce((a,b)=>a+ +b,0),h=+E.h||0;
+  const L=600,lh=['left','both'].includes(E.where)&&endsOn()?h:0,rh=['right','both'].includes(E.where)&&endsOn()?h:0;
+  const k=Math.min((W-60)/(L+lh+rh),(H-40)/tot),x0=(W-(L+lh+rh)*k)/2+lh*k,y0=(H-tot*k)/2;let s='',c=0;
+  s+=`<rect x="${x0}" y="${y0}" width="${L*k}" height="${tot*k}" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.4"/>`;
+  P.L.forEach((l,i)=>{const y=y0+c*k,hh=l*k;if(E.sides.includes(i)&&endsOn()){
+      if(lh)s+=`<rect x="${x0-lh*k}" y="${y}" width="${lh*k}" height="${hh}" fill="color-mix(in srgb,var(--sel) 30%,var(--sheet))" stroke="var(--sel)" stroke-width="1.2"/><line x1="${x0}" y1="${y}" x2="${x0}" y2="${y+hh}" stroke="var(--ink)" stroke-dasharray="4 3"/>`;
+      if(rh)s+=`<rect x="${x0+L*k}" y="${y}" width="${rh*k}" height="${hh}" fill="color-mix(in srgb,var(--sel) 30%,var(--sheet))" stroke="var(--sel)" stroke-width="1.2"/><line x1="${x0+L*k}" y1="${y}" x2="${x0+L*k}" y2="${y+hh}" stroke="var(--ink)" stroke-dasharray="4 3"/>`;}
+    c+=+l;if(i<P.L.length-1){const yy=y0+c*k;s+=`<line x1="${x0}" y1="${yy}" x2="${x0+L*k}" y2="${yy}" stroke="var(--mute)" stroke-dasharray="6 4"/>`;
+      if(endsOn()&&(E.sides.includes(i)||E.sides.includes(i+1))){if(lh)s+=`<line x1="${x0-lh*k-4}" y1="${yy}" x2="${x0}" y2="${yy}" stroke="var(--paint)" stroke-width="2.4"/>`;if(rh)s+=`<line x1="${x0+L*k}" y1="${yy}" x2="${x0+(L+rh)*k+4}" y2="${yy}" stroke="var(--paint)" stroke-width="2.4"/>`}}
+    s+=`<text x="${x0+L*k/2}" y="${y+hh/2+4}" text-anchor="middle" font-size="12" fill="var(--mute)">${i+1}: ${esc(l)}</text>`});
+  s+=`<text x="${W/2}" y="${y0-6}" text-anchor="middle" font-size="12" fill="var(--mute)">длина L${lh?' + '+h:''}${rh?' + '+h:''} · ширина ${tot}</text>`;svg.innerHTML=s}
+
+const angOpts=[45,90,120,135,150];
+function card(){const i=sel,n=P.L.length;let h=`<div class="ctop"><h2>Сторона ${i+1}</h2><div class="nav"><button class="btn" data-a="prev" aria-label="Предыдущая"${i?'':' disabled'}>‹</button><button class="btn" data-a="next" aria-label="Следующая"${i<n-1?'':' disabled'}>›</button><button class="btn" data-a="del" aria-label="Удалить сторону"${n>1?'':' disabled'}>🗑</button></div></div>
+  <div class="f"><span>Длина</span><div class="in"><input id="cL" inputmode="decimal" value="${esc(P.L[i])}"><span>мм</span></div></div>`;
+  if(i<n-1)h+=`<div class="f"><span>Гиб ${i+1}–${i+2}</span><div class="in"><input id="cA" inputmode="decimal" value="${esc(P.A[i])}"><span>°</span></div></div>
+  <div class="f"><span></span><div class="pills">${angOpts.map(a=>`<button class="pill" data-ang="${a}" aria-pressed="${P.A[i]==a}">${a}°</button>`).join('')}<button class="pill" data-ang="0" aria-pressed="${P.A[i]==0}">загиб</button></div></div>
+  <div class="f"><span>Куда гнуть</span><div class="pills"><button class="pill" data-dir="1" aria-pressed="${P.D[i]>0}">↶ влево</button><button class="pill" data-dir="-1" aria-pressed="${P.D[i]<0}">↷ вправо</button></div></div>`;
+  else h+=`<p class="hint" style="margin:0">Последняя сторона — гиба после неё нет. «+ Сторона» добавит следующую.</p>`;
+  $('#card').innerHTML=h}
+function chain(){$('#chain').innerHTML=P.L.map((l,i)=>`<button class="ch${i===sel?' on':''}" data-s="${i}"><small>${i+1}</small>${esc(l)}</button>`+(i<P.A.length?`<span class="ang">${P.A[i]}°${P.D[i]>0?'↶':'↷'}</span>`:'')).join('')}
+function ends(){const wh=[['none','нет'],['left','левый'],['right','правый'],['both','оба']];
+  $('#eWhere').innerHTML=wh.map(([v,t])=>`<button class="pill" data-w="${v}" aria-pressed="${E.where===v}">${t}</button>`).join('');
+  $('#eSides').innerHTML=P.L.map((l,i)=>`<button class="pill" data-es="${i}" aria-pressed="${E.sides.includes(i)}">${i+1}</button>`).join('');
+  $('#eDir').innerHTML=[['in','внутрь'],['out','наружу']].map(([v,t])=>`<button class="pill" data-ed="${v}" aria-pressed="${E.dir===v}">${t}</button>`).join('');
+  const lbl={none:'нет',left:'левый',right:'правый',both:'оба'}[E.where];$('#sEnds').textContent=WIP?'скоро':endsOn()?lbl+' · '+E.sides.map(i=>i+1).join(','):'нет'}
+
+function all(){const p=pts(),tot=P.L.reduce((a,b)=>a+ +b,0);$('#rBlank').textContent=Math.round(tot);
+  $('#rInfo').textContent=`гибов ${P.A.length}`+(endsMain()?` · торцы ${E.h} мм`:'');$('#sSides').textContent=P.L.length;
+  $('#dimV').textContent=Math.round(Math.max(...p.map(q=>q[1]))-Math.min(...p.map(q=>q[1])));
+  chain();card();ends();draw($('#svg'),true);if(panel==='ends'){drawIso();drawFlat()}
+  $('#barSum').innerHTML=O.len?`<b>${esc($('#pname').value)}</b> · ${esc(O.len)} мм × ${esc(O.qty)}`:`<b>${esc($('#pname').value)}</b><br>длина ещё не задана`;
+  if(!$('#vOld').hidden)old()}
+
+function old(){draw($('#svgOld'),false);const n=P.L.length;let h=`<h2>Шаблоны ▾</h2><h2>Стороны</h2><div class="fl"><span class="hint">Название</span><input value="${esc($('#pname').value)}"></div>`;
+  for(let i=0;i<n;i++){h+=`<div class="row"><span>Сторона ${i+1}</span><input value="${P.L[i]}"> мм <button class="btn">×</button></div>`;
+    if(i<n-1)h+=`<div class="row"><span>Гиб ${i+1}–${i+2}</span><input value="${P.A[i]}"> ° <button class="btn">${P.D[i]>0?'влево':'вправо'}</button></div>`}
+  h+=`<p class="hint">Метки гибов от края: …</p><div class="bt">${['+ Сторона','Загиб в начале','Загиб в конце','Зеркало','Повернуть','Выровнять','Окраска','Отменить','Новый'].map(t=>`<button class="btn">${t}</button>`).join('')}</div>
+  <h2>Габаритные размеры</h2><div class="row"><span>Размер 1: точки 1→4</span><button class="btn">↔</button><button class="btn">↕</button><button class="btn">⤢</button></div><div class="row"><span>Меняется</span><select><option>сторона 3</option></select></div><button class="btn">+ Размер</button>
+  <h2>Позиция заказа</h2>${['Длина детали','Кол-во','Цвет','Толщина','Материал','Примечание','Лист, ширина','Лист, длина','Частей','Нахлёст'].map(t=>`<div class="fl"><span class="hint">${t}</span><input></div>`).join('')}
+  <div class="fl"><span class="hint">Добавить в: Ovet → Проём 12</span></div><div class="bt"><button class="btn">V</button><button class="btn">O</button><button class="btn">Y</button><button class="btn">A</button></div>
+  <div class="bt" style="margin-top:10px"><button class="btn pri">Добавить</button><button class="btn">В шаблоны</button></div>
+  <p class="oldnote" style="margin-top:12px">А если сюда ещё добавить торцы и дуги — станет ещё на экран-два длиннее.</p>`;$('#oldBody').innerHTML=h}
+
+function openSheet(h){$('#sheetIn').innerHTML='<div class="grab"></div>'+h;$('#sheet').hidden=$('#shade').hidden=false}
+function closeSheet(){$('#sheet').hidden=$('#shade').hidden=true}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+function orderSheet(){const g=O.grp==='Ovet';openSheet(`<h2>В заказ: ${esc($('#pname').value)}</h2><div class="card">
+  <div class="grid3"><label class="lab">Длина, мм *<input id="oLen" class="${O.len?'':'req'}" inputmode="numeric" value="${esc(O.len)}"></label><label class="lab">Кол-во<input id="oQty" inputmode="numeric" value="${esc(O.qty)}"></label><label class="lab">Цвет<input id="oCol" value="${esc(O.col)}"></label></div>
+  <label class="lab">Куда<select id="oGrp"><option value="">Без группы</option><option value="Ovet"${g?' selected':''}>Ovet — проёмы</option><option value="Kulmat"${O.grp==='Kulmat'?' selected':''}>Kulmat</option></select></label>
+  ${g?`<div class="lab">Проём ${O.door} · сторона<div class="side4">${['V','O','Y','A'].map(v=>`<button class="pill" data-sd="${v}" aria-pressed="${O.side===v}">${v}</button>`).join('')}</div></div>`:''}
+  <details><summary>Ещё: толщина, материал, лист… ▾</summary><div class="card" style="padding-top:6px">
+   <div class="grid3"><label class="lab">Толщина<select><option>0,5</option><option>0,6</option><option>0,7</option></select></label><label class="lab">Лист Ш<input value="1250"></label><label class="lab">Лист Д<input value="2500"></label></div>
+   <label class="lab">Материал<input value="Окрашенная сталь"></label><div class="grid3"><label class="lab">Частей<select><option>авто</option><option>2</option></select></label><label class="lab">Нахлёст<input value="200"></label></div><label class="lab">Примечание<input></label>
+   <p class="hint" style="margin:0">Это меняют редко — запоминается с прошлой позиции.</p></div></details>
+  <div class="tools"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="addOrder">Добавить${g?' '+O.door+O.side:''}</button></div></div>`)}
+function moreSheet(){openSheet(`<h2>Ещё</h2><div class="menu">${['Загиб в начале','Загиб в конце','Зеркально','Повернуть вид','Выровнять','Окраска на другую сторону','Сохранить в шаблоны','Новый профиль'].map(t=>`<button class="btn" data-a="mi">${t}</button>`).join('')}</div>`)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-s]');if(!b)return;const d=b.dataset;
+  if(d.s!==undefined){sel=+d.s;all();return}
+  if(d.p){panel=d.p;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));['sides','dims','ends'].forEach(k=>$('#p'+k[0].toUpperCase()+k.slice(1)).hidden=k!==panel);all();return}
+  if(d.ang!==undefined){save();P.A[sel]=+d.ang;all();return}
+  if(d.dir){save();P.D[sel]=+d.dir;all();return}
+  if(WIP&&(d.w||d.es!==undefined||d.ed))return;
+  if(d.w){E.where=d.w;all();return}
+  if(d.es!==undefined){const i=+d.es;E.sides=E.sides.includes(i)?E.sides.filter(x=>x!==i):E.sides.concat(i).sort();if(E.where==='none')E.where='both';all();return}
+  if(d.ed){E.dir=d.ed;all();return}
+  if(d.sd){O.side=d.sd;orderSheet();return}
+  switch(d.a||b.id){
+    case'prev':sel=Math.max(0,sel-1);break;case'next':sel=Math.min(P.L.length-1,sel+1);break;
+    case'del':save();P.L.splice(sel,1);P.A.splice(Math.min(sel,P.A.length-1),1);P.D.splice(Math.min(sel,P.D.length-1),1);E.sides=E.sides.filter(x=>x<P.L.length);sel=Math.min(sel,P.L.length-1);break;
+    case'bAdd':save();P.A.push(90);P.D.push(-1);P.L.push(30);sel=P.L.length-1;break;
+    case'bUndo':if(hist.length)Object.assign(P,JSON.parse(hist.pop()));sel=Math.min(sel,P.L.length-1);break;
+    case'bMore':moreSheet();return;case'bTpl':openSheet(`<h2>Шаблоны</h2><div class="menu">${['Порог','Г-отлив с загибом и капельником','Шляпный профиль','Угол 90°','Наличник'].map(t=>`<button class="btn" data-a="close">${t}</button>`).join('')}</div>`);return;
+    case'bOrder':orderSheet();return;case'close':case'mi':closeSheet();if(d.a==='mi')toast('В макете не работает: '+b.textContent);return;
+    case'addOrder':{const l=$('#oLen');if(!l.value){l.classList.add('req');l.focus();toast('Нужна длина детали');return}O.len=l.value;O.qty=$('#oQty').value||1;O.col=$('#oCol').value;
+      const g=O.grp==='Ovet';closeSheet();toast('Добавлено'+(g?': '+O.door+O.side:'')+' — '+O.len+' мм');if(g){const s=['V','O','Y','A'];O.side=s[(s.indexOf(O.side)+1)%4]}O.len='';break}
+    case'mOld':case'mNew':{const isOld=b.id==='mOld';$('#mOld').setAttribute('aria-pressed',isOld);$('#mNew').setAttribute('aria-pressed',!isOld);$('#vOld').hidden=!isOld;$('#vNew').hidden=isOld;$('#bar').hidden=isOld;break}
+    default:return}
+  all()});
+$('#shade').addEventListener('click',closeSheet);
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='oGrp'){O.grp=t.value;O.len=$('#oLen').value;orderSheet()}});
+document.addEventListener('input',e=>{const t=e.target,v=parseFloat(String(t.value).replace(',','.'));
+  if(t.id==='cL'&&v>0){P.L[sel]=v;draw($('#svg'),true);chain();all2()}
+  if(t.id==='cA'&&v>=0&&v<=180){P.A[sel]=v;draw($('#svg'),true);chain();all2()}
+  if(t.id==='eH'&&v>=0){E.h=v;all()}
+  if(t.id==='pname')all()});
+function all2(){$('#rBlank').textContent=Math.round(P.L.reduce((a,b)=>a+ +b,0));if(panel==='ends'){drawIso();drawFlat()}}
+document.addEventListener('focusin',e=>{if(e.target.id==='cL'||e.target.id==='cA')save()});
+const ro=new ResizeObserver(()=>all());ro.observe($('#fig'));
+all();
+}
+</script>
+</body>
+</html>
