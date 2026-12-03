@@ -6,9 +6,9 @@
 <title>Pellitilaus</title>
 <meta name="theme-color" content="#1c2125">
 <meta name="description" content="Flashing order tool: draw sheet-metal profiles, build an order, export a PDF. Works offline.">
-<link rel="manifest" href="../../manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="../../icons/icon-192.png">
-<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pellitilaus">
@@ -223,7 +223,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}#bDim.flash{animation:none}}
 </style>
 </head>
-<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v1.17.2 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v1.18.0</a></div>
+<body>
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -269,6 +269,8 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
         <button class="btn" data-act="addSide" data-t="addSide"></button>
         <button class="btn" data-act="hemStart" data-t="hemStart"></button>
         <button class="btn" data-act="hemEnd" data-t="hemEnd"></button>
+        <button class="btn" data-act="nekStart" data-t="nekStart"></button>
+        <button class="btn" data-act="nekEnd" data-t="nekEnd"></button>
         <button class="btn" data-act="mirror" data-t="mirror"></button>
         <button class="btn" data-act="rot" data-t="rot"></button>
         <button class="btn" data-act="level" data-t="level"></button>
@@ -769,8 +771,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const PREV='1.17.1';
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.17.2',DATA_V=2;
+const PREV='1.17.2';
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.18.0',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
@@ -868,6 +870,10 @@ const UI_RU={
  addSide:'+ Сторона',
  hemStart:'+ Загиб в начале',
  hemEnd:'+ Загиб в конце',
+ nekStart:'+ Подгиб 165° в начале',
+ nekEnd:'+ Подгиб 165° в конце',
+ nekShort:'Крайняя сторона короткая: для подгиба 10 мм нужно больше 20 мм',
+ nekHem:'На этом краю загиб 180° — подгиб не ставится',
  mirror:'Зеркально',
  rot:'Повернуть вид',
  level:'Выровнять',
@@ -1132,6 +1138,10 @@ const UI_EN={
  addSide:'+ Side',
  hemStart:'+ Hem at start',
  hemEnd:'+ Hem at end',
+ nekStart:'+ Kink 165° at start',
+ nekEnd:'+ Kink 165° at end',
+ nekShort:'Edge side too short: a 10 mm kink needs more than 20 mm',
+ nekHem:'There is a 180° hem on this edge — no kink added',
  mirror:'Mirror',
  rot:'Rotate view',
  level:'Level view',
@@ -1396,6 +1406,10 @@ const UI_FI={
  addSide:'+ Sivu',
  hemStart:'+ Taite alkuun',
  hemEnd:'+ Taite loppuun',
+ nekStart:'+ Nekkaus alkuun',
+ nekEnd:'+ Nekkaus loppuun',
+ nekShort:'Reunasivu liian lyhyt: 10 mm nekkaus vaatii yli 20 mm',
+ nekHem:'Reunassa on 180° taite — nekkausta ei lisätä',
  mirror:'Peilaa',
  rot:'Käännä näkymää',
  level:'Suorista näkymä',
@@ -2120,11 +2134,16 @@ let toastT=0;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=f
 let clearArm=0,clearT=0,pdfArm=0,pdfT=0;
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
+// можно ли поставить подгиб на крайнюю сторону i: сторона длиннее 20 мм и на этом краю нет загиба 180°
+function nekOk(p,i){const b=p.bends[i===0?0:i-1];if(b&&p.segs.length>1&&num(b.a)<1){toast(t('nekHem'));return false}if(!(num(p.segs[i])>20)){toast(t('nekShort'));return false}return true}
 const A={
   addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);profChanged(true)},
   // загиб ложится на изнанку (d = −paint); в начале вид поворачивается на 180°, чтобы профиль остался на месте
   hemStart(){push();const p=S.prof;p.segs.unshift(10);p.bends.unshift({a:0,d:-p.paint});p.rot=((p.rot||0)+180)%360;dimShift(p,k=>k+1);profChanged(true)},
   hemEnd(){push();const p=S.prof;p.bends.splice(p.segs.length-1,0,{a:0,d:-p.paint});p.segs.push(10);profChanged(true)},
+  // nekkaus: подгиб края 10 мм на 165°, берётся из крайней стороны (развёртка та же); ложится на изнанку, как загиб
+  nekStart(){const p=S.prof;if(!nekOk(p,0))return;push();const d=-p.paint;p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a:165,d});p.rot=(((p.rot||0)-15*d)%360+360)%360;dimShift(p,k=>k+1);profChanged(true)},
+  nekEnd(){const p=S.prof,n=p.segs.length-1;if(!nekOk(p,n))return;push();p.segs[n]=num(p.segs[n])-10;p.bends.splice(n,0,{a:165,d:-p.paint});p.segs.push(10);profChanged(true)},
   del(i){push();const p=S.prof;p.segs.splice(i,1);p.bends.splice(Math.min(i,p.bends.length-1),1);p.bends.length=Math.max(0,p.segs.length-1);dimShift(p,(k,ty)=>ty>=2?(k===i?null:k>i?k-1:k):(k>i?k-1:k));profChanged(true)},
   dir(i){push();S.prof.bends[i].d*=-1;profChanged(true)},
   mirror(){push();S.prof.bends.forEach(b=>b.d*=-1);S.prof.paint*=-1;S.prof.rot=(540-(S.prof.rot||0))%360;profChanged(true)},
@@ -2564,7 +2583,7 @@ function start(){
   $('#bShare').hidden=!canShareFiles();
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)applyTheme()})}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))Promise.resolve().catch(()=>{});
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
   /* install hints */
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   let dismissed=false;try{dismissed=localStorage.getItem(KEY+'.inst')==='1'}catch(e){}
