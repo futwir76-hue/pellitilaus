@@ -992,6 +992,7 @@ const UI_RU={
  partsAuto:'авто',
  splitV:'{n} × {l} мм',
  jointV:'стык, нахлёст {o} мм',
+ addedPart:'Эта сторона уже есть — добавлено как часть: {l}',
  gSel:'Группа',
  partNo:'Деталь №'
 };
@@ -1236,6 +1237,7 @@ const UI_EN={
  partsAuto:'auto',
  splitV:'{n} × {l} mm',
  jointV:'joint, overlap {o} mm',
+ addedPart:'This side already exists — added as a piece: {l}',
  gSel:'Group',
  partNo:'Part no.'
 };
@@ -1480,6 +1482,7 @@ const UI_FI={
  partsAuto:'autom.',
  splitV:'{n} × {l} mm',
  jointV:'jatkos, limitys {o} mm',
+ addedPart:'Tämä puoli on jo tilauksessa – lisätty osana: {l}',
  gSel:'Ryhmä',
  partNo:'Osa nro'
 };
@@ -1723,7 +1726,7 @@ function splitLen(L,parts){const M=Math.max(shW(),shL()),ov=shOv(),k=Math.round(
 function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),sp=splitLen(L,it.parts)||{n:1,pl:L,ov:0},n=sp.n,pl=sp.pl,m2=b*pl*n*q/1e6,per=perSheet(b,pl);
   return{b,L,n,pl,ov:sp.ov,jm:pl*n*q/1000,m2,kg:m2*th*7.85,q,per,sheets:per>0?Math.ceil(q*n/per):null,noLen:!(L>0),tooLong:!splitLen(L,it.parts)}}
 // метки частей: A12V/1, A12V/2 (без метки — /1, /2)
-const partLabels=(it,n)=>Array.from({length:n},(_,k)=>`${itemLabel(it)}/${k+1}`).join(', ');
+const partLabels=(it,n)=>{const lb=itemLabel(it),sep=lb.includes('/')?'.':'/';return Array.from({length:n},(_,k)=>`${lb}${sep}${k+1}`).join(', ')};
 function totals(){return S.order.items.reduce((a,it)=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null)a.unknown=true;else a.sheets+=c.sheets;return a},{q:0,jm:0,m2:0,kg:0,sheets:0,unknown:false})}
 /* bend lines measured from the start edge (the dot), with direction relative to the painted side */
 function bendMarks(p){const out=[];let pos=0;const n=p.segs.length,ps=p.paint<0?-1:1;for(let i=0;i<n-1;i++){pos+=Math.max(0,num(p.segs[i]));const b=p.bends[i];if(!b)continue;const A=Math.min(180,Math.max(0,num(b.a,90)));if(A>179.5)continue;out.push({pos,A,up:(b.d<0?-1:1)===ps})}return out}
@@ -1738,8 +1741,11 @@ const grpById=id=>id?(S.order.groups||[]).find(g=>g.id===id)||null:null;
 const grpItems=id=>S.order.items.filter(it=>it.g===id);
 // следующий номер проёма / детали в группе
 const grpNext=id=>grpItems(id).reduce((m,it)=>Math.max(m,num(it.o)),0)+1;
+// одна сторона проёма из нескольких деталей (например 600 + 2000) — части: PE1Y/1, PE1Y/2 по порядку добавления
+const sameSide=it=>it.side?S.order.items.filter(x=>x.g===it.g&&num(x.o)===num(it.o)&&x.side===it.side):[];
 function itemLabel(it){const g=grpById(it.g);if(!g||!(num(it.o)>0))return'';
-  return g.kind==='open'?`${g.code||''}${num(it.o)}${it.side||''}`:`${g.code||g.name} ${num(it.o)}`}
+  if(g.kind!=='open')return`${g.code||g.name} ${num(it.o)}`;
+  const base=`${g.code||''}${num(it.o)}${it.side||''}`,ss=sameSide(it);return ss.length>1?`${base}/${ss.indexOf(it)+1}`:base}
 // позиции в порядке групп: группы по порядку создания, внутри — по номеру и стороне V O Y A; без группы — в конце
 function orderedItems(){const gs=S.order.groups||[],gi=id=>{const k=gs.findIndex(g=>g.id===id);return k<0?1e9:k};
   return S.order.items.map((it,i)=>({it,i,g:grpById(it.g)})).sort((a,b)=>gi(a.it.g)-gi(b.it.g)||(a.g&&b.g?num(a.it.o)-num(b.it.o)||SIDES.indexOf(a.it.side)-SIDES.indexOf(b.it.side):0)||a.i-b.i)}
@@ -1997,7 +2003,7 @@ const A={
     const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
     if(S.order.sample)S.order=newOrder();
     const g=grpById(S.item.g);if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(g.kind==='open'&&SIDES.includes(S.item.side))it.side=S.item.side}delete S.item.side;
-    let msg;if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;msg=t('updated',{n:itemLabel(it)||S.editIdx+1});S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);msg=itemLabel(it)?t('addedL',{l:itemLabel(it)}):t('added',{n:S.order.items.length})}
+    let msg;if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;msg=t('updated',{n:itemLabel(it)||S.editIdx+1});S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);msg=itemLabel(it)?t(sameSide(it).length>1?'addedPart':'addedL',{l:itemLabel(it)}):t('added',{n:S.order.items.length})}
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same=sameAs(it.prof,it.id);toast(msg+(same?' · '+t('sameHint',{l:same}):''));
     if(g&&g.kind!=='open')S.item.o=grpNext(g.id);

@@ -224,6 +224,7 @@ const UI_EN={
  partsAuto:'auto',
  splitV:'{n} × {l} mm',
  jointV:'joint, overlap {o} mm',
+ addedPart:'This side already exists — added as a piece: {l}',
  gSel:'Group',
  partNo:'Part no.'
 };

@@ -224,6 +224,7 @@ const UI_FI={
  partsAuto:'autom.',
  splitV:'{n} × {l} mm',
  jointV:'jatkos, limitys {o} mm',
+ addedPart:'Tämä puoli on jo tilauksessa – lisätty osana: {l}',
  gSel:'Ryhmä',
  partNo:'Osa nro'
 };

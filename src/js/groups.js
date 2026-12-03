@@ -7,8 +7,11 @@ const grpById=id=>id?(S.order.groups||[]).find(g=>g.id===id)||null:null;
 const grpItems=id=>S.order.items.filter(it=>it.g===id);
 // следующий номер проёма / детали в группе
 const grpNext=id=>grpItems(id).reduce((m,it)=>Math.max(m,num(it.o)),0)+1;
+// одна сторона проёма из нескольких деталей (например 600 + 2000) — части: PE1Y/1, PE1Y/2 по порядку добавления
+const sameSide=it=>it.side?S.order.items.filter(x=>x.g===it.g&&num(x.o)===num(it.o)&&x.side===it.side):[];
 function itemLabel(it){const g=grpById(it.g);if(!g||!(num(it.o)>0))return'';
-  return g.kind==='open'?`${g.code||''}${num(it.o)}${it.side||''}`:`${g.code||g.name} ${num(it.o)}`}
+  if(g.kind!=='open')return`${g.code||g.name} ${num(it.o)}`;
+  const base=`${g.code||''}${num(it.o)}${it.side||''}`,ss=sameSide(it);return ss.length>1?`${base}/${ss.indexOf(it)+1}`:base}
 // позиции в порядке групп: группы по порядку создания, внутри — по номеру и стороне V O Y A; без группы — в конце
 function orderedItems(){const gs=S.order.groups||[],gi=id=>{const k=gs.findIndex(g=>g.id===id);return k<0?1e9:k};
   return S.order.items.map((it,i)=>({it,i,g:grpById(it.g)})).sort((a,b)=>gi(a.it.g)-gi(b.it.g)||(a.g&&b.g?num(a.it.o)-num(b.it.o)||SIDES.indexOf(a.it.side)-SIDES.indexOf(b.it.side):0)||a.i-b.i)}

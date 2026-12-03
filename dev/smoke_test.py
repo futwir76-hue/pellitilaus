@@ -333,6 +333,9 @@ async def run(url):
         tx = await ev("orderText()")
         check(re.search(r'A(\d)A/1, A\1A/2', tx) is not None and re.search(r'2 osaa × 1\D?800 mm, limitys 200 mm', tx) is not None,
               'стык: метки частей и длина в тексте заказа', tx[:1500])
+        await page.fill('#ilen', '600'); await page.click('[data-act=addAt][data-s=A]')
+        labs = await ev("orderedItems().map(e=>itemLabel(e.it)).filter(l=>/A$|A\\//.test(l)).join(' ')")
+        check(re.search(r'A(\d)A/1 A\1A/2', labs) is not None, 'та же сторона ещё раз — части /1 и /2', labs)
 
         # откат: предыдущая версия открывается по ссылке в подвале и видит те же данные
         href = await ev("document.querySelector('#oldWrap').hidden?'':document.querySelector('#oldVer').getAttribute('href')")
