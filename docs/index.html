@@ -2468,7 +2468,12 @@ function skPaint(){const c=skc.getContext('2d'),k=devicePixelRatio||1;
       const q=V[V.length-1],h=Math.atan2(SK.cur[1]-q[1],SK.cur[0]-q[0]);let txt;
       if(V.length>1){const p0=V[V.length-2];let tt=(h-Math.atan2(q[1]-p0[1],q[0]-p0[0]))/RAD;while(tt>180)tt-=360;while(tt<-180)tt+=360;txt=Math.round(180-Math.abs(tt))+'°'}else txt=((Math.round(-h/RAD)%360+360)%360)+'°';
       if(skG())txt=Math.round(Math.hypot(SK.cur[0]-q[0],SK.cur[1]-q[1])/SK.z)+' '+t('mm')+' · '+txt;
-      c.font='600 14px "Fira Sans",Arial,sans-serif';c.fillStyle=ink;const tw=c.measureText(txt).width,tx=SK.cur[0]+10+tw>skc.width/k-4?SK.cur[0]-10-tw:SK.cur[0]+10;c.fillText(txt,tx,Math.max(16,SK.cur[1]-10))}
+      // плашка в углу поля (не под пальцем): слева сверху, а если палец там — справа сверху
+      c.font='700 18px "Fira Sans",Arial,sans-serif';const W=skc.width/k,tw=c.measureText(txt).width,bw=tw+28,bh=40,m=10;
+      let bx=m;if(SK.cur[0]<bx+bw+50&&SK.cur[1]<m+bh+50)bx=W-m-bw;
+      c.beginPath();c.moveTo(bx+10,m);c.arcTo(bx+bw,m,bx+bw,m+bh,10);c.arcTo(bx+bw,m+bh,bx,m+bh,10);c.arcTo(bx,m+bh,bx,m,10);c.arcTo(bx,m,bx+bw,m,10);c.closePath();
+      c.fillStyle=skCol('--soft');c.fill();c.strokeStyle=skCol('--paint');c.lineWidth=2;c.stroke();
+      c.fillStyle=ink;c.textBaseline='middle';c.fillText(txt,bx+14,m+bh/2+1);c.textBaseline='alphabetic'}
     skHemDraw(c,V,skCol('--paint'));c.fillStyle=ink;V.forEach(([x,y],i)=>{c.beginPath();c.arc(x,y,i?4:5.5,0,7);c.fill()});$('#skPh').hidden=V.length>0;return}
   line(SK.pts,skCol(SK.prof?'--mute':'--ink'),SK.prof?3:4);
   if(SK.prof)line(SK.prof._pts,skCol('--paint'),3);if(SK.base)skHemDraw(c,SK.base._pts,skCol('--paint'));
