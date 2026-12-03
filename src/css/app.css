@@ -25,6 +25,31 @@ h1,h2,.big{font-family:"Fira Sans Condensed","Fira Sans",Arial,sans-serif}
 .lang button:focus-visible{outline:3px solid var(--hv);outline-offset:-3px}
 .tabs{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:4px}
 .tabs a{flex:none;white-space:nowrap}
+/* группы: «Добавить в», кнопки сторон, окно группы, разделы заказа */
+.tgt h2{margin-top:18px}
+.opn{display:flex;gap:8px;align-items:center;margin-top:3px}
+.opn input{margin-top:0!important;width:7em;flex:none}
+.opn .btn{white-space:nowrap}
+.btn[hidden],.sides[hidden]{display:none}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.btn.side{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.15}
+.btn.side b{font:700 22px "Fira Sans Condensed","Fira Sans",Arial,sans-serif}
+.btn.side span{font-size:14px;font-weight:500}
+.gform{margin:12px 0;border:2px solid var(--hv)}
+.gform .skmode{display:flex;flex-wrap:wrap}
+.gform .skmode button{flex:1 1 auto}
+.lbl{display:inline-block;background:var(--ink);color:var(--sheet);border-radius:6px;padding:0 7px;font:700 16px/1.45 "Fira Sans Condensed","Fira Sans",Arial,sans-serif;vertical-align:1px}
+.grp{border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.grp>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 14px;cursor:pointer}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary:focus-visible{outline:3px solid var(--hv);outline-offset:1px;border-radius:10px}
+.grp .gn{flex:1;font:700 21px "Fira Sans Condensed","Fira Sans",Arial,sans-serif}
+.grp .gc{color:var(--mute);font-size:15px;white-space:nowrap}
+.grp[open] .tplv{transform:rotate(180deg)}
+.grp>.gacts{padding:0 12px 10px}
+.grp>.rows{padding:0 8px 8px}
+.op{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;padding:6px 4px 0;border-top:2px solid var(--line)}
+.op h4{margin:0;flex:1 1 100%;font:700 18px "Fira Sans Condensed","Fira Sans",Arial,sans-serif}
 @media(max-width:420px){.tabs{gap:0}.tabs a{padding:8px 9px;font-size:15px}.tabs .badge{margin-left:-2px}}
 @media(max-width:375px){.tabs a{padding:8px 5px;font-size:13.5px}}
 .tabs a{color:#dfe3e0;text-decoration:none;padding:8px 16px;min-height:44px;display:inline-flex;align-items:center;gap:8px;border-radius:8px 8px 0 0;font-weight:600}

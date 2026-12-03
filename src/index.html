@@ -84,6 +84,9 @@
         <label class="fl"><span data-t="sheetW"></span><input id="shW" inputmode="numeric" autocomplete="off"></label>
         <label class="fl"><span data-t="sheetL"></span><input id="shL" inputmode="numeric" autocomplete="off"></label>
       </div>
+      <div class="tgt" id="tgt"></div>
+      <div id="gfP"></div>
+      <div class="sides" id="sideBtns" hidden></div>
       <div class="acts"><button class="btn pri" data-act="add" id="bAdd"></button><button class="btn" data-act="saveLib" data-t="saveLib"></button></div>
     </div>
   </div>
@@ -112,8 +115,9 @@
     <div>
       <p class="note" id="sampleNote" data-t="sampleNote" hidden></p>
       <div class="tot" id="tot"></div>
+      <div id="gfO"></div>
       <div class="rows" id="rows"></div>
-      <div class="acts" style="margin-top:12px"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn" data-act="pdfImport" id="bPdfIn" data-t="pdfOpen"></button><button class="btn" data-act="clear" id="bClear" data-t="clear"></button><input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden></div>
+      <div class="acts" style="margin-top:12px"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn" data-act="gNewO" data-t="newGroup"></button><button class="btn" data-act="pdfImport" id="bPdfIn" data-t="pdfOpen"></button><button class="btn" data-act="clear" id="bClear" data-t="clear"></button><input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden></div>
     </div>
   </div>
 </section>
@@ -162,6 +166,7 @@
 </main>
 <p class="foot"><span data-t="localOnly"></span> · v<span id="ver"></span><span id="oldWrap" hidden> · <a id="oldVer" href="#"></a></span></p>
 <datalist id="angs"></datalist>
+<datalist id="gnames"><option value="Ovet"><option value="Ikkunat"><option value="Kulmat"><option value="Sokkeli"><option value="Räystäs"></datalist>
 <datalist id="cols"><option value="RAL 9002"><option value="RAL 9010"><option value="RAL 9006"><option value="RAL 7016"><option value="RAL 9005"><option value="RR20"><option value="RR33"></datalist>
 <div class="toast" id="toast" hidden role="status"></div>
 <script>

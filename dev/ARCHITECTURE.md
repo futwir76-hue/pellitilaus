@@ -4,7 +4,7 @@
 
 - `src/index.html` — только разметка (`<head>`, вкладки) и три метки: `/*FONTS*/`, `/*CSS*/`, `/*JS*/`;
 - `src/css/app.css` — все стили;
-- `src/js/**` — скрипт, 23 модуля.
+- `src/js/**` — скрипт, 25 модулей.
 
 `build.py` подставляет шрифты, стили и модули по списку `JS` (порядок задан там явно), вставляет jsPDF перед скриптом,
 ставит `__VERSION__` и `__PREV__`. Все модули идут подряд в **одном** блоке `{ … }` — это одна область видимости:
@@ -32,6 +32,7 @@
 | `geometry.js` | `geom`, `vtx`, симметрия и «Выровнять» (`isSym`, `needLevel`, `levelRot`), чертёж `svgProfile`, цвета экрана `pageSvg` |
 | `dims.js` | габаритные размеры: `fixDims`, `dimVal`, `dimSolve` (с `sideRaw`, `withAng`, `roots`, `dimPair`), `dimShift` |
 | `calc.js` | `blank`, `perSheet`, `itemCalc`, `totals`, `bendMarks`, `marksText`, `sidesText`, `angText`, размер листа `shW`/`shL` |
+| `groups.js` | группы деталей: `SIDES`, `grpList`, `grpById`, `grpNext`, метка `itemLabel`, порядок `orderedItems`, одинаковая форма `sameProf` / `sameAs`, `sanitizeGroups`, `itemGroupFields` |
 | `sketch.js` | распознавание наброска: `rdp`, `sketchRecognize` |
 | `storage.js` | `Store`, `dataObj`, `withIds`, `tplIds`, `apply` (миграция), `persist`, `fixProf`, `sanitizeProf`, `sanitizeItem` |
 | **Интерфейс** | |
@@ -40,6 +41,7 @@
 | `ui/order.js` | вкладка «Заказ»: `HEAD`, `renderOrder`, `renderTotals`, поля заказа и цены |
 | `ui/sheet.js` | вкладка «Лист заказа»: язык листа, превью `renderSheet` |
 | `ui/actions.js` | действия `A.*` (по `data-act`, один обработчик кликов), `toast`, `status`, `fieldErr` |
+| `ui/groups.js` | «Добавить в» (`renderTarget`, кнопки сторон `renderSides`), окно группы (`S.gf`, `renderGForm`), действия `A.gSave`, `gDel`, `gAdd`, `opCopy`, `addAt` |
 | `pdf.js` | `orderText`, страницы A4 `renderPages`, `buildFile` (PDF/PNG), данные в PDF (`orderPayload`, base64url), «Открыть из PDF» |
 | `files.js` | имя файла, сохранить / поделиться (`saveBlob`, `shareBlob`), `exportFile`, экспорт и импорт шаблонов |
 | `ui/tabs.js` | вкладки `route()` по `location.hash` |
@@ -119,11 +121,16 @@
 { v: 2, app: '1.1.0', ts, lang, theme, sheetLang,   // theme: '' | 'light' | 'dark'
   prof, item: {len, qty, color, t, note},   // редактор и поля позиции
   order: { id, createdAt, sample?, head: {site, client, contact, phone, date, note},
-           items: [{ id, createdAt, updatedAt?, prof, len, qty, color, t, note }] },
+           groups?: [{ id, createdAt, name, code, kind: 'open' | 'plain' }],   // с 1.12, необязательно
+           items: [{ id, createdAt, updatedAt?, prof, len, qty, color, t, note, g?, o?, side? }] },  // g — id группы, o — № проёма/детали, side — V|O|Y|A
   lib: [ профиль + createdAt, updatedAt ],   // свои шаблоны
   sheet: { w: 1250, l: 2500 },
   price: { mode: 'm2' | 'jm', val, alv } }
 ```
+
+Группы (решение 22): необязательные поля, `DATA_V` не меняется. Позиции лежат одним списком; порядок на экране и в PDF —
+`orderedItems()` (группы по порядку, внутри № и сторона V O Y A, без группы в конце). Позиция с `g` от удалённой группы — «без группы».
+`S.item.g` / `S.item.o` — куда добавлять из «Профиля»; `S.gf` — открытое окно группы, `S.gShut` — свёрнутые группы (не сохраняется).
 
 Миграция с `v: 1`: `coil` → `sheet.w`, всем добавляются `id` и `createdAt`.
 

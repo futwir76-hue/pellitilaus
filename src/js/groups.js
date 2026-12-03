@@ -1,0 +1,21 @@
+/* Группы деталей в заказе (без DOM): группа «Проёмы» (двери, окна: проём → детали по сторонам V/O/Y/A)
+   или простая группа (детали по номерам). Хранение — необязательные поля: order.groups и у позиции g / o / side.
+   Метка детали: код группы + номер проёма + сторона («A12V»); в простой группе — код или название + номер («Kulmat 3»). */
+const SIDES=['V','O','Y','A'];
+const grpList=()=>S.order.groups||(S.order.groups=[]);
+const grpById=id=>id?(S.order.groups||[]).find(g=>g.id===id)||null:null;
+const grpItems=id=>S.order.items.filter(it=>it.g===id);
+// следующий номер проёма / детали в группе
+const grpNext=id=>grpItems(id).reduce((m,it)=>Math.max(m,num(it.o)),0)+1;
+function itemLabel(it){const g=grpById(it.g);if(!g||!(num(it.o)>0))return'';
+  return g.kind==='open'?`${g.code||''}${num(it.o)}${it.side||''}`:`${g.code||g.name} ${num(it.o)}`}
+// позиции в порядке групп: группы по порядку создания, внутри — по номеру и стороне V O Y A; без группы — в конце
+function orderedItems(){const gs=S.order.groups||[],gi=id=>{const k=gs.findIndex(g=>g.id===id);return k<0?1e9:k};
+  return S.order.items.map((it,i)=>({it,i,g:grpById(it.g)})).sort((a,b)=>gi(a.it.g)-gi(b.it.g)||(a.g&&b.g?num(a.it.o)-num(b.it.o)||SIDES.indexOf(a.it.side)-SIDES.indexOf(b.it.side):0)||a.i-b.i)}
+// одинаковая форма: стороны, углы, направления и окрашенная сторона совпадают точно (размеры кратны 10, допуск не нужен)
+const sameProf=(a,b)=>a.segs.length===b.segs.length&&a.segs.every((v,k)=>num(v)===num(b.segs[k]))&&a.bends.every((x,k)=>b.bends[k]&&num(x.a)===num(b.bends[k].a)&&x.d===b.bends[k].d)&&(a.paint<0)===(b.paint<0);
+function sameAs(prof,skipId){const f=S.order.items.find(it=>it.id!==skipId&&sameProf(it.prof,prof));return f?(itemLabel(f)||String(S.order.items.indexOf(f)+1)):''}
+function sanitizeGroups(raw){if(!Array.isArray(raw))return[];const seen=new Set();
+  return raw.slice(0,200).map(g=>g&&typeof g.id==='string'&&g.id.length<=64&&!seen.has(g.id)&&(seen.add(g.id),true)?{id:g.id,createdAt:typeof g.createdAt==='string'?g.createdAt.slice(0,40):now(),name:String(g.name??'').slice(0,60),code:String(g.code??'').replace(/\s+/g,'').slice(0,3),kind:g.kind==='open'?'open':'plain'}:null).filter(Boolean)}
+// поля позиции, которые относятся к группе (к уже проверенной позиции it из сырых данных raw)
+function itemGroupFields(it,raw){if(raw&&typeof raw.g==='string'&&raw.g&&raw.g.length<=64){it.g=raw.g;const o=Math.round(num(raw.o));if(o>0)it.o=Math.min(o,99999);if(SIDES.includes(raw.side))it.side=raw.side}return it}

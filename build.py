@@ -39,6 +39,7 @@ JS = [
     'js/geometry.js',                  # геометрия, SVG-чертёж
     'js/dims.js',                      # габаритные размеры
     'js/calc.js',                      # развёртка, гибы от края, листы, итоги
+    'js/groups.js',                    # группы деталей: проёмы, метки, порядок
     'js/sketch.js',                    # распознавание наброска
     'js/storage.js',                   # Store, формат данных, apply()
     'js/ui/lang.js',                   # тема, язык интерфейса
@@ -46,6 +47,7 @@ JS = [
     'js/ui/order.js',                  # вкладка «Заказ»
     'js/ui/sheet.js',                  # вкладка «Лист заказа»
     'js/ui/actions.js',                # кнопки data-act, toast / status
+    'js/ui/groups.js',                 # группы: «Добавить в», окно группы, проёмы
     'js/pdf.js',                       # лист заказа, PDF / PNG, данные в PDF, импорт
     'js/files.js',                     # сохранить / поделиться, файлы шаблонов
     'js/ui/tabs.js',                   # вкладки по #hash

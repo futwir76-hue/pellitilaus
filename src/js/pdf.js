@@ -4,8 +4,8 @@ const today=lang=>new Date().toLocaleDateString(LOCALE[lang]);
 function orderText(){
   const L=S.sheetLang,s=SH[L],h=S.order.head,tt=totals(),out=[`${s.title} ${today(L)}`];
   [[s.site,h.site],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.delivery,fiDate(h.date,L)],[s.notes,h.note]].forEach(([k,v])=>v&&out.push(`${k}: ${v}`));out.push('');
-  S.order.items.forEach((it,i)=>{const c=itemCalc(it);out.push(`${i+1}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);out.push(`   ${s.sheets} ${shW()}×${shL()}: ${c.per>0?`${c.per} ${s.perSheet} → ${s.sheetsWord(c.sheets)}`:s.tooLong}`);if(it.note)out.push(`   ${s.note} ${it.note}`)});
-  out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,s.foot[1],s.att);return out.join('\n');
+  let cg;orderedItems().forEach(({it,g},i)=>{const c=itemCalc(it),lb=itemLabel(it);if(g!==cg&&(g||cg)){cg=g;out.push(`== ${g?g.name+(g.code?' ('+g.code+')':''):s.noGroup} ==`)}out.push(`${lb||i+1}. ${pname(it.prof,L)||s.profile}${it.side?' · '+s['side'+it.side]:''}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);out.push(`   ${s.sheets} ${shW()}×${shL()}: ${c.per>0?`${c.per} ${s.perSheet} → ${s.sheetsWord(c.sheets)}`:s.tooLong}`);if(it.note)out.push(`   ${s.note} ${it.note}`)});
+  if(S.order.items.some(it=>it.side))out.push('',s.labelsNote);out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,s.foot[1],s.att);return out.join('\n');
 }
 const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
 const expSvg={ink:'#121518',paint:'#d2341a',hv:'#000',bg:'#ffffff',mute:'#3b4146',font:'Arial,Helvetica,sans-serif'};
@@ -18,7 +18,7 @@ function wrapT(x,s,w,max){s=String(s);const sep=s.includes('  ·  ')?'  ·  ':' 
   return res.map(l=>clip(x,l,w))}
 async function renderPages(){
   try{await Promise.all([document.fonts.load('700 40px "Fira Sans Condensed"','AÄЖ'),document.fonts.load('400 20px "Fira Sans"','AÄЖ'),document.fonts.load('600 20px "Fira Sans"','AÄЖ')])}catch(e){}
-  const L=S.sheetLang,s=SH[L],items=S.order.items,per=4,n=Math.max(1,Math.ceil(items.length/per)),W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
+  const L=S.sheetLang,s=SH[L],ord=orderedItems(),items=ord.map(e=>e.it),per=4,n=Math.max(1,Math.ceil(items.length/per)),W=1240,H=1754,M=70,h=S.order.head,tt=totals(),out=[];
   const FB='"Fira Sans Condensed",Arial,sans-serif',FT='"Fira Sans",Arial,sans-serif';
   for(let pg=0;pg<n;pg++){
     const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
@@ -47,8 +47,11 @@ async function renderPages(){
     slice.forEach((it,j)=>{
       const idx=pg*per+j,cx=M+(j%2)*(cw+gap),cy=y+Math.floor(j/2)*(ch+gap);
       x.strokeStyle='#bfc3bd';x.lineWidth=2;x.strokeRect(cx,cy,cw,ch);
-      x.fillStyle='#121518';x.fillRect(cx,cy,54,46);x.fillStyle='#fff';x.font=`700 30px ${FB}`;x.textAlign='center';x.fillText(String(idx+1),cx+27,cy+34);x.textAlign='left';
-      x.fillStyle='#121518';x.font=`600 24px ${FT}`;x.fillText(clip(x,pname(it.prof,L)||s.profile,cw-80),cx+68,cy+32);
+      // метка детали (A12V) или номер — в чёрной плашке; рядом группа, сторона и название профиля
+      const lb=itemLabel(it)||String(idx+1),g=ord[idx].g;x.font=`700 30px ${FB}`;const bw=Math.max(54,x.measureText(lb).width+24);
+      x.fillStyle='#121518';x.fillRect(cx,cy,bw,46);x.fillStyle='#fff';x.textAlign='center';x.fillText(lb,cx+bw/2,cy+34);x.textAlign='left';
+      const ttl=[g&&g.name,it.side&&s['side'+it.side],pname(it.prof,L)||s.profile].filter(Boolean).join(' · ');
+      x.fillStyle='#121518';x.font=`600 24px ${FT}`;x.fillText(clip(x,ttl,cw-bw-26),cx+bw+14,cy+32);
       x.drawImage(imgs[j],cx+16,cy+52);
       let ty=cy+ch-177-extra[j]*LH;
       lay[j].forEach(({k,kw,b,ls})=>{x.fillStyle='#5a6065';x.font=`400 19px ${FT}`;x.fillText(k,cx+16,ty);x.fillStyle='#121518';x.font=`${b?700:500} 21px ${FT}`;ls.forEach(l=>{x.fillText(l,cx+16+kw,ty);ty+=LH})});
@@ -61,12 +64,12 @@ async function renderPages(){
 /* the order travels inside every PDF (document keywords), so a PDF can be opened again here or imported into a database later */
 function b64urlEncode(str){const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64urlDecode(v){v=v.replace(/-/g,'+').replace(/_/g,'/');while(v.length%4)v+='=';const bin=atob(v),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new TextDecoder().decode(bytes)}
-const orderPayload=()=>({app:'pellitilaus',kind:'order',v:DATA_V,appVersion:APP_VERSION,exportedAt:now(),sheetLang:S.sheetLang,sheet:S.sheet,order:{id:S.order.id,createdAt:S.order.createdAt,head:S.order.head,items:S.order.items}});
+const orderPayload=()=>({app:'pellitilaus',kind:'order',v:DATA_V,appVersion:APP_VERSION,exportedAt:now(),sheetLang:S.sheetLang,sheet:S.sheet,order:{id:S.order.id,createdAt:S.order.createdAt,head:S.order.head,groups:S.order.groups||[],items:S.order.items}});
 $('#pdfFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   try{const txt=new TextDecoder('latin1').decode(await f.arrayBuffer()),m=txt.match(/pellitilaus-data:v(\d+):([A-Za-z0-9_-]+)/);if(!m)throw 0;
     const d=JSON.parse(b64urlDecode(m[2]));if(!d||d.kind!=='order'||!d.order||!Array.isArray(d.order.items))throw 0;
     const items=d.order.items.slice(0,500).map(sanitizeItem).filter(Boolean),h=d.order.head||{},head={};for(const k of HEAD.map(x=>x[0]))head[k]=str(h[k],300);
-    S.order=withIds({id:typeof d.order.id==='string'?d.order.id.slice(0,64):uid(),createdAt:typeof d.order.createdAt==='string'?d.order.createdAt.slice(0,40):now(),head,items});
+    S.order=withIds({id:typeof d.order.id==='string'?d.order.id.slice(0,64):uid(),createdAt:typeof d.order.createdAt==='string'?d.order.createdAt.slice(0,40):now(),head,groups:sanitizeGroups(d.order.groups),items});S.item.g='';S.item.o='';
     if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet={w:num(d.sheet.w),l:num(d.sheet.l)};if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
     S.editIdx=-1;persist();renderAll();if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',{n:items.length}))}
   catch(err){toast(t('pdfBad'))}});

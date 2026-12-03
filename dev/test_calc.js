@@ -14,7 +14,8 @@ const PURE = order.slice(0, last + 1);
 const code = PURE.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
 const NAMES_OUT = ['S', 'UI_RU', 'UI_EN', 'UI_FI', 'SH', 'NAMES', 'PRESETS', 'preset', 'num', 'fmtD', 'geom', 'isSym', 'levelRot', 'vtx',
   'svgProfile', 'pageSvg', 'blank', 'perSheet', 'itemCalc', 'totals', 'bendMarks', 'marksText', 'sidesText', 'angText', 'fixDims',
-  'dimVal', 'dimSolve', 'dimShift', 'sketchRecognize', 'apply', 'dataObj', 'sanitizeProf', 'sanitizeItem', 'fixProf', 'DATA_V', 'KEY'];
+  'dimVal', 'dimSolve', 'dimShift', 'sketchRecognize', 'apply', 'dataObj', 'sanitizeProf', 'sanitizeItem', 'fixProf', 'DATA_V', 'KEY',
+  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds'];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 const M = new Function(code + `\nreturn {${NAMES_OUT.join(',')}};`)();
 
@@ -137,6 +138,38 @@ ok(eq(sp, { key: '', name: '', segs: [0, 20, 0], bends: [{ a: 180, d: -1 }, { a:
 ok(M.sanitizeProf({ segs: [] }) === null && M.sanitizeItem({}) === null, 'пустой профиль или позиция → null');
 const si = M.sanitizeItem({ prof: P('angle'), len: '1200', qty: 0, color: 'RR 23', t: 'x', note: 'n'.repeat(300), id: 'i', createdAt: 'c' });
 ok(si.len === 1200 && si.qty === 1 && si.t === 0.5 && si.note.length === 200 && si.id === 'i' && si.createdAt === 'c', 'sanitizeItem: длина, мин. 1 шт, толщина по умолчанию, обрезка', si);
+
+section('группы деталей');
+{
+  const pa = P('angle'), pb = P('z');
+  S.order = { id: 'g0', createdAt: 'c', head: {}, groups: [{ id: 'gB', name: 'Ovet B', code: 'B', kind: 'open' }, { id: 'gK', name: 'Kulmat', code: '', kind: 'plain' }],
+    items: [
+      { id: 'x1', prof: pb, len: 2000, qty: 1 },
+      { id: 'x2', prof: pa, len: 980, qty: 1, g: 'gB', o: 12, side: 'Y' },
+      { id: 'x3', prof: pa, len: 2100, qty: 1, g: 'gB', o: 12, side: 'V' },
+      { id: 'x4', prof: pb, len: 2500, qty: 1, g: 'gK', o: 2 },
+      { id: 'x5', prof: pa, len: 2100, qty: 1, g: 'gB', o: 3, side: 'O' },
+      { id: 'x6', prof: pa, len: 1, qty: 1, g: 'нет такой', o: 1 }] };
+  const ord = M.orderedItems().map(e => e.it.id);
+  ok(eq(ord, ['x5', 'x3', 'x2', 'x4', 'x1', 'x6']), 'порядок: группы по порядку, проём, сторона V O Y A; без группы в конце', ord);
+  const it = id => S.order.items.find(x => x.id === id);
+  ok(M.itemLabel(it('x3')) === 'B12V' && M.itemLabel(it('x4')) === 'Kulmat 2' && M.itemLabel(it('x1')) === '' && M.itemLabel(it('x6')) === '',
+    'метки: B12V, Kulmat 2; без группы и с потерянной группой — пусто');
+  ok(M.grpNext('gB') === 13 && M.grpNext('gK') === 3 && M.grpNext('пусто') === 1, 'следующий номер проёма / детали');
+  ok(M.sameProf(pa, JSON.parse(JSON.stringify(pa))) && !M.sameProf(pa, pb), 'одинаковая форма — точное сравнение');
+  const pa2 = JSON.parse(JSON.stringify(pa)); pa2.segs = pa2.segs.map(String);
+  ok(M.sameProf(pa, pa2), 'одинаковая форма: число и строка «50» — одно и то же');
+  ok(M.sameAs(pa, 'x5') === 'B12Y', 'подсказка «такой профиль уже есть»: первая метка в заказе', M.sameAs(pa, 'x5'));
+  const sg = M.sanitizeGroups([{ id: 'a', name: 'n'.repeat(80), code: ' A 1 2 3', kind: 'open' }, { id: 'a' }, null, { id: 5 }, { id: 'b', kind: 'x' }]);
+  ok(sg.length === 2 && sg[0].name.length === 60 && sg[0].code === 'A12' && sg[0].kind === 'open' && sg[1].kind === 'plain' && sg[1].createdAt,
+    'sanitizeGroups: дубли и мусор убраны, код ≤ 3 без пробелов', sg);
+  const si2 = M.sanitizeItem({ prof: pa, len: 1, qty: 1, g: 'gB', o: '7', side: 'O' }), si3 = M.sanitizeItem({ prof: pa, len: 1, qty: 1, g: '', o: 3, side: 'Q' });
+  ok(si2.g === 'gB' && si2.o === 7 && si2.side === 'O' && !('g' in si3) && !('o' in si3) && !('side' in si3), 'sanitizeItem: группа, проём и сторона сохраняются');
+  M.apply({ v: 2, order: JSON.parse(JSON.stringify(S.order)) });
+  ok(S.order.groups.length === 2 && it('x3').side === 'V' && it('x3').o === 12, 'apply: группы и метки переживают сохранение (без смены DATA_V)');
+  M.apply({ v: 2, order: { id: 'old', createdAt: 'c', head: {}, items: [{ id: 'q', createdAt: 'c', prof: pa, len: 1, qty: 1 }] } });
+  ok(!S.order.groups && M.orderedItems().length === 1 && M.itemLabel(S.order.items[0]) === '', 'старый заказ без групп открывается как раньше');
+}
 
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
 process.exit(fails ? 1 : 0);

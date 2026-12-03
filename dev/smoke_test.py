@@ -287,6 +287,36 @@ async def run(url):
         check(dims[-1] == '[{"a":0,"b":2,"ax":"h"}]', 'размер: сохраняется в PDF и открывается', str(dims))
         check('↔ 150 mm (1–3)' in await ev("orderText()"), 'размер в тексте заказа', '')
 
+        # группы: группа «Проёмы», детали по сторонам, копия проёма, PDF и обратно
+        await ev("location.hash='profile'")
+        await page.wait_for_timeout(200)
+        await page.select_option('#igrp', '__new')
+        await page.fill('#gfName', 'Ovet'); await page.fill('#gfCode', 'a')
+        await page.click('[data-act=gSave]')
+        check(await ev("!document.querySelector('#sideBtns').hidden && document.querySelector('#bAdd').offsetParent===null"),
+              'группа: кнопки сторон вместо «Добавить в заказ»')
+        await page.fill('#ilen', '2100'); await page.click('[data-act=addAt][data-s=V]')
+        await page.fill('#ilen', '980'); await page.click('[data-act=addAt][data-s=Y]')
+        check('A1Y' in await ev("document.querySelector('#toast').textContent"), 'группа: метка в сообщении «Добавлено»')
+        await ev("location.hash='order'")
+        await page.wait_for_timeout(200)
+        await page.click('[data-act=opCopy][data-o="1"]')
+        labs = await ev("orderedItems().map(e=>itemLabel(e.it)).filter(Boolean).join(' ')")
+        check(labs == 'A1V A1Y A2V A2Y', 'группа: метки и копия проёма', labs)
+        check('== Ovet (A) ==' in await ev("orderText()"), 'группа: заголовок в тексте заказа')
+        await ev("location.hash='sheet'")
+        await page.wait_for_timeout(1500)
+        async with page.expect_download() as dl:
+            await page.click('#bPdf')
+        pdf3 = await (await dl.value).path()
+        await ev("location.hash='order'")
+        await page.wait_for_timeout(200)
+        await page.click('#bPdfIn'); await page.click('#bPdfIn')
+        await page.set_input_files('#pdfFile', pdf3)
+        await page.wait_for_timeout(500)
+        g = await ev("(d=>[d.order.groups.map(g=>g.name+'/'+g.code+'/'+g.kind).join(), d.order.items.filter(i=>i.g).map(i=>i.o+i.side).join()])(JSON.parse(localStorage.getItem('pellitilaus.v1')))")
+        check(g == ['Ovet/A/open', '1V,1Y,2V,2Y'], 'группа: сохраняется в PDF и открывается', str(g))
+
         # откат: предыдущая версия открывается по ссылке в подвале и видит те же данные
         href = await ev("document.querySelector('#oldWrap').hidden?'':document.querySelector('#oldVer').getAttribute('href')")
         prev = href[2:-1] if href else ''
