@@ -44,8 +44,8 @@ const A={
   pdf(){exportFile('pdf')},png(){exportFile('png')},sharePdf(){exportFile('pdf',true)},
   tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
   theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist();skPaint()},
-  skClear(){SK.pts=[];SK.prof=null;SK.base=null;SK.v=[];SK.hs=0;SK.he=0;SK.ed={s:{},a:{}};skBuild()},
-  skFree(){skSetMode('free')},skGrid(_,b){skSetGrid(+b.dataset.n)},skPts(){skSetMode('pts')},
+  skClear(){SK.z=20/(S.skGrid||10);SK.o=[0,0];SK.pts=[];SK.prof=null;SK.base=null;SK.v=[];SK.hs=0;SK.he=0;SK.ed={s:{},a:{}};skBuild()},
+  skFree(){skSetMode('free')},skGrid(_,b){skSetGrid(+b.dataset.n)},skZin(){const r=skc.getBoundingClientRect();skView(1.4,r.width/2,r.height/2,0,0)},skZout(){const r=skc.getBoundingClientRect();skView(1/1.4,r.width/2,r.height/2,0,0)},skPanT(){SK.pan=!SK.pan;SK.pin=null;skMode()},skVFit(){skViewFit()},skPts(){skSetMode('pts')},
   skBack(){SK.v.pop();skBuild()},
   // загиб по кругу: нет → ↶ → ↷ → нет
   // загиб: кнопка включает/выключает, «⇅» переворачивает на другую сторону

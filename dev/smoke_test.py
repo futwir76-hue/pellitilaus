@@ -209,6 +209,16 @@ async def run(url):
         await page.click('[data-act=skGrid][data-n="0"]')
         check(await ev(segv) == '90,100', 'эскиз: без сетки — по пропорции', await ev(segv))
         await page.click('[data-act=skGrid][data-n="10"]')
+        # вид: приблизить, вписать, колесо, «✋ Двигать» — размеры в мм не меняются, новые точки не ставятся
+        await page.click('[data-act=skZin]')
+        await page.click('[data-act=skVFit]')
+        await page.mouse.move(bx['x'] + 150, bx['y'] + 150)
+        await page.mouse.wheel(0, -300)
+        await page.click('#skPan')
+        await page.mouse.move(bx['x'] + 100, bx['y'] + 100); await page.mouse.down()
+        await page.mouse.move(bx['x'] + 160, bx['y'] + 140, steps=4); await page.mouse.up()
+        await page.click('#skPan')
+        check(await ev(segv) == '70,80', 'эскиз: масштаб и сдвиг вида не меняют размеры', await ev(segv))
         await page.click('[data-act=skUse]')
         await page.wait_for_timeout(300)
         check(await ev("location.hash") == '#profile' and await ev("document.querySelector('#bDim').classList.contains('flash')"),

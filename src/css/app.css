@@ -71,6 +71,9 @@ main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
 #v-draw [hidden]{display:none!important}
 .skhem{display:inline-flex;gap:4px}
 .skw.g{background-image:none}
+.skw canvas.pan{cursor:grab}
+#skPan[aria-pressed=true]{background:var(--hv);color:var(--hvink)}
+#skVw .btn[data-act=skZin],#skVw .btn[data-act=skZout]{min-width:44px;font-size:20px;padding:0 10px}
 .skgrid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;color:var(--mute);font-size:14px}
 .skgrid[hidden]{display:none}
 .skgrid .skmode{margin:0}
