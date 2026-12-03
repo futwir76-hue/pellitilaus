@@ -91,8 +91,6 @@ const UI_EN={
  nekStart:'+ Kink 165° at start',
  nekEnd:'+ Kink 165° at end',
  nekShort:'Edge side too short: a 10 mm kink needs more than 20 mm',
- edgeHem:'This edge already has a 180° hem',
- edgeNek:'This edge already has a 165° kink',
  mirror:'Mirror',
  rot:'Rotate view',
  level:'Level view',

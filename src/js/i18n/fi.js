@@ -91,8 +91,6 @@ const UI_FI={
  nekStart:'+ Nekkaus alkuun',
  nekEnd:'+ Nekkaus loppuun',
  nekShort:'Reunasivu liian lyhyt: 10 mm nekkaus vaatii yli 20 mm',
- edgeHem:'Reunassa on jo 180° taite',
- edgeNek:'Reunassa on jo nekkaus',
  mirror:'Peilaa',
  rot:'Käännä näkymää',
  level:'Suorista näkymä',

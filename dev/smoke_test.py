@@ -308,24 +308,28 @@ async def run(url):
         sg3 = [float(v) for v in p3['segs']]
         check(len(sg3) == len(sg0) + 2 and sg3[0] == 10 and sg3[-1] == 10 and abs(sum(sg3) - sum(sg0)) < 1e-6
               and p3['bends'][0]['a'] == 165 and p3['bends'][-1]['a'] == 165, 'nekkaus: в начале и в конце, развёртка та же', str(sg3))
-        # второй раз на тот же край — ни подгиб, ни загиб не ставятся, кнопки бледные
-        for a in ('nekStart', 'nekEnd', 'hemStart', 'hemEnd'):
-            await page.click(f'[data-act={a}]')
-        check((await sv())['segs'] == p3['segs'] and await ev("[...document.querySelectorAll('[data-act^=nek],[data-act^=hem]')].every(b=>b.classList.contains('dim'))"),
-              'nekkaus: второй раз на край не ставится, кнопки бледные')
-        await page.click('[data-act=undo]')
-        await page.click('[data-act=undo]')
-        check((await sv())['segs'] == p0['segs'], 'nekkaus: отмена')
-        # загиб 180°: на край только один раз, потом ни загиб, ни подгиб
-        await page.click('[data-act=hemEnd]')
-        p4 = await sv()
+        pr = "[...document.querySelectorAll('[data-act^=nek],[data-act^=hem]')].map(b=>b.dataset.act+':'+b.getAttribute('aria-pressed')).join()"
+        check(await ev(pr) == 'hemStart:false,hemEnd:false,nekStart:true,nekEnd:true', 'nekkaus: кнопки нажаты', await ev(pr))
+        # кнопки — переключатели: второе нажатие снимает подгиб, развёртка и вид как были
+        await page.click('[data-act=nekStart]')
+        await page.click('[data-act=nekEnd]')
+        p5 = await sv()
+        check([float(v) for v in p5['segs']] == sg0 and p5['bends'] == p0['bends'] and p5.get('rot') == p0.get('rot'),
+              'nekkaus: второе нажатие снимает', str(p5['segs']))
+        # загиб: второе нажатие снимает; подгиб на краю с загибом — заменяет его
+        await page.click('[data-act=hemStart]')
+        await page.click('[data-act=hemStart]')
+        p6 = await sv()
         await page.click('[data-act=hemEnd]')
         await page.click('[data-act=nekEnd]')
-        check((await sv())['segs'] == p4['segs'] and await ev("document.querySelector('[data-act=hemEnd]').classList.contains('dim')")
-              and not await ev("document.querySelector('[data-act=hemStart]').classList.contains('dim')"),
-              'загиб: второй раз на край не ставится')
-        await page.click('[data-act=undo]')
-        check((await sv())['segs'] == p0['segs'], 'загиб: отмена')
+        p7 = await sv()
+        sg7 = [float(v) for v in p7['segs']]
+        check([float(v) for v in p6['segs']] == sg0 and p6.get('rot') == p0.get('rot') and len(sg7) == len(sg0) + 1
+              and p7['bends'][-1]['a'] == 165 and abs(sum(sg7) - sum(sg0)) < 1e-6
+              and await ev("document.querySelector('[data-act=hemEnd]').getAttribute('aria-pressed')") == 'false',
+              'загиб: снимается вторым нажатием, подгиб его заменяет', str(sg7))
+        await page.click('[data-act=nekEnd]')
+        check([float(v) for v in (await sv())['segs']] == sg0, 'загиб/подгиб: профиль как был')
         # размер уходит в заказ, PDF и обратно
         await page.fill('#ilen', '2000')
         await page.click('#bAdd')
