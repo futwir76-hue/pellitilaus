@@ -4,7 +4,7 @@ const today=lang=>new Date().toLocaleDateString(LOCALE[lang]);
 function orderText(){
   const L=S.sheetLang,s=SH[L],h=S.order.head,tt=totals(),out=[`${s.title} ${today(L)}`];
   [[s.site,h.site],[s.client,h.client],[s.contact,h.contact],[s.phone,h.phone],[s.delivery,fiDate(h.date,L)],[s.notes,h.note]].forEach(([k,v])=>v&&out.push(`${k}: ${v}`));out.push('');
-  let cg;orderedItems().forEach(({it,g},i)=>{const c=itemCalc(it),lb=itemLabel(it);if(g!==cg&&(g||cg)){cg=g;out.push(`== ${g?g.name+(g.code?' ('+g.code+')':''):s.noGroup} ==`)}out.push(`${lb||i+1}. ${pname(it.prof,L)||s.profile}${it.side?' · '+s['side'+it.side]:''}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);out.push(`   ${s.sheets} ${shW()}×${shL()}: ${c.per>0?`${c.per} ${s.perSheet} → ${s.sheetsWord(c.sheets)}`:s.tooLong}`);if(it.note)out.push(`   ${s.note} ${it.note}`)});
+  let cg;orderedItems().forEach(({it,g},i)=>{const c=itemCalc(it),lb=itemLabel(it);if(g!==cg&&(g||cg)){cg=g;out.push(`== ${g?g.name+(g.code?' ('+g.code+')':''):s.noGroup} ==`)}out.push(`${lb||i+1}. ${pname(it.prof,L)||s.profile}${it.side?' · '+s['side'+it.side]:''}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${s.length.toLowerCase()} ${fmt(num(it.len),0,L)} ${s.mm}, ${fmt(c.q,0,L)} ${s.pcs}, ${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm}`);out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);if(c.n>1)out.push(`   ${s.joint}: ${s.jointV(c.n,fmt(c.pl,0,L),fmt(c.ov,0,L))}${itemLabel(it)?' — '+partLabels(it,c.n):''}`);out.push(`   ${s.sheets} ${shW()}×${shL()}: ${c.per>0?`${c.per} ${s.perSheet} → ${s.sheetsWord(c.sheets)}`:s.tooLong}`);if(it.note)out.push(`   ${s.note} ${it.note}`)});
   if(S.order.items.some(it=>it.side))out.push('',s.labelsNote);out.push('',`${s.total}: ${fmt(tt.q,0,L)} ${s.pcs}, ${fmt(tt.jm,1,L)} ${s.jm}, ${fmt(tt.m2,2,L)} ${s.m2}, ${tt.unknown?'≥':''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,s.foot[1],s.att);return out.join('\n');
 }
 const svgImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
@@ -36,6 +36,7 @@ async function renderPages(){
     // строки под картинкой: [подпись, значение, жирный, макс. строк]; длинные гибы и примечание переносятся
     const LH=29,lay=slice.map(it=>{const c=itemCalc(it);return[
       [s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${s.length} ${fmt(num(it.len),0,L)} ${s.mm}   ·   ${fmt(c.q,0,L)} ${s.pcs}`,true,1],
+      ...(c.n>1?[[s.joint,`${s.jointV(c.n,fmt(c.pl,0,L),fmt(c.ov,0,L))}${itemLabel(it)?'   ·   '+partLabels(it,c.n):''}`,true,2]]:[]),
       [s.color,`${it.color||'—'}   ·   ${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`,false,1],
       [s.sides,`${sidesText(it.prof,L)} ${s.mm}`,false,2],
       [s.bends,marksText(it.prof,s.hem,L),true,3],
@@ -70,7 +71,7 @@ $('#pdfFile').addEventListener('change',async e=>{const f=e.target.files&&e.targ
     const d=JSON.parse(b64urlDecode(m[2]));if(!d||d.kind!=='order'||!d.order||!Array.isArray(d.order.items))throw 0;
     const items=d.order.items.slice(0,500).map(sanitizeItem).filter(Boolean),h=d.order.head||{},head={};for(const k of HEAD.map(x=>x[0]))head[k]=str(h[k],300);
     S.order=withIds({id:typeof d.order.id==='string'?d.order.id.slice(0,64):uid(),createdAt:typeof d.order.createdAt==='string'?d.order.createdAt.slice(0,40):now(),head,groups:sanitizeGroups(d.order.groups),items});S.item.g='';S.item.o='';
-    if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet={w:num(d.sheet.w),l:num(d.sheet.l)};if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
+    if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet=sheetOf(d.sheet);if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
     S.editIdx=-1;persist();renderAll();if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',{n:items.length}))}
   catch(err){toast(t('pdfBad'))}});
 async function buildFile(kind){

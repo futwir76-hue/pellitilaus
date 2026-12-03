@@ -316,6 +316,18 @@ async def run(url):
         await page.wait_for_timeout(500)
         g = await ev("(d=>[d.order.groups.map(g=>g.name+'/'+g.code+'/'+g.kind).join(), d.order.items.filter(i=>i.g).map(i=>i.o+i.side).join()])(JSON.parse(localStorage.getItem('pellitilaus.v1')))")
         check(g == ['Ovet/A/open', '1V,1Y,2V,2Y'], 'группа: сохраняется в PDF и открывается', str(g))
+        # длинная деталь: делится на две с нахлёстом 200
+        await ev("location.hash='profile'")
+        await page.wait_for_timeout(200)
+        await page.select_option('#igrp', index=1)
+        await page.fill('#ilen', '3400')
+        await page.wait_for_timeout(100)
+        rs = await ev("document.querySelector('#rStrips').textContent")
+        check(rs.startswith('2 ×') and '800' in rs, 'стык: в «Профиле» 3400 → 2 × 1800', rs)
+        await page.click('[data-act=addAt][data-s=A]')
+        tx = await ev("orderText()")
+        check(re.search(r'A(\d)A/1, A\1A/2', tx) is not None and re.search(r'2 osaa × 1\D?800 mm, limitys 200 mm', tx) is not None,
+              'стык: метки частей и длина в тексте заказа', tx[:1500])
 
         # откат: предыдущая версия открывается по ссылке в подвале и видит те же данные
         href = await ev("document.querySelector('#oldWrap').hidden?'':document.querySelector('#oldVer').getAttribute('href')")

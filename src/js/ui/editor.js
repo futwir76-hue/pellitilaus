@@ -11,7 +11,8 @@ function renderRead(){
   if(!(b>0)){st.className='';st.textContent='—';wt.textContent=''}
   else if(b>Math.max(W,Lg)){st.className='warn';st.textContent=t('wider');wt.textContent=''}
   else if(!(L>0)){st.className='';st.textContent=strips(Math.floor(W/b)||n,S.lang);wt.textContent=t('stripsHint')}
-  else if(L>Math.max(W,Lg)){st.className='warn';st.textContent=t('tooLong');wt.textContent=''}
+  else if(L>Math.max(W,Lg)){const sp=splitLen(L);if(!sp){st.className='warn';st.textContent=t('tooLong');wt.textContent=''}
+    else{const pp=perSheet(b,sp.pl);st.className='';st.textContent=t('splitV',{n:sp.n,l:fmt(sp.pl)});wt.textContent=t('jointV',{o:fmt(sp.ov)})+' · '+t('sheetsFor',{q:fmt(q*sp.n),s:pp>0?sheetsWord(Math.ceil(q*sp.n/pp),S.lang):'—'})}}
   else{st.className='';st.textContent=t('perSheetV',{n:per});wt.textContent=t('sheetsFor',{q:fmt(q),s:sheetsWord(Math.ceil(q/per),S.lang)})}
   $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang);
   $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,.5)*7.85,1)} ${t('kg')}`:'—';
@@ -30,7 +31,7 @@ function renderEditor(){
   $('#bUndo').disabled=!S.hist.length;renderDims();
   const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';$('#bAdd').textContent=e?t('saveItem',{n:S.editIdx+1}):t('add');
 }
-function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||''}
+function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#shOv').value=shOv();$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||''}
 /* габаритные размеры в редакторе */
 const DSYM={h:'↔',v:'↕',d:'↗'},DKEY={h:'dimH',v:'dimV',d:'dimD'};
 const dimShow=d=>String(Math.round(dimVal(S.prof,d)*10)/10);
@@ -73,3 +74,4 @@ $('#pname').addEventListener('input',e=>{S.prof.name=e.target.value;persist()});
 const itemKeys={ilen:'len',iqty:'qty',icol:'color',ithk:'t',inote:'note'};
 for(const id in itemKeys)$('#'+id).addEventListener('input',e=>{S.item[itemKeys[id]]=e.target.value;e.target.closest('label').classList.remove('err');renderRead();persist()});
 for(const[id,k]of[['shW','w'],['shL','l']])$('#'+id).addEventListener('input',e=>{const v=num(e.target.value);if(v>0){S.sheet[k]=v;renderRead();renderTotals();persist()}});
+$('#shOv').addEventListener('input',e=>{const v=num(e.target.value,-1);if(e.target.value.trim()!==''&&v>=0&&v<=1000){S.sheet.ov=v;renderRead();renderOrder();persist()}});

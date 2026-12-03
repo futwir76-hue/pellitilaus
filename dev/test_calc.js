@@ -15,7 +15,7 @@ const code = PURE.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC
 const NAMES_OUT = ['S', 'UI_RU', 'UI_EN', 'UI_FI', 'SH', 'NAMES', 'PRESETS', 'preset', 'num', 'fmtD', 'geom', 'isSym', 'levelRot', 'vtx',
   'svgProfile', 'pageSvg', 'blank', 'perSheet', 'itemCalc', 'totals', 'bendMarks', 'marksText', 'sidesText', 'angText', 'fixDims',
   'dimVal', 'dimSolve', 'dimShift', 'sketchRecognize', 'apply', 'dataObj', 'sanitizeProf', 'sanitizeItem', 'fixProf', 'DATA_V', 'KEY',
-  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds'];
+  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf'];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 const M = new Function(code + `\nreturn {${NAMES_OUT.join(',')}};`)();
 
@@ -54,11 +54,17 @@ let c = M.itemCalc({ prof: P('sill'), len: 1800, qty: 6, t: 0.5 });
 ok(c.per === 5 && c.sheets === 2 && near(c.jm, 10.8) && near(c.m2, 2.376) && near(c.kg, 2.376 * 0.5 * 7.85) && !c.noLen && !c.tooLong,
   'позиция: отлив 1800 × 6 → 2 листа, 2,376 м²', c);
 c = M.itemCalc({ prof: P('stepDrip'), len: 3000, qty: 2, t: 0.6 });
-ok(c.tooLong && c.sheets === null, 'позиция длиннее листа: нужен стык, листы не считаются', c);
+ok(!c.tooLong && c.n === 2 && c.pl === 1600 && c.ov === 200 && c.per === 3 && c.sheets === 2 && near(c.jm, 6.4),
+  'длиннее листа: 3000 → 2 × 1600 (нахлёст 200), 4 части → 2 листа, пог. м с нахлёстом', c);
+for (const [L, n, pl] of [[2500, 1, 2500], [3400, 2, 1800], [4800, 2, 2500], [4801, 3, 1734], [6000, 3, 2134]]) {
+  const sp = M.splitLen(L); ok(sp && sp.n === n && sp.pl === pl && sp.pl <= 2500, `деление ${L} → ${n} × ${pl}`, sp); }
+S.sheet = { w: 1250, l: 2500, ov: 100 }; ok(M.splitLen(3400).pl === 1750, 'свой нахлёст 100: 3400 → 2 × 1750');
+S.sheet = { w: 1250, l: 2500, ov: 1300 }; ok(M.splitLen(3400) === null && M.itemCalc({ prof: P('angle'), len: 3400, qty: 1 }).tooLong, 'нахлёст ≥ половины листа → «нужен стык», без деления');
+S.sheet = { w: 1250, l: 2500 };
 ok(M.itemCalc({ prof: P('angle'), len: '', qty: 1 }).noLen, 'позиция без длины');
 S.order = { items: [{ prof: P('sill'), len: 1800, qty: 6, t: 0.5 }, { prof: P('angle'), len: 2500, qty: 10, t: 0.5 }, { prof: P('stepDrip'), len: 3000, qty: 2, t: 0.5 }] };
 let tt = M.totals();
-ok(tt.q === 18 && tt.sheets === 2 + 1 && tt.unknown && near(tt.jm, 10.8 + 25 + 6), 'итоги: штуки, листы «≥», пог. м', tt);
+ok(tt.q === 18 && tt.sheets === 2 + 1 + 2 && !tt.unknown && near(tt.jm, 10.8 + 25 + 6.4), 'итоги: штуки, листы (с деталями на стык), пог. м', tt);
 S.sheet = { w: 1000, l: 2000 };
 ok(M.perSheet(220, 1800) === 4, 'другой лист 1000×2000 → 4 шт', M.perSheet(220, 1800));
 S.sheet = { w: 1250, l: 2500 };
@@ -170,6 +176,13 @@ section('группы деталей');
   M.apply({ v: 2, order: { id: 'old', createdAt: 'c', head: {}, items: [{ id: 'q', createdAt: 'c', prof: pa, len: 1, qty: 1 }] } });
   ok(!S.order.groups && M.orderedItems().length === 1 && M.itemLabel(S.order.items[0]) === '', 'старый заказ без групп открывается как раньше');
 }
+
+section('стык длинной детали в группе');
+S.order = { id: 'j', createdAt: 'c', head: {}, groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }], items: [{ id: 'j1', prof: P('angle'), len: 3400, qty: 1, g: 'g', o: 12, side: 'V' }] };
+ok(M.partLabels(S.order.items[0], 2) === 'A12V/1, A12V/2', 'метки частей A12V/1, A12V/2');
+ok(M.sheetOf({ w: 1250, l: 2500, ov: 150 }).ov === 150 && !('ov' in M.sheetOf({ w: 1250, l: 2500 })) && !('ov' in M.sheetOf({ w: 1, l: 1, ov: -5 })), 'sheetOf: нахлёст сохраняется, мусор — нет');
+M.apply({ v: 2, sheet: { w: 1250, l: 2500, ov: 250 } }); ok(S.sheet.ov === 250, 'apply: нахлёст из сохранённого');
+S.sheet = { w: 1250, l: 2500 };
 
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
 process.exit(fails ? 1 : 0);

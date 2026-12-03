@@ -219,10 +219,13 @@ const UI_EN={
  sameHint:'Same profile already in the order: {l}',
  opCopied:'Opening {a} copied → {b}. Adjust the lengths',
  gDeleted:'Group deleted, parts moved to “No group”',
+ shOv:'Joint overlap, mm (when a part is longer than the sheet)',
+ splitV:'{n} × {l} mm',
+ jointV:'joint, overlap {o} mm',
  gSel:'Group',
  partNo:'Part no.'
 };
-const SH_EN={sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
+const SH_EN={joint:'Joint',jointV:(n,l,o)=>`${n} pieces × ${l} mm, overlap ${o} mm`,sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
  foot:['Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.','Bends: distance from the edge, ↑ towards the painted side, ↓ away from it; angle = inside angle.'],bends:'Bends from edge',sheets:'Sheets',perSheet:'pcs/sheet',tooLong:'longer than the sheet, needs a joint',sheetsWord:n=>sheetsWord(n,'en'),att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'};
 const NAMES_EN={
  angle:'Angle 50×50',
