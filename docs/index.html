@@ -2491,9 +2491,11 @@ function skHemDraw(c,P,col){if(!P||P.length<2)return;const L=20,g=7,hook=(M,Q,d)
       X=[mx+nx*g,my+ny*g],T=[X[0]-Math.cos(h)*L,X[1]-Math.sin(h)*L];
     c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(mx,-my);c.quadraticCurveTo(mx+Math.cos(h)*g*.8+nx*g/2,-(my+Math.sin(h)*g*.8+ny*g/2),X[0],-X[1]);c.lineTo(T[0],-T[1]);c.stroke()};
   // начало: идём от загиба к стороне, поэтому направление стороны «назад» и знак поворота обратный
-  // подгиб 165°: прямая черта назад вдоль стороны, отклонена на 15°
-  const nek=(M,Q,d)=>{const mx=M[0],my=-M[1],h=Math.atan2(-Q[1]-my,Q[0]-mx)+Math.PI,f=h+Math.PI-d*Math.PI/12;
-    c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(mx,-my);c.lineTo(mx+Math.cos(f)*L,-(my+Math.sin(f)*L));c.stroke()};
+  // подгиб 165°: как загиб (сбоку от стороны), но угол острый и полоса не параллельна, а расходится со стороной на 15°
+  const nek=(M,Q,d)=>{const mx=M[0],my=-M[1],h=Math.atan2(-Q[1]-my,Q[0]-mx)+Math.PI,nx=-Math.sin(h)*d,ny=Math.cos(h)*d,
+      f=h+Math.PI-d*Math.PI/12,X=[mx+Math.cos(h)*3+nx*6,my+Math.sin(h)*3+ny*6],K=24;
+    c.strokeStyle=col;c.lineWidth=3;c.lineJoin='miter';c.beginPath();c.moveTo(mx,-my);c.lineTo(X[0],-X[1]);
+    c.lineTo(X[0]+Math.cos(f)*K,-(X[1]+Math.sin(f)*K));c.stroke();c.lineJoin='round'};
   if(SK.hs)hook(P[0],P[1],-SK.hs);if(SK.he)hook(P[P.length-1],P[P.length-2],SK.he);
   if(SK.ns)nek(P[0],P[1],-SK.ns);if(SK.ne)nek(P[P.length-1],P[P.length-2],SK.ne)}
 function skPaint(){const c=skc.getContext('2d'),k=devicePixelRatio||1;
