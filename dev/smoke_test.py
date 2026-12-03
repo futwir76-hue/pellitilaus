@@ -296,6 +296,7 @@ async def run(url):
         check(await ev("!document.querySelector('#sideBtns').hidden && document.querySelector('#bAdd').offsetParent===null"),
               'группа: кнопки сторон вместо «Добавить в заказ»')
         await page.fill('#ilen', '2100'); await page.click('[data-act=addAt][data-s=V]')
+        check(await ev("document.querySelector('#ilen').value") == '2100', 'группа-проёмы: длина остаётся после добавления')
         await page.fill('#ilen', '980'); await page.click('[data-act=addAt][data-s=Y]')
         check('A1Y' in await ev("document.querySelector('#toast').textContent"), 'группа: метка в сообщении «Добавлено»')
         await ev("location.hash='order'")

@@ -1968,7 +1968,8 @@ const A={
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same=sameAs(it.prof,it.id);toast(msg+(same?' · '+t('sameHint',{l:same}):''));
     if(g&&g.kind!=='open')S.item.o=grpNext(g.id);
-    S.item.len='';S.item.qty=1;S.item.note='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist()},
+    // в группе-проёмах длина остаётся: левая и правая часто одинаковые — нажал V, потом O
+    if(!(g&&g.kind==='open'))S.item.len='';S.item.qty=1;S.item.note='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist()},
   cancelEdit(){S.editIdx=-1;renderEditor();renderTarget()},
   edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||''};S.editIdx=i;S.hist=[];renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
   dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
