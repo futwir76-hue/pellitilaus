@@ -6,9 +6,9 @@
 <title>Pellitilaus</title>
 <meta name="theme-color" content="#1c2125">
 <meta name="description" content="Flashing order tool: draw sheet-metal profiles, build an order, export a PDF. Works offline.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pellitilaus">
@@ -94,7 +94,7 @@ main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
 .skw.g{background-image:none}
 .skw canvas.pan{cursor:grab}
 #skPan[aria-pressed=true]{background:var(--hv);color:var(--hvink)}
-#skVw .btn[data-act=skZin],#skVw .btn[data-act=skZout]{min-width:44px;font-size:20px;padding:0 10px}
+#skVw .btn[data-act=skZin],#skVw .btn[data-act=skZout]{width:52px;padding:0;justify-content:center;font-size:28px;font-weight:600;line-height:1}
 .skgrid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;color:var(--mute);font-size:14px}
 .skgrid[hidden]{display:none}
 .skgrid .skmode{margin:0}
@@ -223,7 +223,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}#bDim.flash{animation:none}}
 </style>
 </head>
-<body>
+<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v1.17.1 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v1.17.2</a></div>
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -769,8 +769,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const PREV='1.16.0';
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.17.0',DATA_V=2;
+const PREV='1.17.0';
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='1.17.1',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
@@ -2559,7 +2559,7 @@ function start(){
   $('#bShare').hidden=!canShareFiles();
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)applyTheme()})}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))Promise.resolve().catch(()=>{});
   /* install hints */
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   let dismissed=false;try{dismissed=localStorage.getItem(KEY+'.inst')==='1'}catch(e){}
