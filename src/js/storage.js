@@ -1,0 +1,18 @@
+/* Хранение: адаптер Store, формат данных (DATA_V), миграция apply(), проверка входящих профилей и позиций. */
+/* Storage adapter. Today: this device only (localStorage). The server version will add a
+   second adapter with the same load/save shape plus sync, so the rest of the app stays as is. */
+const Store={
+  load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}},
+  save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+};
+const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,skMode:S.skMode,angFreq:S.angFreq,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
+/* every saved template, order and order line carries an id and timestamps, ready for a server database */
+function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
+function tplIds(p){const t0=now();p.id=p.id||uid();p.createdAt=p.createdAt||t0;p.updatedAt=p.updatedAt||p.createdAt;return p}
+function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','price'])if(d[k]!=null)S[k]=clone(d[k]);if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet={w:num(d.sheet.w),l:num(d.sheet.l)};else if(num(d.coil)>0)S.sheet.w=num(d.coil);if(LANGS.includes(d.lang))S.lang=d.lang;if(d.theme==='light'||d.theme==='dark')S.theme=d.theme;if(d.skMode==='pts')S.skMode='pts';if(d.angFreq&&typeof d.angFreq==='object')for(const k in d.angFreq){const a=num(k,-1),c=num(d.angFreq[k]);if(a>=0&&a<=180&&c>0)S.angFreq[String(a)]=c}if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
+  if(S.order.sample)S.order=sample();withIds(S.order);S.lib.forEach(tplIds);S.ts=d.ts||0}
+function persist(){S.ts=Date.now();Store.save(dataObj())}
+function fixProf(p){if(!Array.isArray(p.segs)||!p.segs.length)p.segs=[50];if(!Array.isArray(p.bends))p.bends=[];p.bends=p.bends.slice(0,p.segs.length-1);while(p.bends.length<p.segs.length-1)p.bends.push({a:90,d:1});p.paint=p.paint<0?-1:1;fixDims(p)}
+const str=(v,n)=>String(v??'').slice(0,n);
+function sanitizeProf(raw){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)return null;const p={key:typeof raw.key==='string'?raw.key.slice(0,20):'',name:str(raw.name,80),segs:raw.segs.slice(0,40).map(v=>Math.max(0,num(v))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};if(Array.isArray(raw.dims))p.dims=raw.dims.slice(0,12).map(d=>({a:d&&d.a,b:d&&d.b,ax:d&&d.ax,s:d&&d.s,k:d&&d.k}));fixProf(p);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;return p}
+function sanitizeItem(raw){const prof=raw&&sanitizeProf(raw.prof);if(!prof)return null;const it={prof,len:Math.max(0,num(raw.len)),qty:Math.max(1,Math.round(num(raw.qty,1))),color:str(raw.color,40),t:num(raw.t,.5)||.5,note:str(raw.note,200)};if(typeof raw.id==='string'&&raw.id.length<=64)it.id=raw.id;if(typeof raw.createdAt==='string')it.createdAt=raw.createdAt.slice(0,40);return it}

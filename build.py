@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the app into docs/ (served by GitHub Pages).
-Inlines the bundled fonts and jsPDF into index.html so the page also works as a single file,
-and stamps the version from VERSION into the page and the service worker cache name."""
+"""Сборка приложения в docs/ (GitHub Pages).
+Склеивает исходники в ОДИН docs/index.html: разметка src/index.html + стили src/css/ + модули src/js/
+(в порядке JS ниже, все в одном блоке { } — общая область видимости, как в прежнем едином файле),
+встраивает шрифты и jsPDF (страница работает без сети и даже как один файл),
+ставит версию из VERSION в страницу и в имя кэша service worker."""
 import base64, os, re, shutil
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT, VEN = (os.path.join(ROOT, d) for d in ('src', 'docs', 'vendor'))
@@ -23,8 +25,49 @@ for fam, weight, pattern in FONTS:
         css.append(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{weight};font-display:swap;"
                    f"src:url(data:font/woff2;base64,{b64}) format('woff2');unicode-range:{rng}}}")
 
-html = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()
-assert html.count('/*FONTS*/') == 1
+# Стили — по порядку, в один <style>.
+CSS = ['css/app.css']
+# Модули скрипта — порядок важен: константы (const) должны быть объявлены раньше, чем их используют
+# при загрузке страницы. Функции (function) видны во всём блоке, их порядок не важен.
+# Сначала чистые расчёты без DOM (их же проверяет dev/test_calc.js), потом интерфейс, последним — запуск.
+JS = [
+    'js/util.js',                      # утилиты, константы, числа и форматирование
+    'js/i18n/ru.js', 'js/i18n/en.js', 'js/i18n/fi.js',  # словари по языкам
+    'js/i18n/i18n.js',                 # сборка UI / SH / NAMES, t(), склонения
+    'js/presets.js',                   # встроенные шаблоны, пример заказа
+    'js/state.js',                     # состояние S
+    'js/geometry.js',                  # геометрия, SVG-чертёж
+    'js/dims.js',                      # габаритные размеры
+    'js/calc.js',                      # развёртка, гибы от края, листы, итоги
+    'js/sketch.js',                    # распознавание наброска
+    'js/storage.js',                   # Store, формат данных, apply()
+    'js/ui/lang.js',                   # тема, язык интерфейса
+    'js/ui/editor.js',                 # вкладка «Профиль»
+    'js/ui/order.js',                  # вкладка «Заказ»
+    'js/ui/sheet.js',                  # вкладка «Лист заказа»
+    'js/ui/actions.js',                # кнопки data-act, toast / status
+    'js/pdf.js',                       # лист заказа, PDF / PNG, данные в PDF, импорт
+    'js/files.js',                     # сохранить / поделиться, файлы шаблонов
+    'js/ui/tabs.js',                   # вкладки по #hash
+    'js/ui/sketch.js',                 # вкладка «Эскиз»
+    'js/ui/angles.js',                 # частые углы
+    'js/main.js',                      # запуск
+]
+def src(rel):
+    return open(os.path.join(SRC, rel), encoding='utf-8').read()
+used = {os.path.relpath(os.path.join(d, n), SRC).replace(os.sep, '/')
+        for d, _, ns in os.walk(os.path.join(SRC, 'js')) for n in ns if n.endswith('.js')}
+assert used == set(JS), f'модули не в списке JS или списка нет на диске: {sorted(used ^ set(JS))}'
+
+html = src('index.html')
+assert html.count('/*FONTS*/') == 1 and html.count('/*CSS*/') == 1 and html.count('/*JS*/\n') == 1
+html = html.replace('/*CSS*/', '\n' + ''.join(src(c) for c in CSS))
+js = ''
+for rel in JS:
+    code = src(rel)
+    assert '</script' not in code, rel
+    js += f'// ==== {rel} ====\n' + code
+html = html.replace('/*JS*/\n', js)
 # предыдущая версия для отката: archive/X.Y.Z.html — собранная страница прошлого выпуска (одна, самая новая).
 # Публикуется как docs/v/X.Y.Z/ без service worker, со ссылкой в подвале и полосой «старая версия».
 ARC = os.path.join(ROOT, 'archive')
@@ -34,7 +77,7 @@ prev = prev[-1][:-5] if prev else ''
 html = html.replace('/*FONTS*/', '\n'.join(css)).replace('__VERSION__', version).replace('__PREV__', prev)
 jspdf = open(os.path.join(VEN, 'jspdf.umd.min.js'), encoding='utf-8').read()
 assert '</script' not in jspdf
-marker = '<script>\n{\nconst $=s=>'
+marker = '<script>\n{\n// ==== js/util.js ====\n'
 assert html.count(marker) == 1
 html = html.replace(marker, '<script>/* jsPDF 4.2.1, MIT licence, see LICENSE-jsPDF.txt */\n' + jspdf + '\n</script>\n' + marker)
 

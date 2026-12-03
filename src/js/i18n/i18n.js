@@ -1,0 +1,9 @@
+/* Тексты: словари собираются из i18n/ru.js, en.js, fi.js. UI — интерфейс, SH — лист заказа, NAMES — встроенные шаблоны.
+   t() — строка интерфейса на текущем языке, pname() — название профиля, strips / sheetsWord — склонения. */
+const UI={ru:UI_RU,en:UI_EN,fi:UI_FI};
+const SH={fi:SH_FI,en:SH_EN,ru:SH_RU};
+const NAMES={};for(const k in NAMES_RU)NAMES[k]={ru:NAMES_RU[k],en:NAMES_EN[k],fi:NAMES_FI[k]};
+const t=(k,v)=>fill((UI[S.lang]||UI.en)[k]??UI.en[k]??k,v);
+const pname=(p,lang=S.lang)=>(p.name||'').trim()||(NAMES[p.key]&&NAMES[p.key][lang])||'';
+function strips(n,lang){if(lang==='ru'){const a=n%10,b=n%100;return `${n} ${a===1&&b!==11?'полоса':a>=2&&a<=4&&(b<10||b>=20)?'полосы':'полос'}`}if(lang==='fi')return `${n} ${n===1?'kaista':'kaistaa'}`;return `${n} ${n===1?'strip':'strips'}`}
+function sheetsWord(n,lang){if(lang==='ru'){const a=n%10,b=n%100;return `${n} ${a===1&&b!==11?'лист':a>=2&&a<=4&&(b<10||b>=20)?'листа':'листов'}`}if(lang==='fi')return `${n} ${n===1?'levy':'levyä'}`;return `${n} ${n===1?'sheet':'sheets'}`}

@@ -23,18 +23,27 @@ def check(cond, name, detail=''):
 
 
 def syntax_check():
-    html = open(os.path.join(ROOT, 'src', 'index.html'), encoding='utf-8').read()
-    m = re.search(r'<script>\n\{\n([\s\S]*?)</script>', html)
-    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:
-        f.write('{\n' + m.group(1))
-        path = f.name
+    # каждый модуль src/js отдельно (ошибка сразу с именем файла) и собранный скрипт целиком
     try:
-        r = subprocess.run(['node', '--check', path], capture_output=True, text=True)
-        check(r.returncode == 0, 'синтаксис скрипта (node --check)', r.stderr.strip()[:200])
+        bad = []
+        for d, _, names in os.walk(os.path.join(ROOT, 'src', 'js')):
+            for n in sorted(names):
+                r = subprocess.run(['node', '--check', os.path.join(d, n)], capture_output=True, text=True)
+                if r.returncode:
+                    bad.append(n + ': ' + r.stderr.strip()[:200])
+        check(not bad, 'синтаксис модулей src/js (node --check)', '; '.join(bad))
+        html = open(os.path.join(DOCS, 'index.html'), encoding='utf-8').read()
+        m = re.search(r'<script>\n\{\n([\s\S]*?)</script>', html)
+        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:
+            f.write('{\n' + m.group(1))
+            path = f.name
+        try:
+            r = subprocess.run(['node', '--check', path], capture_output=True, text=True)
+            check(r.returncode == 0, 'синтаксис собранного скрипта (node --check)', r.stderr.strip()[:200])
+        finally:
+            os.unlink(path)
     except FileNotFoundError:
         print('skip синтаксис: node не найден')
-    finally:
-        os.unlink(path)
 
 
 def serve():

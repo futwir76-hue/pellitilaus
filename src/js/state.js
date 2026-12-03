@@ -1,0 +1,3 @@
+/* Состояние приложения S: всё, что на экране и сохраняется. */
+// по умолчанию финский: приложение для работы в Финляндии
+const S={lang:'fi',theme:'',skMode:'free',angFreq:{},sheetLang:'fi',prof:{...preset(4),key:'sSill'},item:{len:'',qty:1,color:'RAL 9002',t:0.5,note:''},order:sample(),lib:[],sheet:{w:1250,l:2500},price:{mode:'m2',val:'',alv:false},editIdx:-1,hl:-1,dhl:-1,dpick:null,hist:[],ts:0};

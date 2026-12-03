@@ -1,0 +1,56 @@
+/* Действия A.* по data-act (один обработчик кликов), сообщения toast / status. */
+function fieldErr(id){const el=$('#'+id);el.closest('label').classList.add('err');el.focus();el.scrollIntoView({block:'center',behavior:'smooth'})}
+let toastT=0;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;toastT=setTimeout(()=>el.textContent='',400)},2600)}
+let clearArm=0,clearT=0,pdfArm=0,pdfT=0;
+const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
+const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),items:[]});
+const A={
+  addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);profChanged(true)},
+  // загиб ложится на изнанку (d = −paint); в начале вид поворачивается на 180°, чтобы профиль остался на месте
+  hemStart(){push();const p=S.prof;p.segs.unshift(10);p.bends.unshift({a:0,d:-p.paint});p.rot=((p.rot||0)+180)%360;dimShift(p,k=>k+1);profChanged(true)},
+  hemEnd(){push();const p=S.prof;p.bends.splice(p.segs.length-1,0,{a:0,d:-p.paint});p.segs.push(10);profChanged(true)},
+  del(i){push();const p=S.prof;p.segs.splice(i,1);p.bends.splice(Math.min(i,p.bends.length-1),1);p.bends.length=Math.max(0,p.segs.length-1);dimShift(p,(k,ty)=>ty>=2?(k===i?null:k>i?k-1:k):(k>i?k-1:k));profChanged(true)},
+  dir(i){push();S.prof.bends[i].d*=-1;profChanged(true)},
+  mirror(){push();S.prof.bends.forEach(b=>b.d*=-1);S.prof.paint*=-1;S.prof.rot=(540-(S.prof.rot||0))%360;profChanged(true)},
+  rot(){push();S.prof.rot=((S.prof.rot||0)+45)%360;profChanged(false)},
+  level(){push();S.prof.rot=levelRot(S.prof);profChanged(false)},
+  paint(){push();S.prof.paint*=-1;profChanged(false)},
+  dimAdd(){S.dpick=S.dpick?null:[];renderDims();drawMain()},
+  dimAx(i,b){push();S.prof.dims[i].ax=b.dataset.ax;profChanged(true)},
+  dimDel(i){push();S.prof.dims.splice(i,1);fixDims(S.prof);S.dhl=-1;profChanged(true)},
+  undo(){const s=S.hist.pop();if(s){S.prof=JSON.parse(s);profChanged(true)}},
+  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editIdx=-1;profChanged(true);$('#L0').focus()},
+  preset(i){push();S.prof=preset(i);$('#tplBox').open=false;profChanged(true)},
+  lib(i){push();S.prof=clone(S.lib[i]);$('#tplBox').open=false;profChanged(true)},
+  libDel(i){S.lib.splice(i,1);renderChips();persist()},
+  saveLib(){const p=clone(S.prof);delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))},
+  add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}
+    const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
+    if(S.order.sample)S.order=newOrder();
+    if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;toast(t('updated',{n:S.editIdx+1}));S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);toast(t('added',{n:S.order.items.length}))}
+    S.item.len='';S.item.qty=1;S.item.note='';renderItem();renderRead();renderEditor();renderOrder();persist()},
+  cancelEdit(){S.editIdx=-1;renderEditor()},
+  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,color:it.color,t:it.t,note:it.note||''};S.editIdx=i;S.hist=[];renderEditor();renderItem();drawMain();renderRead();location.hash='profile'},
+  dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
+  rm(i){S.order.items.splice(i,1);if(S.editIdx===i)S.editIdx=-1;else if(S.editIdx>i)S.editIdx--;renderOrder();renderEditor();persist()},
+  clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>b.textContent=t('clear'),4000);return}
+    clearArm=0;S.order=newOrder();S.editIdx=-1;b.textContent=t('clear');renderOrder();renderEditor();persist()},
+  pdfImport(){const b=$('#bPdfIn');if(S.order.items.length&&!S.order.sample&&Date.now()-pdfArm>4000){pdfArm=Date.now();b.textContent=t('pdfReplace');clearTimeout(pdfT);pdfT=setTimeout(()=>b.textContent=t('pdfOpen'),4000);return}
+    pdfArm=0;b.textContent=t('pdfOpen');$('#pdfFile').click()},
+  pdf(){exportFile('pdf')},png(){exportFile('png')},sharePdf(){exportFile('pdf',true)},
+  tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
+  theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist();skPaint()},
+  skClear(){SK.pts=[];SK.prof=null;SK.base=null;SK.v=[];SK.hs=0;SK.he=0;SK.ed={s:{},a:{}};skBuild()},
+  skFree(){skSetMode('free')},skPts(){skSetMode('pts')},
+  skBack(){SK.v.pop();skBuild()},
+  // загиб по кругу: нет → ↶ → ↷ → нет
+  // загиб: кнопка включает/выключает, «⇅» переворачивает на другую сторону
+  skHemS(){SK.hs=SK.hs?0:(SK.base?-SK.base.paint:1);skShift(SK.hs?1:-1);skBuild()},skFlipS(){if(SK.hs){SK.hs*=-1;skBuild()}},
+  skHemE(){SK.he=SK.he?0:(SK.base?-SK.base.paint:1);skBuild()},skFlipE(){if(SK.he){SK.he*=-1;skBuild()}},
+  skUse(){if(!SK.prof)return;push();const{_pts,...p}=SK.prof;p.segs=p.segs.map(v=>Math.max(0,num(v)));p.bends=p.bends.map(b=>({a:Math.min(180,Math.max(0,num(b.a,90))),d:b.d}));S.prof=clone(p);S.editIdx=-1;profChanged(true);location.hash='profile';dimFlash()},
+  copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
+};
+document.addEventListener('click',e=>{
+  const lb=e.target.closest('.lang button');if(lb){setLang(lb.dataset.lang);return}
+  const b=e.target.closest('[data-act]');if(!b)return;const fn=A[b.dataset.act];if(fn){e.preventDefault();fn(b.dataset.i!=null?+b.dataset.i:undefined,b)}});
+function status(m){$('#status').textContent=m}
