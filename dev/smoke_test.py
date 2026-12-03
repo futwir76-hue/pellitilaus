@@ -201,6 +201,14 @@ async def run(url):
             await page.mouse.click(bx['x'] + x, bx['y'] + y)
         r = await ev("[...document.querySelectorAll('[data-sk]')].length+'/'+[...document.querySelectorAll('[data-ska]')].map(i=>i.value).join()")
         check(r == '2/90', 'эскиз по точкам: ровные линии и угол', r)
+        # сетка 10 мм (клетка 20 px): точки прилипают к узлам, размеры в мм; смена шага не меняет мм
+        segv = "[...document.querySelectorAll('[data-sk]')].map(i=>i.value).join()"
+        check(await ev(segv) == '70,80', 'эскиз: сетка 10 мм → размеры в мм', await ev(segv))
+        await page.click('[data-act=skGrid][data-n="20"]')
+        check(await ev(segv) == '70,80' and await ev("document.querySelector('[data-act=skGrid][data-n=\"20\"]').getAttribute('aria-pressed')") == 'true', 'эскиз: шаг сетки 20 — мм те же', await ev(segv))
+        await page.click('[data-act=skGrid][data-n="0"]')
+        check(await ev(segv) == '90,100', 'эскиз: без сетки — по пропорции', await ev(segv))
+        await page.click('[data-act=skGrid][data-n="10"]')
         await page.click('[data-act=skUse]')
         await page.wait_for_timeout(300)
         check(await ev("location.hash") == '#profile' and await ev("document.querySelector('#bDim').classList.contains('flash')"),

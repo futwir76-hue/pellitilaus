@@ -5,11 +5,11 @@ const Store={
   load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}},
   save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
 };
-const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,skMode:S.skMode,angFreq:S.angFreq,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
+const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,skMode:S.skMode,skGrid:S.skGrid,angFreq:S.angFreq,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
 /* every saved template, order and order line carries an id and timestamps, ready for a server database */
 function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;if(o.groups)o.groups=sanitizeGroups(o.groups);(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
 function tplIds(p){const t0=now();p.id=p.id||uid();p.createdAt=p.createdAt||t0;p.updatedAt=p.updatedAt||p.createdAt;return p}
-function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','price'])if(d[k]!=null)S[k]=clone(d[k]);if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet=sheetOf(d.sheet);else if(num(d.coil)>0)S.sheet.w=num(d.coil);if(LANGS.includes(d.lang))S.lang=d.lang;if(d.theme==='light'||d.theme==='dark')S.theme=d.theme;if(d.skMode==='pts')S.skMode='pts';if(d.angFreq&&typeof d.angFreq==='object')for(const k in d.angFreq){const a=num(k,-1),c=num(d.angFreq[k]);if(a>=0&&a<=180&&c>0)S.angFreq[String(a)]=c}if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
+function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','price'])if(d[k]!=null)S[k]=clone(d[k]);if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet=sheetOf(d.sheet);else if(num(d.coil)>0)S.sheet.w=num(d.coil);if(LANGS.includes(d.lang))S.lang=d.lang;if(d.theme==='light'||d.theme==='dark')S.theme=d.theme;if(d.skMode==='pts')S.skMode='pts';if([0,5,10,20,50].includes(d.skGrid))S.skGrid=d.skGrid;if(d.angFreq&&typeof d.angFreq==='object')for(const k in d.angFreq){const a=num(k,-1),c=num(d.angFreq[k]);if(a>=0&&a<=180&&c>0)S.angFreq[String(a)]=c}if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
   if(S.item&&S.item.mat==null)S.item.mat='paint';if(S.order.sample)S.order=sample();withIds(S.order);S.lib.forEach(tplIds);S.ts=d.ts||0}
 // размер листа и нахлёст стыка (ov — необязательное поле, с 1.13)
 function sheetOf(r){const o={w:num(r.w),l:num(r.l)},ov=num(r.ov,-1);if(r.ov!=null&&ov>=0&&ov<=1000)o.ov=ov;return o}

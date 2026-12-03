@@ -45,7 +45,7 @@ const A={
   tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
   theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist();skPaint()},
   skClear(){SK.pts=[];SK.prof=null;SK.base=null;SK.v=[];SK.hs=0;SK.he=0;SK.ed={s:{},a:{}};skBuild()},
-  skFree(){skSetMode('free')},skPts(){skSetMode('pts')},
+  skFree(){skSetMode('free')},skGrid(_,b){skSetGrid(+b.dataset.n)},skPts(){skSetMode('pts')},
   skBack(){SK.v.pop();skBuild()},
   // загиб по кругу: нет → ↶ → ↷ → нет
   // загиб: кнопка включает/выключает, «⇅» переворачивает на другую сторону
