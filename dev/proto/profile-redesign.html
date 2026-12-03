@@ -23,6 +23,7 @@ button,input,select{font:inherit;color:inherit}
 .btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);cursor:pointer}
 .btn:focus-visible,input:focus-visible,select:focus-visible,.seg button:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
 .pri{background:var(--hv);color:var(--hvink);border-color:var(--hv);font-weight:600}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -37,19 +38,19 @@ button,input,select{font:inherit;color:inherit}
 .cmp button{background:none;border:0;color:#dfe3e0;min-height:40px;padding:0 12px;cursor:pointer;font-weight:600}
 .cmp button[aria-pressed=true]{background:var(--hv);color:var(--hvink)}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.tabs span{flex:none;padding:10px 12px;border-radius:8px 8px 0 0;color:#b8bfc3;font-weight:600;font-size:15px}
+.tabs button{flex:none;padding:10px 12px;border-radius:8px 8px 0 0;color:#b8bfc3;font-weight:600;font-size:15px;background:none;border:0;cursor:pointer;min-height:44px}
 .tabs .on{background:var(--bg);color:var(--ink)}
 .tabs .badge{display:inline-block;background:var(--hv);color:var(--hvink);padding:0 6px;border-radius:9px;padding:0 6px;font-size:12px;margin-left:3px}
 .sample{font-size:13px;color:var(--mute);margin:8px 16px 0}
 </style>
 <header class="top">
   <div class="hrow">
-    <div><h1>Pellitilaus</h1><p>Макет новой вкладки «Профиль»</p></div>
+    <div><h1>Pellitilaus</h1><p>Макет редизайна 2.0.0: «Профиль» и «Эскиз»</p></div>
     <div class="cmp" role="group" aria-label="Сравнение"><button id="mOld" aria-pressed="false">Сейчас</button><button id="mNew" aria-pressed="true">Новое</button></div>
   </div>
-  <nav class="tabs" aria-hidden="true"><span class="on">Профиль</span><span>Заказ<span class="badge">3</span></span><span>Лист заказа</span><span>Эскиз</span></nav>
+  <nav class="tabs" aria-label="Вкладки"><button class="on" data-tab="prof">Профиль</button><button>Заказ<span class="badge">3</span></button><button>Лист заказа</button><button data-tab="draw">Эскиз</button></nav>
 </header>
-<p class="sample">Пример: порог из трёх сторон. Это только макет: данные не сохраняются, в заказ ничего не уходит.</p>
+<p class="sample" id="sample">Пример: порог из трёх сторон. Это только макет: данные не сохраняются, в заказ ничего не уходит.</p>
 
 <style>
 .wrap{max-width:560px;margin:0 auto;padding:8px 12px 110px}
@@ -184,7 +185,53 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .menu .btn{text-align:left;min-height:50px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--sheet);padding:10px 16px;border-radius:8px;z-index:40}
 </style>
-<div class="bar" id="bar"><div><div class="sum" id="barSum"></div><button class="btn pri" id="bOrder">В заказ →</button></div></div>
+
+<style>
+.sktop{display:flex;gap:8px;align-items:center;margin:6px 0 8px}
+.sktop .seg{flex:1;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sktop .seg button{min-height:44px;font-size:14px;padding:0 4px}
+.sktop select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);padding:0 6px;font-weight:600}
+.qbtn{flex:none;width:44px;min-height:44px;border-radius:50%;border:1px solid var(--line);background:var(--sheet);font-weight:700;cursor:pointer}
+.help{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+.help p{margin:0;flex:1}
+.skw{position:relative;height:clamp(300px,52vh,460px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sheet);touch-action:none}
+.skw svg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.mapb{position:absolute;right:8px;bottom:8px;display:grid;gap:6px}
+.mapb button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--sheet) 88%,transparent);font-size:20px;cursor:pointer;box-shadow:0 1px 3px #0002}
+.mapb button[aria-pressed=true]{background:var(--sel);color:var(--sheet);border-color:var(--sel)}
+.plate{position:absolute;top:8px;right:8px;background:var(--ink);color:var(--sheet);border-radius:8px;padding:6px 10px;font:700 18px "Fira Sans Condensed",Arial;pointer-events:none}
+.plate.l{right:auto;left:8px}
+.cell{position:absolute;left:8px;bottom:8px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--sheet) 80%,transparent);padding:2px 6px;border-radius:4px}
+.skrow{display:flex;gap:8px;margin:8px 0}
+.skrow .btn{flex:1}.skrow .more{flex:none;width:56px;font-size:20px}
+.photo{border:1px dashed var(--mute);border-radius:10px;padding:16px;background:var(--soft);display:grid;gap:10px;min-height:300px;align-content:center;text-align:center}
+.photo .btn{justify-self:center}
+</style>
+<main class="wrap" id="vSk" hidden>
+  <div class="sktop">
+    <div class="seg" role="group" aria-label="Способ"><button data-km="free" aria-pressed="false">От руки</button><button data-km="pts" aria-pressed="true">По точкам</button><button data-km="photo" aria-pressed="false">Фото<small>скоро</small></button></div>
+    <select id="skGrid" aria-label="Сетка, мм"><option value="0">Сетка нет</option><option value="5">Сетка 5</option><option value="10" selected>Сетка 10</option><option value="20">Сетка 20</option><option value="50">Сетка 50</option></select>
+    <button class="qbtn" data-k="help" aria-label="Подсказка">?</button>
+  </div>
+  <div class="help" id="skHelp"><p>Ставь точки на углах профиля: точка прилипает к сетке, размеры сразу в мм. Тяни от последней точки — в углу видно длину и угол. Число под рисунком можно исправить.</p><button class="btn" data-k="help">Понятно</button></div>
+  <div id="skDraw">
+    <div class="skw" id="skw"><svg id="sksvg" aria-label="Холст эскиза"></svg>
+      <div class="plate" id="skPlate" hidden></div><div class="cell" id="skCell"></div>
+      <div class="mapb"><button data-k="zin" aria-label="Приблизить">+</button><button data-k="zout" aria-label="Отдалить">−</button><button data-k="fit" aria-label="Весь рисунок">⤢</button><button data-k="pan" aria-pressed="false" aria-label="Двигать холст">✋</button></div>
+    </div>
+    <div class="skrow"><button class="btn" data-k="back">↩ Точка</button><button class="btn" data-k="clear">🗑 Очистить</button><button class="btn more" data-k="more" aria-label="Ещё">⋯</button></div>
+    <section class="panel" style="margin-top:0">
+      <div class="chain" id="skChain"></div>
+      <div class="card" id="skCard"></div>
+    </section>
+  </div>
+  <div class="photo" id="skPhoto" hidden><b>В разработке</b><span>Сфотографируй эскиз с объекта — приложение распознает профиль и размеры. Нужен сервер с ИИ (этап 2).</span><button class="btn" disabled>📷 Выбрать фото</button></div>
+</main>
+<main class="old" id="vSkOld" hidden>
+  <p class="oldnote">Так сейчас (v1.17.2): переключатель, 5 кнопок сетки, три ряда кнопок под холстом, ниже второй чертёж того же профиля, список полей «Сторона / гиб», большой текст-подсказка и «Перенести в профиль» в самом низу.</p>
+</main>
+
+<div class="bar" id="bar"><div><div class="sum" id="barSum"></div><button class="btn pri" id="bOrder">В заказ →</button><button class="btn pri" id="bTake" hidden>В профиль →</button></div></div>
 <div class="shade" id="shade" hidden></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true"><div id="sheetIn"></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -196,7 +243,7 @@ const P={L:[40,160,40],A:[135,135],D:[-1,-1],rot:45,paint:1};
 const WIP=true; /* торцы: в разработке — панель показывает пример, параметры заглушены */
 const E={where:WIP?'left':'none',sides:[1],h:20,dir:'in'};
 const O={len:'',qty:1,col:'RAL 9006',grp:'Ovet',door:12,side:'V'};
-let sel=1,panel='sides',hist=[];
+let sel=1,panel='sides',hist=[],TAB='prof';
 const save=()=>{hist.push(JSON.stringify(P));if(hist.length>30)hist.shift()};
 
 function pts(){let x=0,y=0,t=P.rot*Math.PI/180;const r=[[0,0]];
@@ -271,7 +318,7 @@ function all(){const p=pts(),tot=P.L.reduce((a,b)=>a+ +b,0);$('#rBlank').textCon
   $('#rInfo').textContent=`гибов ${P.A.length}`+(endsMain()?` · торцы ${E.h} мм`:'');$('#sSides').textContent=P.L.length;
   $('#dimV').textContent=Math.round(Math.max(...p.map(q=>q[1]))-Math.min(...p.map(q=>q[1])));
   chain();card();ends();draw($('#svg'),true);if(panel==='ends'){drawIso();drawFlat()}
-  $('#barSum').innerHTML=O.len?`<b>${esc($('#pname').value)}</b> · ${esc(O.len)} мм × ${esc(O.qty)}`:`<b>${esc($('#pname').value)}</b><br>длина ещё не задана`;
+  if(TAB==='prof')$('#barSum').innerHTML=O.len?`<b>${esc($('#pname').value)}</b> · ${esc(O.len)} мм × ${esc(O.qty)}`:`<b>${esc($('#pname').value)}</b><br>длина ещё не задана`;
   if(!$('#vOld').hidden)old()}
 
 function old(){draw($('#svgOld'),false);const n=P.L.length;let h=`<h2>Шаблоны ▾</h2><h2>Стороны</h2><div class="fl"><span class="hint">Название</span><input value="${esc($('#pname').value)}"></div>`;
@@ -317,7 +364,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-s]'
     case'bOrder':orderSheet();return;case'close':case'mi':closeSheet();if(d.a==='mi')toast('В макете не работает: '+b.textContent);return;
     case'addOrder':{const l=$('#oLen');if(!l.value){l.classList.add('req');l.focus();toast('Нужна длина детали');return}O.len=l.value;O.qty=$('#oQty').value||1;O.col=$('#oCol').value;
       const g=O.grp==='Ovet';closeSheet();toast('Добавлено'+(g?': '+O.door+O.side:'')+' — '+O.len+' мм');if(g){const s=['V','O','Y','A'];O.side=s[(s.indexOf(O.side)+1)%4]}O.len='';break}
-    case'mOld':case'mNew':{const isOld=b.id==='mOld';$('#mOld').setAttribute('aria-pressed',isOld);$('#mNew').setAttribute('aria-pressed',!isOld);$('#vOld').hidden=!isOld;$('#vNew').hidden=isOld;$('#bar').hidden=isOld;break}
+    case'mOld':case'mNew':{const isOld=b.id==='mOld';$('#mOld').setAttribute('aria-pressed',isOld);$('#mNew').setAttribute('aria-pressed',!isOld);setView();return}
     default:return}
   all()});
 $('#shade').addEventListener('click',closeSheet);
@@ -329,7 +376,93 @@ document.addEventListener('input',e=>{const t=e.target,v=parseFloat(String(t.val
   if(t.id==='pname')all()});
 function all2(){$('#rBlank').textContent=Math.round(P.L.reduce((a,b)=>a+ +b,0));if(panel==='ends'){drawIso();drawFlat()}}
 document.addEventListener('focusin',e=>{if(e.target.id==='cL'||e.target.id==='cA')save()});
-const ro=new ResizeObserver(()=>all());ro.observe($('#fig'));
+/* ===== Эскиз ===== */
+const K={mode:'pts',grid:10,k:3,ox:0,oy:0,pan:false,pts:[[0,50],[20,0],[100,0],[120,50]],sel:-1,help:true,drag:null,fitted:false};
+const svgK=$('#sksvg'),r2=v=>Math.round(v*10)/10;
+const nrm=t=>{while(t>180)t-=360;while(t<=-180)t+=360;return t};
+function skLAD(){const p=K.pts,L=[],dir=[],A=[],D=[];for(let i=0;i<p.length-1;i++){const dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1];L.push(r2(Math.hypot(dx,dy)));dir.push(Math.atan2(dy,dx)*180/Math.PI)}
+  for(let i=0;i<dir.length-1;i++){const t=nrm(dir[i+1]-dir[i]);A.push(Math.round(180-Math.abs(t)));D.push(t>=0?1:-1)}return{L,A,D,rot:dir[0]||0}}
+function skFrom(o){let[x,y]=K.pts[0],t=o.rot;const r=[[x,y]];o.L.forEach((l,i)=>{x+=l*Math.cos(t*Math.PI/180);y+=l*Math.sin(t*Math.PI/180);r.push([x,y]);if(i<o.A.length)t+=o.D[i]*(180-o.A[i])});K.pts=r}
+const snap=v=>K.grid?Math.round(v/K.grid)*K.grid:Math.round(v);
+const toMM=(sx,sy)=>[(sx-K.ox)/K.k,(sy-K.oy)/K.k], toPX=q=>[K.ox+q[0]*K.k,K.oy+q[1]*K.k];
+function skFit(){const W=svgK.clientWidth,H=svgK.clientHeight;if(!W)return;const p=K.pts.length?K.pts:[[0,0],[100,60]];
+  const x0=Math.min(...p.map(q=>q[0])),x1=Math.max(...p.map(q=>q[0])),y0=Math.min(...p.map(q=>q[1])),y1=Math.max(...p.map(q=>q[1]));
+  K.k=Math.max(.5,Math.min(8,Math.min((W-110)/((x1-x0)||60),(H-110)/((y1-y0)||60))));K.ox=W/2-(x0+x1)/2*K.k;K.oy=H/2-(y0+y1)/2*K.k;K.fitted=true}
+function rdp(a,eps){if(a.length<3)return a;const[x1,y1]=a[0],[x2,y2]=a[a.length-1];let mi=0,md=0;const L=Math.hypot(x2-x1,y2-y1)||1;
+  for(let i=1;i<a.length-1;i++){const d=Math.abs((y2-y1)*a[i][0]-(x2-x1)*a[i][1]+x2*y1-y2*x1)/L;if(d>md){md=d;mi=i}}
+  return md>eps?rdp(a.slice(0,mi+1),eps).slice(0,-1).concat(rdp(a.slice(mi),eps)):[a[0],a[a.length-1]]}
+function drawSk(){const W=svgK.clientWidth,H=svgK.clientHeight;if(!W||!H)return;if(!K.fitted)skFit();let s='';
+  const g=K.grid,cell=g*K.k;
+  if(g&&cell>=6){const i0=Math.floor(-K.ox/cell),i1=Math.ceil((W-K.ox)/cell),j0=Math.floor(-K.oy/cell),j1=Math.ceil((H-K.oy)/cell);
+    for(let i=i0;i<=i1;i++){const x=K.ox+i*cell;s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${i%5?'var(--grid)':'var(--grid2)'}" stroke-width="1"/>`}
+    for(let j=j0;j<=j1;j++){const y=K.oy+j*cell;s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${j%5?'var(--grid)':'var(--grid2)'}" stroke-width="1"/>`}}
+  const P2=K.pts.map(toPX);
+  P2.forEach((a,i)=>{if(i===P2.length-1)return;const b=P2[i+1],on=i===K.sel;
+    if(on)s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--sel)" stroke-opacity=".16" stroke-width="14" stroke-linecap="round"/>`;
+    s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${on?'var(--sel)':'var(--ink)'}" stroke-width="2.4" stroke-linecap="round"/>`});
+  const o=skLAD(),cx=P2.reduce((t,q)=>t+q[0],0)/(P2.length||1),cy=P2.reduce((t,q)=>t+q[1],0)/(P2.length||1);
+  o.L.forEach((l,i)=>{const a=P2[i],b=P2[i+1];let nx=-(b[1]-a[1]),ny=b[0]-a[0];const n=Math.hypot(nx,ny)||1;nx/=n;ny/=n;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if((cx-mx)*nx+(cy-my)*ny>0){nx=-nx;ny=-ny}
+    s+=`<text x="${mx+nx*16}" y="${my+ny*16+5}" text-anchor="middle" font-family="Fira Sans Condensed, Arial, sans-serif" font-weight="700" font-size="16" fill="${i===K.sel?'var(--sel)':'var(--ink)'}" paint-order="stroke" stroke="var(--sheet)" stroke-width="4">${Math.round(l)}</text>`});
+  o.A.forEach((a,i)=>{const v=P2[i+1],dx=cx-v[0],dy=cy-v[1],m=Math.hypot(dx,dy)||1;s+=`<text x="${v[0]+dx/m*22}" y="${v[1]+dy/m*22+4}" text-anchor="middle" font-size="12" fill="var(--mute)" paint-order="stroke" stroke="var(--sheet)" stroke-width="3">${a}°</text>`});
+  P2.forEach((v,i)=>{s+=`<circle cx="${v[0]}" cy="${v[1]}" r="${i===0?4.5:3}" fill="var(--ink)"/>`});
+  const d=K.drag;if(d&&d.stroke){s+=`<polyline points="${d.stroke.map(toPX).map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--sel)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`}
+  if(d&&d.cur&&K.pts.length&&K.mode==='pts'){const a=toPX(K.pts[K.pts.length-1]),b=toPX(d.cur);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--sel)" stroke-width="2.4" stroke-dasharray="6 4"/><circle cx="${b[0]}" cy="${b[1]}" r="4" fill="var(--sel)"/>`}
+  svgK.innerHTML=s;$('#skCell').textContent=g?`клетка = ${g} мм`:'без сетки';skChain();
+  if(TAB==='draw')$('#barSum').innerHTML=o.L.length?`<b>${o.L.length} ${o.L.length===1?'сторона':o.L.length<5?'стороны':'сторон'}</b> · развёртка ${Math.round(o.L.reduce((a,b)=>a+b,0))} мм`:'<b>Эскиз пуст</b><br>поставь точки на холсте'}
+function skChain(){const o=skLAD();$('#skChain').innerHTML=o.L.length?o.L.map((l,i)=>`<button class="ch${i===K.sel?' on':''}" data-ks="${i}"><small>${i+1}</small>${Math.round(l)}</button>`+(i<o.A.length?`<span class="ang">${o.A[i]}°${o.D[i]>0?'↷':'↶'}</span>`:'')).join(''):'<span class="hint">Пока нет сторон — поставь две точки.</span>';
+  const c=$('#skCard');if(K.sel<0||K.sel>=o.L.length){c.innerHTML=o.L.length?'<p class="hint" style="margin:0">Нажми на число, чтобы исправить сторону или угол.</p>':'';return}
+  if(c.contains(document.activeElement))return;const i=K.sel,n=o.L.length;
+  c.innerHTML=`<div class="ctop"><h2>Сторона ${i+1}</h2><div class="nav"><button class="btn" data-k="kprev"${i?'':' disabled'} aria-label="Предыдущая">‹</button><button class="btn" data-k="knext"${i<n-1?'':' disabled'} aria-label="Следующая">›</button><button class="btn" data-k="kclose" aria-label="Закрыть">✕</button></div></div>
+   <div class="f"><span>Длина</span><div class="in"><input id="skL" inputmode="decimal" value="${Math.round(o.L[i])}"><span>мм</span></div></div>`+
+   (i<n-1?`<div class="f"><span>Гиб ${i+1}–${i+2}</span><div class="in"><input id="skA" inputmode="decimal" value="${o.A[i]}"><span>°</span></div></div>
+   <div class="f"><span></span><div class="pills">${[45,90,120,135,150].map(a=>`<button class="pill" data-ka="${a}" aria-pressed="${o.A[i]==a}">${a}°</button>`).join('')}</div></div>
+   <div class="f"><span>Куда гнуть</span><div class="pills"><button class="pill" data-kd="-1" aria-pressed="${o.D[i]<0}">↶ влево</button><button class="pill" data-kd="1" aria-pressed="${o.D[i]>0}">↷ вправо</button></div></div>`:'')}
+function skMode(m){K.mode=m;document.querySelectorAll('[data-km]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.km===m));$('#skDraw').hidden=m==='photo';$('#skPhoto').hidden=m!=='photo';
+  $('#skHelp').querySelector('p').textContent=m==='free'?'Нарисуй профиль одной линией — приложение выпрямит её, точки прилипнут к сетке. Число под рисунком можно исправить.':'Ставь точки на углах профиля: точка прилипает к сетке, размеры сразу в мм. Тяни от последней точки — в углу видно длину и угол. Число под рисунком можно исправить.';drawSk()}
+function plate(d,sx,sy){const e=$('#skPlate');if(!d){e.hidden=true;return}const last=K.pts[K.pts.length-1];if(!last){e.hidden=true;return}
+  const l=Math.hypot(d[0]-last[0],d[1]-last[1]);let t='';if(K.pts.length>1){const p0=K.pts[K.pts.length-2],a1=Math.atan2(last[1]-p0[1],last[0]-p0[0]),a2=Math.atan2(d[1]-last[1],d[0]-last[0]);t=' · '+Math.round(180-Math.abs(nrm((a2-a1)*180/Math.PI)))+'°'}
+  e.textContent=`${Math.round(l)} мм${t}`;e.hidden=false;e.classList.toggle('l',sx>svgK.clientWidth-150&&sy<70)}
+svgK.addEventListener('pointerdown',e=>{svgK.setPointerCapture(e.pointerId);const r=svgK.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,m=toMM(sx,sy);
+  if(K.pan){K.drag={pan:1,sx,sy,ox:K.ox,oy:K.oy};return}
+  if(K.mode==='free'){K.drag={stroke:[m]};drawSk();return}
+  K.drag={cur:[snap(m[0]),snap(m[1])]};plate(K.drag.cur,sx,sy);drawSk()});
+svgK.addEventListener('pointermove',e=>{const d=K.drag;if(!d)return;const r=svgK.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+  if(d.pan){K.ox=d.ox+sx-d.sx;K.oy=d.oy+sy-d.sy;drawSk();return}const m=toMM(sx,sy);
+  if(d.stroke){d.stroke.push(m);drawSk();return}d.cur=[snap(m[0]),snap(m[1])];plate(d.cur,sx,sy);drawSk()});
+svgK.addEventListener('pointerup',()=>{const d=K.drag;K.drag=null;plate(null);if(!d){return}
+  if(d.stroke){const W=svgK.clientWidth/K.k,H=svgK.clientHeight/K.k;let s=rdp(d.stroke,Math.hypot(W,H)*.025).map(q=>[snap(q[0]),snap(q[1])]);s=s.filter((q,i)=>!i||q[0]!==s[i-1][0]||q[1]!==s[i-1][1]);if(s.length>1){K.pts=s;K.sel=-1}}
+  else if(d.cur){const l=K.pts[K.pts.length-1];if(!l||l[0]!==d.cur[0]||l[1]!==d.cur[1])K.pts.push(d.cur)}drawSk()});
+svgK.addEventListener('wheel',e=>{e.preventDefault();const r=svgK.getBoundingClientRect();zoom(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+function zoom(f,sx,sy){const W=svgK.clientWidth,H=svgK.clientHeight;sx=sx??W/2;sy=sy??H/2;const m=toMM(sx,sy);K.k=Math.max(.3,Math.min(20,K.k*f));K.ox=sx-m[0]*K.k;K.oy=sy-m[1]*K.k;drawSk()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.closest('#vSk,#bar'))return;const d=b.dataset;
+  if(d.km){skMode(d.km);return}
+  if(d.ks!==undefined){K.sel=+d.ks;drawSk();return}
+  if(d.ka){const o=skLAD();o.A[K.sel]=+d.ka;skFrom(o);$('#skCard').innerHTML='';drawSk();return}
+  if(d.kd){const o=skLAD();o.D[K.sel]=+d.kd;skFrom(o);$('#skCard').innerHTML='';drawSk();return}
+  switch(d.k||b.id){
+    case'help':K.help=!K.help;$('#skHelp').hidden=!K.help;break;
+    case'zin':zoom(1.25);break;case'zout':zoom(.8);break;case'fit':skFit();drawSk();break;
+    case'pan':K.pan=!K.pan;b.setAttribute('aria-pressed',K.pan);toast(K.pan?'Двигать: палец двигает холст':'Снова ставим точки');break;
+    case'back':K.pts.pop();K.sel=Math.min(K.sel,K.pts.length-2);drawSk();break;
+    case'clear':K.pts=[];K.sel=-1;drawSk();break;
+    case'more':openSheet(`<h2>Ещё</h2><div class="menu">${['Загиб в начале','Загиб в конце','Перевернуть загибы на другую сторону','Окраска: какая сторона сверху'].map(t=>`<button class="btn" data-a="mi">${t}</button>`).join('')}</div>`);break;
+    case'kprev':K.sel=Math.max(0,K.sel-1);$('#skCard').innerHTML='';drawSk();break;case'knext':K.sel++;$('#skCard').innerHTML='';drawSk();break;case'kclose':K.sel=-1;drawSk();break;
+    case'bTake':{const o=skLAD();if(!o.L.length){toast('Сначала нарисуй профиль');return}save();P.L=o.L.map(v=>Math.round(v));P.A=o.A.slice();P.D=o.D.map(v=>-v);P.rot=-o.rot;sel=0;E.sides=E.sides.filter(x=>x<P.L.length);setTab('prof');toast('Перенесено в профиль: '+o.L.length+' стор.');break}
+  }});
+$('#skGrid').addEventListener('change',e=>{K.grid=+e.target.value;drawSk()});
+document.addEventListener('input',e=>{const t=e.target,v=parseFloat(String(t.value).replace(',','.'));if(!(v>=0))return;
+  if(t.id==='skL'&&v>0){const o=skLAD();o.L[K.sel]=v;skFrom(o);drawSk()}
+  if(t.id==='skA'&&v<=180){const o=skLAD();o.A[K.sel]=v;skFrom(o);drawSk()}});
+function setTab(t){TAB=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));setView()}
+function setView(){const old=$('#mOld').getAttribute('aria-pressed')==='true';$('#vNew').hidden=!(TAB==='prof'&&!old);$('#vOld').hidden=!(TAB==='prof'&&old);
+  $('#vSk').hidden=!(TAB==='draw'&&!old);$('#vSkOld').hidden=!(TAB==='draw'&&old);$('#bar').hidden=old;$('#bOrder').hidden=TAB!=='prof';$('#bTake').hidden=TAB!=='draw';
+  $('#sample').textContent=TAB==='draw'?'Эскиз: ставь точки на холсте, тяни, исправляй числа и переноси в профиль. Это только макет.':'Пример: порог из трёх сторон. Это только макет: данные не сохраняются, в заказ ничего не уходит.';
+  if(TAB==='draw'){K.fitted=false;drawSk()}else all();if(old&&TAB==='prof')old2()}
+function old2(){old()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)setTab(b.dataset.tab);else toast('В макете показаны только «Профиль» и «Эскиз»')});
+new ResizeObserver(()=>{if(TAB==='draw')drawSk()}).observe($('#skw'));
+
+const ro=new ResizeObserver(()=>{if(TAB==='prof')all()});ro.observe($('#fig'));
 all();
 }
 </script>
