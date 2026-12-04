@@ -5,7 +5,7 @@
 // hs/he — загиб в начале/конце, ns/ne — подгиб 165° (0, 1 ↶, -1 ↷); pf — окраска перевёрнута (−1);
 // ed — поправки из карточки по номерам сторон и гибов ОСНОВЫ (без краёв): s длина, a угол, d направление;
 // k — px на единицу без сетки (пока поправок нет — самая длинная сторона = 100); un/re — история ↶ ↷ (только холст)
-const SK={pts:[],draw:false,prof:null,base:null,fb:null,fj:0,fd:0,fa:null,v:[],cur:null,hs:0,he:0,ns:0,ne:0,pf:1,ed:{s:{},a:{},d:{}},
+const SK={pts:[],draw:false,prof:null,base:null,fb:null,fj:0,fd:0,fa:null,v:[],cur:null,hs:0,he:0,ns:0,ne:0,pf:1,ed:{s:{},a:{},d:{}},el:{},ea:{},
   o:[0,0],z:2,k:1,pan:false,tp:new Map(),pin:null,first:false,un:[],re:[],sel:0,edge:null,keepJ:null,photo:false,fsnap:null};
 // сетка «по точкам»: S.skGrid — мм в клетке (0 — без сетки). Вид: SK.z — px на 1 мм, SK.o — экранная точка 0 мм.
 const SK_GRIDS=[0,5,10,20,50],SK_CMIN=8,SK_CMAX=160,SK_HIST=100;
@@ -75,12 +75,14 @@ function skFromPts(){const V=SK.v.map(([x,y])=>[x,-y]);if(V.length<2)return null
 // лицевая (окрашенная) сторона — та, что смотрит вверх: сумма длин × «вверх-составляющая» левой нормали
 function skUpPaint(b){const g=geom({...b,segs:b.segs.map(v=>num(v)),bends:b.bends});let up=0;g.G.forEach(s=>up+=s.L*Math.cos(s.h));return up>=0?1:-1}
 // подгиб 165° берёт 10 мм из крайней стороны (развёртка та же), ставится, только если сторона длиннее 20 мм
-const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>20;
-function skHems(b){const p=clone(b),n=p.segs.length-1;
-  if(SK.hs){p.segs.unshift(10);p.bends.unshift({a:0,d:SK.hs});p.rot=(p.rot+180)%360}
-  else if(SK.ns&&skNekFits(b,'s')){p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a:165,d:SK.ns});p.rot=((p.rot-15*SK.ns)%360+360)%360}
-  if(SK.he){p.segs.push(10);p.bends.push({a:0,d:SK.he})}
-  else if(SK.ne&&skNekFits(b,'e')){const m=p.segs.length-1;p.segs[m]=num(p.segs[m])-10;p.segs.push(10);p.bends.push({a:165,d:SK.ne})}
+// подгиб берёт свою полосу из крайней стороны (размер снаружи не меняется); сторона должна остаться длиннее 10 мм
+const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>(SK.el[i]!=null?SK.el[i]:10)+10;
+// полоса (SK.el) и угол (SK.ea) края правятся в карточке края, как поля стороны в 1.19; по умолчанию 10 мм и 0° / 165°
+function skHems(b){const p=clone(b),L=e=>SK.el[e]!=null?SK.el[e]:10,A=(e,a)=>SK.ea[e]!=null?SK.ea[e]:a;
+  if(SK.hs){p.segs.unshift(L('s'));p.bends.unshift({a:A('s',0),d:SK.hs});p.rot=(p.rot+180)%360}
+  else if(SK.ns&&skNekFits(b,'s')){p.segs[0]=num(p.segs[0])-L('s');p.segs.unshift(L('s'));p.bends.unshift({a:A('s',165),d:SK.ns});p.rot=((p.rot-15*SK.ns)%360+360)%360}
+  if(SK.he){p.segs.push(L('e'));p.bends.push({a:A('e',0),d:SK.he})}
+  else if(SK.ne&&skNekFits(b,'e')){const m=p.segs.length-1;p.segs[m]=num(p.segs[m])-L('e');p.segs.push(L('e'));p.bends.push({a:A('e',165),d:SK.ne})}
   return p}
 // j — сторона основы, которая остаётся на месте (по умолчанию самая длинная)
 function skBuild(j){let b=null;
@@ -104,7 +106,7 @@ function skPlace(j){const b=SK.base;if(!skPts()||!b||SK.v.length<2)return;const 
 function skEdit(fn){const j=SK.keepJ!=null?SK.keepJ:SK.base?longIdx(SK.base):0;fn();SK.re=[];skBuild(j);
   if(skPts()&&SK.v.length>1){skPlace(j);skBuild();const r=skc.getBoundingClientRect();if(SK.v.some(([x,y])=>x<4||y<4||x>r.width-4||y>r.height-4))skViewFit()}}
 function skSetMode(m){SK.photo=false;if(S.skMode!==m){S.skMode=m;persist();skReset();SK.un=[];SK.re=[];skBuild()}skMode();skHelpAuto()}
-function skReset(){SK.z=20/(S.skGrid||10);SK.o=[0,0];SK.pts=[];SK.prof=null;SK.base=null;SK.fb=null;SK.fa=null;SK.v=[];SK.cur=null;SK.hs=SK.he=SK.ns=SK.ne=0;SK.pf=1;SK.ed={s:{},a:{},d:{}};SK.sel=0;SK.edge=null}
+function skReset(){SK.z=20/(S.skGrid||10);SK.o=[0,0];SK.pts=[];SK.prof=null;SK.base=null;SK.fb=null;SK.fa=null;SK.v=[];SK.cur=null;SK.hs=SK.he=SK.ns=SK.ne=0;SK.pf=1;SK.ed={s:{},a:{},d:{}};SK.el={};SK.ea={};SK.sel=0;SK.edge=null}
 function skMode(){const pts=skPts(),ph=SK.photo;$('#skMF').setAttribute('aria-pressed',String(!ph&&!pts));$('#skMP').setAttribute('aria-pressed',String(!ph&&pts));$('#skMPh').setAttribute('aria-pressed',String(ph));
   $('#skPhoto').hidden=!ph;$('#v-draw .dside').hidden=ph;$('#v-draw .sktools').hidden=ph;$('#skPh').textContent=t(pts?(skG()?'skHintGrid':'skHintPts'):'skHint');
   const vw=$('#skVw');vw.hidden=ph||!(pts||SK.prof);vw.querySelectorAll('[data-act=skZin],[data-act=skZout],[data-act=skVFit],[data-act=skPanT]').forEach(b=>b.hidden=!pts);
@@ -120,12 +122,12 @@ function skSetGrid(n){if(!SK_GRIDS.includes(n)||n===S.skGrid)return;const o=S.sk
   skBuild()}
 // края: e — 's' начало / 'e' конец, k — '' нет / 'hem' загиб / 'nek' подгиб; новый край — на изнанку
 function skEdgeSet(e,k){const H='h'+e,N='n'+e,was=skShiftS(),d=SK[H]||SK[N]||(SK.base?-SK.base.paint:1);
-  if(k==='nek'&&!SK[N]&&!skNekFits(SK.base,e)){toast(t('nekShort'));return}
-  SK[H]=SK[N]=0;if(k==='hem')SK[H]=d;else if(k==='nek')SK[N]=d;
+  if(k==='nek'&&!SK[N]&&SK.base&&num(SK.base.segs[e==='e'?SK.base.segs.length-1:0])<=20){toast(t('nekShort'));return}
+  SK[H]=SK[N]=0;delete SK.el[e];delete SK.ea[e];if(k==='hem')SK[H]=d;else if(k==='nek')SK[N]=d;
   if(e==='s')SK.sel+=skShiftS()-was;skBuild()}
 const skEdgeK=e=>SK['h'+e]?'hem':SK['n'+e]&&skNekFits(SK.base,e)?'nek':'';
 // история холста: точка ('add'), линия от руки и «Очистить» (снимок 'set'); не больше SK_HIST шагов
-const skSnap0=()=>({v:SK.v.map(p=>p.slice()),pts:SK.pts.slice(),fb:SK.fb&&clone(SK.fb),fj:SK.fj,fd:SK.fd,fa:SK.fa,hs:SK.hs,he:SK.he,ns:SK.ns,ne:SK.ne,pf:SK.pf,ed:clone(SK.ed),k:SK.k,z:SK.z,o:SK.o.slice()});
+const skSnap0=()=>({v:SK.v.map(p=>p.slice()),pts:SK.pts.slice(),fb:SK.fb&&clone(SK.fb),fj:SK.fj,fd:SK.fd,fa:SK.fa,hs:SK.hs,he:SK.he,ns:SK.ns,ne:SK.ne,pf:SK.pf,ed:clone(SK.ed),el:clone(SK.el),ea:clone(SK.ea),k:SK.k,z:SK.z,o:SK.o.slice()});
 function skRestore(s){Object.assign(SK,clone(s));SK.cur=null;SK.edge=null}
 function skRec(op){SK.un.push(op);if(SK.un.length>SK_HIST)SK.un.shift();SK.re=[]}
 function skHasAny(){return SK.v.length||SK.pts.length}
@@ -148,6 +150,8 @@ function skCard(){const p=SK.prof,[a,b]=mainRange(p),c=$('#skCard'),ae=document.
   if(SK.edge){const e=SK.edge,k=skEdgeK(e);
     c.innerHTML=`<div class="ctop"><h3>${esc(t(e==='s'?'edgeTS':'edgeTE'))}</h3><div class="nav"><button class="btn" data-act="skCX" aria-label="${esc(t('close'))}">✕</button></div></div>
     <div class="f"><span>${esc(t('edgeK'))}</span><div class="pills">${[['',t('edgeNo')],['hem',t('hemTag')],['nek',t('edgeNek')]].map(([v,l])=>`<button class="pill${v==='nek'&&k!=='nek'&&!skNekFits(SK.base,e)?' dim':''}" data-act="skEdgeSet" data-k="${v}" aria-pressed="${k===v}">${esc(l)}</button>`).join('')}</div></div>`+
+    (k?`<div class="f"><label for="skEL">${esc(t('edgeStrip'))}</label><div class="in"><input id="skEL" data-sk="EL" inputmode="decimal" autocomplete="off" value="${esc(p.segs[e==='s'?0:p.segs.length-1])}"><span>${esc(t('mm'))}</span></div></div>
+    <div class="f"><label for="skEA">${esc(t('edgeAng'))}</label><div class="in"><input id="skEA" data-sk="EA" inputmode="decimal" list="angs" autocomplete="off" value="${esc(p.bends[e==='s'?0:p.bends.length-1].a)}"><span>°</span></div></div>`:'')+
     (k?`<div class="f"><span>${esc(t('edgeFlipL'))}</span><div class="pills"><button class="pill" data-act="skEdgeFlip">${esc(t('edgeFlip'))}</button></div></div>`:'')+
     `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone'))}</p>`;return}
   const i=Math.min(b,Math.max(a,SK.sel)),bd=i<b?p.bends[i]:null;SK.sel=i;
@@ -195,10 +199,11 @@ const skUp=e=>{const was=SK.pin;SK.tp.delete(e.pointerId);if(was){SK.pin=SK.tp.s
 skc.addEventListener('pointerup',skUp);skc.addEventListener('pointercancel',skUp);
 skc.addEventListener('wheel',e=>{if(!skPts())return;e.preventDefault();const p=skXY(e);skView(Math.exp(-e.deltaY*.0015),p[0],p[1],0,0)},{passive:false});
 // карточка: длина и угол пишутся сразу; на время ввода на месте остаётся одна и та же сторона
-$('#skCard').addEventListener('focusin',e=>{if(e.target.dataset.sk&&SK.base)SK.keepJ=longIdx(SK.base)});
+$('#skCard').addEventListener('focusin',e=>{const k=e.target.dataset.sk;if((k==='L'||k==='A')&&SK.base)SK.keepJ=longIdx(SK.base)});
 $('#skCard').addEventListener('focusout',e=>{if(!e.target.dataset.sk)return;SK.keepJ=null;setTimeout(()=>{if(!$('#skCard').contains(document.activeElement))skCard()},0)});
 $('#skCard').addEventListener('input',e=>{const k=e.target.dataset.sk;if(!k||!SK.prof)return;const i=+e.target.dataset.i,v=e.target.value;if(v.trim()===''||!(num(v,-1)>=0))return;
-  if(k==='L')skSetLen(i,v);else skSetAng(i,v)});
+  if(k==='EL'){SK.el[SK.edge]=num(v);skBuild()}else if(k==='EA'){SK.ea[SK.edge]=Math.min(180,num(v));skBuild()}
+  else if(k==='L')skSetLen(i,v);else skSetAng(i,v)});
 new ResizeObserver(()=>{if(!$('#v-draw').hidden){skFit();skPrev()}}).observe(skc);
 Object.assign(A,{
   skFree(){skSetMode('free')},skPts(){skSetMode('pts')},

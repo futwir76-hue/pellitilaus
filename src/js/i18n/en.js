@@ -19,6 +19,7 @@ const UI_EN={
  edgeFlip:'⇅ flip',
  edgeFlipL:'Which way',
  edgeStrip:'Strip',
+ edgeAng:'Angle',
  edgeHNone:'An edge has either a hem or a kink — choosing one removes the other.',
  edgeHHem:'Hem 180° — a separate strip (usually 10 mm), added to the blank width.',
  edgeHNek:'Kink 165°: 10 mm is taken from the edge side, the blank width stays the same. Edge side ≤ 20 mm — not possible.',

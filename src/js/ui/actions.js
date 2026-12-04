@@ -34,8 +34,9 @@ function edgeToggle(e,kind){const p=S.prof,i=e==='s'?0:p.segs.length-1,cur=edgeK
   push();if(cur)edgeDel(p,i);if(kind&&cur!==kind)edgeAdd(p,e,kind);profChanged(true)}
 const A={
   // новая сторона — после последней основной (перед загибом / подгибом на конце), сразу выбрана
-  addSide(){push();const p=S.prof,[,b]=mainRange(p),m=b+1,last=p.bends[Math.max(0,b-1)];p.segs.splice(m,0,50);p.bends.splice(b,0,{a:90,d:last?last.d:1});
-    dimShift(p,(k,ty)=>ty<2?(k>m?k+1:k):ty===2?(k>=m?k+1:k):(k>=b?k+1:k));PS.edge=null;PS.sel=m;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true)},
+  // как в 1.19: новая сторона 50 мм в самый конец (и после загиба на конце), угол 90°, направление как у последнего гиба
+  addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);
+    PS.edge=null;PS.sel=p.segs.length-1;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true)},
   hemStart(){edgeToggle('s','hem')},hemEnd(){edgeToggle('e','hem')},
   // nekkaus: подгиб края 10 мм на 165°, берётся из крайней стороны (развёртка та же)
   nekStart(){edgeToggle('s','nek')},nekEnd(){edgeToggle('e','nek')},
@@ -77,7 +78,7 @@ const A={
     const same=sameAs(it.prof,it.id);toast(msg+(same?' · '+t('sameHint',{l:same}):''));
     if(g&&!open)S.item.o=grpNext(g.id);if(open&&it.side)S.item.side=SIDES[(SIDES.indexOf(it.side)+1)%SIDES.length];
     S.item.len='';S.item.qty=1;S.item.note='';S.item.parts='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist();
-    if(wasEdit){closeBs();location.hash='order'}else if(open&&BS.cur==='bsOrder')$('#ilen').focus();else closeBs()},
+    if(!wasEdit&&open&&BS.cur==='bsOrder')$('#ilen').focus();else closeBs()},
   pickSide(_,b){S.item.side=b.dataset.s;renderTarget();persist()},
   cancelEdit(){S.editIdx=-1;renderEditor();renderTarget();renderBar()},
   edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',side:it.side||'',parts:it.parts||''};S.editIdx=i;S.hist=[];PS.edge=null;PS.sel=0;renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},

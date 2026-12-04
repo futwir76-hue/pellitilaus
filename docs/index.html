@@ -305,7 +305,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 .grp .gcode{font-weight:600}
 .grp .gc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .grp .gacts{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
-.grp .op{margin:0;padding:8px 12px 4px;border-top:1px solid var(--line);flex-wrap:nowrap}
+.grp .op{margin:0;padding:8px 12px 4px;border-top:1px solid var(--line);flex-wrap:wrap}
 .grp .op h4{flex:1 1 auto;font-size:15px;color:var(--mute)}
 .orow{border-top:1px solid var(--line)}
 .olist>.orow:first-child{border-top:0}
@@ -978,6 +978,7 @@ const UI_RU={
  edgeFlip:'⇅ перевернуть',
  edgeFlipL:'Куда',
  edgeStrip:'Полоса',
+ edgeAng:'Угол',
  edgeHNone:'На краю либо загиб, либо подгиб — выбор одного снимает другое.',
  edgeHHem:'Загиб 180° — отдельная полоса (обычно 10 мм), добавляется к развёртке.',
  edgeHNek:'Подгиб 165°: 10 мм берутся из крайней стороны, развёртка та же. Крайняя сторона ≤ 20 мм — не ставится.',
@@ -1334,6 +1335,7 @@ const UI_EN={
  edgeFlip:'⇅ flip',
  edgeFlipL:'Which way',
  edgeStrip:'Strip',
+ edgeAng:'Angle',
  edgeHNone:'An edge has either a hem or a kink — choosing one removes the other.',
  edgeHHem:'Hem 180° — a separate strip (usually 10 mm), added to the blank width.',
  edgeHNek:'Kink 165°: 10 mm is taken from the edge side, the blank width stays the same. Edge side ≤ 20 mm — not possible.',
@@ -1690,6 +1692,7 @@ const UI_FI={
  edgeFlip:'⇅ käännä',
  edgeFlipL:'Suunta',
  edgeStrip:'Kaista',
+ edgeAng:'Kulma',
  edgeHNone:'Reunassa on joko taite tai nekkaus — toisen valinta poistaa toisen.',
  edgeHHem:'Taite 180° — erillinen kaista (yleensä 10 mm), lisätään aihion leveyteen.',
  edgeHNek:'Nekkaus 165°: 10 mm otetaan reunasivusta, aihion leveys pysyy samana. Reunasivu ≤ 20 mm — ei onnistu.',
@@ -2467,7 +2470,7 @@ function mainRange(p){const n=p.segs.length-1;if(n<1)return[0,0];
   if(n===1&&edgeKind(p,0)){const a=num(p.segs[0])<=num(p.segs[1])?1:0;return[a,a]}
   let a=0,b=n;if(edgeKind(p,0))a=1;if(b>a&&edgeKind(p,b))b=n-1;return[a,b]}
 // край e: что стоит ('' / 'hem' / 'nek') и номер его стороны
-function edgeAt(p,e){const n=p.segs.length-1,[a,b]=mainRange(p),has=e==='s'?a>0:b<n;return{i:e==='s'?0:n,k:has?edgeKind(p,e==='s'?0:n):''}}
+function edgeAt(p,e){const n=p.segs.length-1,[a,b]=mainRange(p),has=e==='s'?a>0:b<n;return{i:e==='s'?0:n,b:e==='s'?0:n-1,k:has?edgeKind(p,e==='s'?0:n):''}}
 function drawMain(){const p=S.prof,lb=$('#bLevel');if(lb)lb.classList.toggle('warn',needLevel(p));const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
   const d=p.dims&&p.dims[S.dhl];let hl=-1;
   if(PS.panel==='sides'){if(PS.edge){const E=edgeAt(p,PS.edge);if(E.k)hl=E.i}else hl=PS.sel}
@@ -2506,7 +2509,9 @@ function renderCard(){const p=S.prof,n=p.segs.length-1,[a,b]=mainRange(p),c=$('#
   if(PS.edge){const e=PS.edge,E=edgeAt(p,e),k=E.k;
     c.innerHTML=`<div class="ctop"><h3>${esc(t(e==='s'?'edgeTS':'edgeTE'))}</h3><div class="nav"><button class="btn" data-act="cardX" aria-label="${esc(t('close'))}">✕</button></div></div>
     <div class="f"><span>${esc(t('edgeK'))}</span><div class="pills">${[['',t('edgeNo')],['hem',t('hemTag')],['nek',t('edgeNek')]].map(([v,l])=>`<button class="pill${v==='nek'&&k!=='nek'&&!nekFits(p,e)?' dim':''}" data-act="edgeSet" data-k="${v}" aria-pressed="${k===v}">${esc(l)}</button>`).join('')}</div></div>`+
-    (k==='hem'?`<div class="f"><label for="L${E.i}">${esc(t('edgeStrip'))}</label><div class="in"><input id="L${E.i}" data-k="L" data-i="${E.i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[E.i])}"><span>${esc(t('mm'))}</span></div></div>`:'')+
+    // полоса и угол края правятся, как поля стороны в 1.19 (другой угол — край становится обычной стороной)
+    (k?`<div class="f"><label for="L${E.i}">${esc(t('edgeStrip'))}</label><div class="in"><input id="L${E.i}" data-k="L" data-i="${E.i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[E.i])}"><span>${esc(t('mm'))}</span></div></div>
+    <div class="f"><label for="A${E.b}">${esc(t('edgeAng'))}</label><div class="in"><input id="A${E.b}" data-k="A" data-i="${E.b}" inputmode="decimal" list="angs" autocomplete="off" value="${esc(p.bends[E.b].a)}"><span>°</span></div></div>`:'')+
     (k?`<div class="f"><span>${esc(t('edgeFlipL'))}</span><div class="pills"><button class="pill" data-act="edgeFlip">${esc(t('edgeFlip'))}</button></div></div>`:'')+
     `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone'))}</p>`;return}
   const i=Math.min(b,Math.max(a,PS.sel)),bd=i<b?p.bends[i]:null;PS.sel=i;
@@ -2643,7 +2648,7 @@ function renderOrder(){
   else{// по группам: группа сворачивается; в группе «Проёмы» — подзаголовок у каждого проёма
     const ord=orderedItems(),qty=l=>l.reduce((a,e)=>a+num(e.it.qty),0);
     const sec=(g,list)=>{const id=g?g.id:'',shut=!!S.gShut[id],open=g&&g.kind==='open';let inner='',os=[];
-      if(open){os=[...new Set(list.map(e=>num(e.it.o)))];inner=os.map(o=>`<div class="op"><h4>${esc(t('opening',{n:(g.code||'')+o}))}</h4><button class="btn sm" data-act="gAdd" data-g="${esc(id)}" data-o="${o}">${esc(t('gAddPart'))}</button></div>`+list.filter(e=>num(e.it.o)===o).map(e=>rowHtml(e.it,e.i)).join('')).join('')}
+      if(open){os=[...new Set(list.map(e=>num(e.it.o)))];inner=os.map(o=>`<div class="op"><h4>${esc(t('opening',{n:(g.code||'')+o}))}</h4><button class="btn sm" data-act="gAdd" data-g="${esc(id)}" data-o="${o}">${esc(t('gAddPart'))}</button><button class="btn sm" data-act="opCopy" data-g="${esc(id)}" data-o="${o}">${esc(t('opCopy'))}</button></div>`+list.filter(e=>num(e.it.o)===o).map(e=>rowHtml(e.it,e.i)).join('')).join('')}
       else inner=list.map(e=>rowHtml(e.it,e.i)).join('');
       const cnt=[open?t('gOpenN',{n:os.length}):'',t('gPartsN',{n:list.length}),t('gCount',{n:fmt(qty(list))})].filter(Boolean).join(' · ');
       const acts=g?`<div class="gacts"><button class="btn sm pri" data-act="gAdd" data-g="${esc(id)}">${esc(t(open?'gAddOpen':'gAddPart'))}</button><button class="btn sm" data-act="gEdit" data-g="${esc(id)}">${esc(t('gEdit'))}</button><button class="btn sm" data-act="gDel" data-g="${esc(id)}">${esc(t('gDel'))}</button></div>`:'';
@@ -2733,8 +2738,9 @@ function edgeToggle(e,kind){const p=S.prof,i=e==='s'?0:p.segs.length-1,cur=edgeK
   push();if(cur)edgeDel(p,i);if(kind&&cur!==kind)edgeAdd(p,e,kind);profChanged(true)}
 const A={
   // новая сторона — после последней основной (перед загибом / подгибом на конце), сразу выбрана
-  addSide(){push();const p=S.prof,[,b]=mainRange(p),m=b+1,last=p.bends[Math.max(0,b-1)];p.segs.splice(m,0,50);p.bends.splice(b,0,{a:90,d:last?last.d:1});
-    dimShift(p,(k,ty)=>ty<2?(k>m?k+1:k):ty===2?(k>=m?k+1:k):(k>=b?k+1:k));PS.edge=null;PS.sel=m;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true)},
+  // как в 1.19: новая сторона 50 мм в самый конец (и после загиба на конце), угол 90°, направление как у последнего гиба
+  addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);
+    PS.edge=null;PS.sel=p.segs.length-1;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true)},
   hemStart(){edgeToggle('s','hem')},hemEnd(){edgeToggle('e','hem')},
   // nekkaus: подгиб края 10 мм на 165°, берётся из крайней стороны (развёртка та же)
   nekStart(){edgeToggle('s','nek')},nekEnd(){edgeToggle('e','nek')},
@@ -2776,7 +2782,7 @@ const A={
     const same=sameAs(it.prof,it.id);toast(msg+(same?' · '+t('sameHint',{l:same}):''));
     if(g&&!open)S.item.o=grpNext(g.id);if(open&&it.side)S.item.side=SIDES[(SIDES.indexOf(it.side)+1)%SIDES.length];
     S.item.len='';S.item.qty=1;S.item.note='';S.item.parts='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist();
-    if(wasEdit){closeBs();location.hash='order'}else if(open&&BS.cur==='bsOrder')$('#ilen').focus();else closeBs()},
+    if(!wasEdit&&open&&BS.cur==='bsOrder')$('#ilen').focus();else closeBs()},
   pickSide(_,b){S.item.side=b.dataset.s;renderTarget();persist()},
   cancelEdit(){S.editIdx=-1;renderEditor();renderTarget();renderBar()},
   edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',side:it.side||'',parts:it.parts||''};S.editIdx=i;S.hist=[];PS.edge=null;PS.sel=0;renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
@@ -3086,7 +3092,7 @@ function renderBar(){const v=curView(),sh=(id,on)=>{const e=$('#'+id);if(e)e.hid
 // hs/he — загиб в начале/конце, ns/ne — подгиб 165° (0, 1 ↶, -1 ↷); pf — окраска перевёрнута (−1);
 // ed — поправки из карточки по номерам сторон и гибов ОСНОВЫ (без краёв): s длина, a угол, d направление;
 // k — px на единицу без сетки (пока поправок нет — самая длинная сторона = 100); un/re — история ↶ ↷ (только холст)
-const SK={pts:[],draw:false,prof:null,base:null,fb:null,fj:0,fd:0,fa:null,v:[],cur:null,hs:0,he:0,ns:0,ne:0,pf:1,ed:{s:{},a:{},d:{}},
+const SK={pts:[],draw:false,prof:null,base:null,fb:null,fj:0,fd:0,fa:null,v:[],cur:null,hs:0,he:0,ns:0,ne:0,pf:1,ed:{s:{},a:{},d:{}},el:{},ea:{},
   o:[0,0],z:2,k:1,pan:false,tp:new Map(),pin:null,first:false,un:[],re:[],sel:0,edge:null,keepJ:null,photo:false,fsnap:null};
 // сетка «по точкам»: S.skGrid — мм в клетке (0 — без сетки). Вид: SK.z — px на 1 мм, SK.o — экранная точка 0 мм.
 const SK_GRIDS=[0,5,10,20,50],SK_CMIN=8,SK_CMAX=160,SK_HIST=100;
@@ -3156,12 +3162,14 @@ function skFromPts(){const V=SK.v.map(([x,y])=>[x,-y]);if(V.length<2)return null
 // лицевая (окрашенная) сторона — та, что смотрит вверх: сумма длин × «вверх-составляющая» левой нормали
 function skUpPaint(b){const g=geom({...b,segs:b.segs.map(v=>num(v)),bends:b.bends});let up=0;g.G.forEach(s=>up+=s.L*Math.cos(s.h));return up>=0?1:-1}
 // подгиб 165° берёт 10 мм из крайней стороны (развёртка та же), ставится, только если сторона длиннее 20 мм
-const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>20;
-function skHems(b){const p=clone(b),n=p.segs.length-1;
-  if(SK.hs){p.segs.unshift(10);p.bends.unshift({a:0,d:SK.hs});p.rot=(p.rot+180)%360}
-  else if(SK.ns&&skNekFits(b,'s')){p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a:165,d:SK.ns});p.rot=((p.rot-15*SK.ns)%360+360)%360}
-  if(SK.he){p.segs.push(10);p.bends.push({a:0,d:SK.he})}
-  else if(SK.ne&&skNekFits(b,'e')){const m=p.segs.length-1;p.segs[m]=num(p.segs[m])-10;p.segs.push(10);p.bends.push({a:165,d:SK.ne})}
+// подгиб берёт свою полосу из крайней стороны (размер снаружи не меняется); сторона должна остаться длиннее 10 мм
+const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>(SK.el[i]!=null?SK.el[i]:10)+10;
+// полоса (SK.el) и угол (SK.ea) края правятся в карточке края, как поля стороны в 1.19; по умолчанию 10 мм и 0° / 165°
+function skHems(b){const p=clone(b),L=e=>SK.el[e]!=null?SK.el[e]:10,A=(e,a)=>SK.ea[e]!=null?SK.ea[e]:a;
+  if(SK.hs){p.segs.unshift(L('s'));p.bends.unshift({a:A('s',0),d:SK.hs});p.rot=(p.rot+180)%360}
+  else if(SK.ns&&skNekFits(b,'s')){p.segs[0]=num(p.segs[0])-L('s');p.segs.unshift(L('s'));p.bends.unshift({a:A('s',165),d:SK.ns});p.rot=((p.rot-15*SK.ns)%360+360)%360}
+  if(SK.he){p.segs.push(L('e'));p.bends.push({a:A('e',0),d:SK.he})}
+  else if(SK.ne&&skNekFits(b,'e')){const m=p.segs.length-1;p.segs[m]=num(p.segs[m])-L('e');p.segs.push(L('e'));p.bends.push({a:A('e',165),d:SK.ne})}
   return p}
 // j — сторона основы, которая остаётся на месте (по умолчанию самая длинная)
 function skBuild(j){let b=null;
@@ -3185,7 +3193,7 @@ function skPlace(j){const b=SK.base;if(!skPts()||!b||SK.v.length<2)return;const 
 function skEdit(fn){const j=SK.keepJ!=null?SK.keepJ:SK.base?longIdx(SK.base):0;fn();SK.re=[];skBuild(j);
   if(skPts()&&SK.v.length>1){skPlace(j);skBuild();const r=skc.getBoundingClientRect();if(SK.v.some(([x,y])=>x<4||y<4||x>r.width-4||y>r.height-4))skViewFit()}}
 function skSetMode(m){SK.photo=false;if(S.skMode!==m){S.skMode=m;persist();skReset();SK.un=[];SK.re=[];skBuild()}skMode();skHelpAuto()}
-function skReset(){SK.z=20/(S.skGrid||10);SK.o=[0,0];SK.pts=[];SK.prof=null;SK.base=null;SK.fb=null;SK.fa=null;SK.v=[];SK.cur=null;SK.hs=SK.he=SK.ns=SK.ne=0;SK.pf=1;SK.ed={s:{},a:{},d:{}};SK.sel=0;SK.edge=null}
+function skReset(){SK.z=20/(S.skGrid||10);SK.o=[0,0];SK.pts=[];SK.prof=null;SK.base=null;SK.fb=null;SK.fa=null;SK.v=[];SK.cur=null;SK.hs=SK.he=SK.ns=SK.ne=0;SK.pf=1;SK.ed={s:{},a:{},d:{}};SK.el={};SK.ea={};SK.sel=0;SK.edge=null}
 function skMode(){const pts=skPts(),ph=SK.photo;$('#skMF').setAttribute('aria-pressed',String(!ph&&!pts));$('#skMP').setAttribute('aria-pressed',String(!ph&&pts));$('#skMPh').setAttribute('aria-pressed',String(ph));
   $('#skPhoto').hidden=!ph;$('#v-draw .dside').hidden=ph;$('#v-draw .sktools').hidden=ph;$('#skPh').textContent=t(pts?(skG()?'skHintGrid':'skHintPts'):'skHint');
   const vw=$('#skVw');vw.hidden=ph||!(pts||SK.prof);vw.querySelectorAll('[data-act=skZin],[data-act=skZout],[data-act=skVFit],[data-act=skPanT]').forEach(b=>b.hidden=!pts);
@@ -3201,12 +3209,12 @@ function skSetGrid(n){if(!SK_GRIDS.includes(n)||n===S.skGrid)return;const o=S.sk
   skBuild()}
 // края: e — 's' начало / 'e' конец, k — '' нет / 'hem' загиб / 'nek' подгиб; новый край — на изнанку
 function skEdgeSet(e,k){const H='h'+e,N='n'+e,was=skShiftS(),d=SK[H]||SK[N]||(SK.base?-SK.base.paint:1);
-  if(k==='nek'&&!SK[N]&&!skNekFits(SK.base,e)){toast(t('nekShort'));return}
-  SK[H]=SK[N]=0;if(k==='hem')SK[H]=d;else if(k==='nek')SK[N]=d;
+  if(k==='nek'&&!SK[N]&&SK.base&&num(SK.base.segs[e==='e'?SK.base.segs.length-1:0])<=20){toast(t('nekShort'));return}
+  SK[H]=SK[N]=0;delete SK.el[e];delete SK.ea[e];if(k==='hem')SK[H]=d;else if(k==='nek')SK[N]=d;
   if(e==='s')SK.sel+=skShiftS()-was;skBuild()}
 const skEdgeK=e=>SK['h'+e]?'hem':SK['n'+e]&&skNekFits(SK.base,e)?'nek':'';
 // история холста: точка ('add'), линия от руки и «Очистить» (снимок 'set'); не больше SK_HIST шагов
-const skSnap0=()=>({v:SK.v.map(p=>p.slice()),pts:SK.pts.slice(),fb:SK.fb&&clone(SK.fb),fj:SK.fj,fd:SK.fd,fa:SK.fa,hs:SK.hs,he:SK.he,ns:SK.ns,ne:SK.ne,pf:SK.pf,ed:clone(SK.ed),k:SK.k,z:SK.z,o:SK.o.slice()});
+const skSnap0=()=>({v:SK.v.map(p=>p.slice()),pts:SK.pts.slice(),fb:SK.fb&&clone(SK.fb),fj:SK.fj,fd:SK.fd,fa:SK.fa,hs:SK.hs,he:SK.he,ns:SK.ns,ne:SK.ne,pf:SK.pf,ed:clone(SK.ed),el:clone(SK.el),ea:clone(SK.ea),k:SK.k,z:SK.z,o:SK.o.slice()});
 function skRestore(s){Object.assign(SK,clone(s));SK.cur=null;SK.edge=null}
 function skRec(op){SK.un.push(op);if(SK.un.length>SK_HIST)SK.un.shift();SK.re=[]}
 function skHasAny(){return SK.v.length||SK.pts.length}
@@ -3229,6 +3237,8 @@ function skCard(){const p=SK.prof,[a,b]=mainRange(p),c=$('#skCard'),ae=document.
   if(SK.edge){const e=SK.edge,k=skEdgeK(e);
     c.innerHTML=`<div class="ctop"><h3>${esc(t(e==='s'?'edgeTS':'edgeTE'))}</h3><div class="nav"><button class="btn" data-act="skCX" aria-label="${esc(t('close'))}">✕</button></div></div>
     <div class="f"><span>${esc(t('edgeK'))}</span><div class="pills">${[['',t('edgeNo')],['hem',t('hemTag')],['nek',t('edgeNek')]].map(([v,l])=>`<button class="pill${v==='nek'&&k!=='nek'&&!skNekFits(SK.base,e)?' dim':''}" data-act="skEdgeSet" data-k="${v}" aria-pressed="${k===v}">${esc(l)}</button>`).join('')}</div></div>`+
+    (k?`<div class="f"><label for="skEL">${esc(t('edgeStrip'))}</label><div class="in"><input id="skEL" data-sk="EL" inputmode="decimal" autocomplete="off" value="${esc(p.segs[e==='s'?0:p.segs.length-1])}"><span>${esc(t('mm'))}</span></div></div>
+    <div class="f"><label for="skEA">${esc(t('edgeAng'))}</label><div class="in"><input id="skEA" data-sk="EA" inputmode="decimal" list="angs" autocomplete="off" value="${esc(p.bends[e==='s'?0:p.bends.length-1].a)}"><span>°</span></div></div>`:'')+
     (k?`<div class="f"><span>${esc(t('edgeFlipL'))}</span><div class="pills"><button class="pill" data-act="skEdgeFlip">${esc(t('edgeFlip'))}</button></div></div>`:'')+
     `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone'))}</p>`;return}
   const i=Math.min(b,Math.max(a,SK.sel)),bd=i<b?p.bends[i]:null;SK.sel=i;
@@ -3276,10 +3286,11 @@ const skUp=e=>{const was=SK.pin;SK.tp.delete(e.pointerId);if(was){SK.pin=SK.tp.s
 skc.addEventListener('pointerup',skUp);skc.addEventListener('pointercancel',skUp);
 skc.addEventListener('wheel',e=>{if(!skPts())return;e.preventDefault();const p=skXY(e);skView(Math.exp(-e.deltaY*.0015),p[0],p[1],0,0)},{passive:false});
 // карточка: длина и угол пишутся сразу; на время ввода на месте остаётся одна и та же сторона
-$('#skCard').addEventListener('focusin',e=>{if(e.target.dataset.sk&&SK.base)SK.keepJ=longIdx(SK.base)});
+$('#skCard').addEventListener('focusin',e=>{const k=e.target.dataset.sk;if((k==='L'||k==='A')&&SK.base)SK.keepJ=longIdx(SK.base)});
 $('#skCard').addEventListener('focusout',e=>{if(!e.target.dataset.sk)return;SK.keepJ=null;setTimeout(()=>{if(!$('#skCard').contains(document.activeElement))skCard()},0)});
 $('#skCard').addEventListener('input',e=>{const k=e.target.dataset.sk;if(!k||!SK.prof)return;const i=+e.target.dataset.i,v=e.target.value;if(v.trim()===''||!(num(v,-1)>=0))return;
-  if(k==='L')skSetLen(i,v);else skSetAng(i,v)});
+  if(k==='EL'){SK.el[SK.edge]=num(v);skBuild()}else if(k==='EA'){SK.ea[SK.edge]=Math.min(180,num(v));skBuild()}
+  else if(k==='L')skSetLen(i,v);else skSetAng(i,v)});
 new ResizeObserver(()=>{if(!$('#v-draw').hidden){skFit();skPrev()}}).observe(skc);
 Object.assign(A,{
   skFree(){skSetMode('free')},skPts(){skSetMode('pts')},

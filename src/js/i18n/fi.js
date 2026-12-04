@@ -19,6 +19,7 @@ const UI_FI={
  edgeFlip:'⇅ käännä',
  edgeFlipL:'Suunta',
  edgeStrip:'Kaista',
+ edgeAng:'Kulma',
  edgeHNone:'Reunassa on joko taite tai nekkaus — toisen valinta poistaa toisen.',
  edgeHHem:'Taite 180° — erillinen kaista (yleensä 10 mm), lisätään aihion leveyteen.',
  edgeHNek:'Nekkaus 165°: 10 mm otetaan reunasivusta, aihion leveys pysyy samana. Reunasivu ≤ 20 mm — ei onnistu.',

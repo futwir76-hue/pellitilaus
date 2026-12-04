@@ -284,7 +284,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 .grp .gcode{font-weight:600}
 .grp .gc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .grp .gacts{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
-.grp .op{margin:0;padding:8px 12px 4px;border-top:1px solid var(--line);flex-wrap:nowrap}
+.grp .op{margin:0;padding:8px 12px 4px;border-top:1px solid var(--line);flex-wrap:wrap}
 .grp .op h4{flex:1 1 auto;font-size:15px;color:var(--mute)}
 .orow{border-top:1px solid var(--line)}
 .olist>.orow:first-child{border-top:0}

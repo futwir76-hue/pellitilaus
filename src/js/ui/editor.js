@@ -11,7 +11,7 @@ function mainRange(p){const n=p.segs.length-1;if(n<1)return[0,0];
   if(n===1&&edgeKind(p,0)){const a=num(p.segs[0])<=num(p.segs[1])?1:0;return[a,a]}
   let a=0,b=n;if(edgeKind(p,0))a=1;if(b>a&&edgeKind(p,b))b=n-1;return[a,b]}
 // край e: что стоит ('' / 'hem' / 'nek') и номер его стороны
-function edgeAt(p,e){const n=p.segs.length-1,[a,b]=mainRange(p),has=e==='s'?a>0:b<n;return{i:e==='s'?0:n,k:has?edgeKind(p,e==='s'?0:n):''}}
+function edgeAt(p,e){const n=p.segs.length-1,[a,b]=mainRange(p),has=e==='s'?a>0:b<n;return{i:e==='s'?0:n,b:e==='s'?0:n-1,k:has?edgeKind(p,e==='s'?0:n):''}}
 function drawMain(){const p=S.prof,lb=$('#bLevel');if(lb)lb.classList.toggle('warn',needLevel(p));const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
   const d=p.dims&&p.dims[S.dhl];let hl=-1;
   if(PS.panel==='sides'){if(PS.edge){const E=edgeAt(p,PS.edge);if(E.k)hl=E.i}else hl=PS.sel}
@@ -50,7 +50,9 @@ function renderCard(){const p=S.prof,n=p.segs.length-1,[a,b]=mainRange(p),c=$('#
   if(PS.edge){const e=PS.edge,E=edgeAt(p,e),k=E.k;
     c.innerHTML=`<div class="ctop"><h3>${esc(t(e==='s'?'edgeTS':'edgeTE'))}</h3><div class="nav"><button class="btn" data-act="cardX" aria-label="${esc(t('close'))}">✕</button></div></div>
     <div class="f"><span>${esc(t('edgeK'))}</span><div class="pills">${[['',t('edgeNo')],['hem',t('hemTag')],['nek',t('edgeNek')]].map(([v,l])=>`<button class="pill${v==='nek'&&k!=='nek'&&!nekFits(p,e)?' dim':''}" data-act="edgeSet" data-k="${v}" aria-pressed="${k===v}">${esc(l)}</button>`).join('')}</div></div>`+
-    (k==='hem'?`<div class="f"><label for="L${E.i}">${esc(t('edgeStrip'))}</label><div class="in"><input id="L${E.i}" data-k="L" data-i="${E.i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[E.i])}"><span>${esc(t('mm'))}</span></div></div>`:'')+
+    // полоса и угол края правятся, как поля стороны в 1.19 (другой угол — край становится обычной стороной)
+    (k?`<div class="f"><label for="L${E.i}">${esc(t('edgeStrip'))}</label><div class="in"><input id="L${E.i}" data-k="L" data-i="${E.i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[E.i])}"><span>${esc(t('mm'))}</span></div></div>
+    <div class="f"><label for="A${E.b}">${esc(t('edgeAng'))}</label><div class="in"><input id="A${E.b}" data-k="A" data-i="${E.b}" inputmode="decimal" list="angs" autocomplete="off" value="${esc(p.bends[E.b].a)}"><span>°</span></div></div>`:'')+
     (k?`<div class="f"><span>${esc(t('edgeFlipL'))}</span><div class="pills"><button class="pill" data-act="edgeFlip">${esc(t('edgeFlip'))}</button></div></div>`:'')+
     `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone'))}</p>`;return}
   const i=Math.min(b,Math.max(a,PS.sel)),bd=i<b?p.bends[i]:null;PS.sel=i;

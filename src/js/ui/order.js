@@ -27,7 +27,7 @@ function renderOrder(){
   else{// по группам: группа сворачивается; в группе «Проёмы» — подзаголовок у каждого проёма
     const ord=orderedItems(),qty=l=>l.reduce((a,e)=>a+num(e.it.qty),0);
     const sec=(g,list)=>{const id=g?g.id:'',shut=!!S.gShut[id],open=g&&g.kind==='open';let inner='',os=[];
-      if(open){os=[...new Set(list.map(e=>num(e.it.o)))];inner=os.map(o=>`<div class="op"><h4>${esc(t('opening',{n:(g.code||'')+o}))}</h4><button class="btn sm" data-act="gAdd" data-g="${esc(id)}" data-o="${o}">${esc(t('gAddPart'))}</button></div>`+list.filter(e=>num(e.it.o)===o).map(e=>rowHtml(e.it,e.i)).join('')).join('')}
+      if(open){os=[...new Set(list.map(e=>num(e.it.o)))];inner=os.map(o=>`<div class="op"><h4>${esc(t('opening',{n:(g.code||'')+o}))}</h4><button class="btn sm" data-act="gAdd" data-g="${esc(id)}" data-o="${o}">${esc(t('gAddPart'))}</button><button class="btn sm" data-act="opCopy" data-g="${esc(id)}" data-o="${o}">${esc(t('opCopy'))}</button></div>`+list.filter(e=>num(e.it.o)===o).map(e=>rowHtml(e.it,e.i)).join('')).join('')}
       else inner=list.map(e=>rowHtml(e.it,e.i)).join('');
       const cnt=[open?t('gOpenN',{n:os.length}):'',t('gPartsN',{n:list.length}),t('gCount',{n:fmt(qty(list))})].filter(Boolean).join(' · ');
       const acts=g?`<div class="gacts"><button class="btn sm pri" data-act="gAdd" data-g="${esc(id)}">${esc(t(open?'gAddOpen':'gAddPart'))}</button><button class="btn sm" data-act="gEdit" data-g="${esc(id)}">${esc(t('gEdit'))}</button><button class="btn sm" data-act="gDel" data-g="${esc(id)}">${esc(t('gDel'))}</button></div>`:'';
