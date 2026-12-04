@@ -31,6 +31,12 @@ function levelRot(p){
   let t;if(sym)t=-(G[0].h+G[n-1].h)/2/RAD;else{let k=0;G.forEach((g,i)=>{if(g.L>G[k].L)k=i});t=-G[k].h/RAD}
   const dist=x=>Math.abs(((x-cur)%360+540)%360-180);if(dist(t+180)<dist(t))t+=180;
   return Math.round(((t%360)+360)%360*100)/100%360}
+/* «Не перекручивать при смене угла» (2.0.0): направление стороны j (градусы) — rot плюс повороты гибов до неё.
+   keepLong(p, fn): fn меняет угол или направление гиба, а rot подбирается так, чтобы самая длинная сторона
+   (при равных — первая) осталась с тем же направлением; поворачивается короткая часть. Меняется только вид (rot). */
+function dirOf(p,j){let h=num(p.rot);for(let k=0;k<j&&k<p.bends.length;k++){const b=p.bends[k];if(b)h+=(b.d<0?-1:1)*(180-Math.min(180,Math.max(0,num(b.a,90))))}return h}
+function longIdx(p){let j=0;p.segs.forEach((v,i)=>{if(num(v)>num(p.segs[j]))j=i});return j}
+function keepLong(p,fn,j=longIdx(p)){const d0=dirOf(p,j);fn();const r=((num(p.rot)+d0-dirOf(p,j))%360+360)%360;p.rot=Math.round(r*100)/100%360}
 // вершины без зазора загиба (математические координаты, y вверх)
 function vtx(p){const G=geom(p,1e-9).G;return G.length?[G[0].a,...G.map(g=>g.b)]:[]}
 function svgProfile(p,W,H,o){
@@ -46,24 +52,26 @@ function svgProfile(p,W,H,o){
   const gapPx=off*1.8,fit=g=>{const r=geom(p,g),pts=[];r.G.forEach(s=>pts.push(s.a,s.b));r.H.forEach(h=>h&&pts.push(h.c));
     let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
     const bw=Math.max(x1-x0,1e-6),bh=Math.max(y1-y0,1e-6);return{...r,x0,y1,bw,bh,k:Math.max(1e-6,Math.min((W-2*m-eX)/bw,(H-2*m-eY)/bh))}};
-  let R=fit(0);if(R.H.some(Boolean))for(let it=0;it<3;it++)R=fit(gapPx/Math.max(R.k,1e-6));
+  let R;if(o.fix)R={...geom(p,gapPx/Math.max(o.fix.k,1e-6)),k:o.fix.k};else{R=fit(0);if(R.H.some(Boolean))for(let it=0;it<3;it++)R=fit(gapPx/Math.max(R.k,1e-6))}
   const {G,C,H:HM,x0,y1,bw,bh,k}=R;
   if(!G.length)return head+'</svg>';
-  const ox=(W-eX-bw*k)/2+eM.l*step-x0*k,oy=(H-eY-bh*k)/2+eM.t*step+y1*k,T=([x,y])=>[ox+x*k,oy-y*k];
+  const ox=o.fix?o.fix.ox:(W-eX-bw*k)/2+eM.l*step-x0*k,oy=o.fix?o.fix.oy:(H-eY-bh*k)/2+eM.t*step+y1*k,T=([x,y])=>[ox+x*k,oy-y*k];
   const SS=G.map(s=>{const a=T(s.a),b=T(s.b),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return{a,b,u:[dx/l,dy/l],L:s.L}});
-  const VS=[SS[0].a,...SS.map(s=>s.b)];if(o.out)o.out.V=VS;
+  const VS=[SS[0].a,...SS.map(s=>s.b)];if(o.out){o.out.V=VS;o.out.S=SS.map(s=>[s.a,s.b])}
   const ink=o.ink,txt=`font-family:${o.font};font-size:${fs}px;fill:${ink};paint-order:stroke;stroke:${o.bg};stroke-width:4px;stroke-linejoin:round`;
   let out=head;
-  if(o.hl>=0&&SS[o.hl])out+=`<line x1="${f(SS[o.hl].a[0])}" y1="${f(SS[o.hl].a[1])}" x2="${f(SS[o.hl].b[0])}" y2="${f(SS[o.hl].b[1])}" style="stroke:${o.hv};stroke-width:12;stroke-linecap:round;opacity:.9"/>`;
+  const hlL=(a,b,w,c,op)=>`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" style="stroke:${c};stroke-width:${w};stroke-linecap:round;opacity:${op}"/>`;
+  if(o.hl>=0&&SS[o.hl])out+=o.selc?hlL(SS[o.hl].a,SS[o.hl].b,16,o.selc,.18):hlL(SS[o.hl].a,SS[o.hl].b,12,o.hv,.9);
   const ps=p.paint<0?-1:1;
   // окраска смотрит внутрь загиба → у обеих сторон загиба красная линия ровно посередине зазора
   const so=SS.map(()=>off);SS.forEach((s,i)=>{if(!HM[i]||!SS[i+1])return;const v=[SS[i+1].a[0]-s.b[0],SS[i+1].a[1]-s.b[1]];if((s.u[1]*v[0]-s.u[0]*v[1])*ps>0){const g=Math.hypot(v[0],v[1])/2;so[i]=Math.min(so[i],g);so[i+1]=Math.min(so[i+1],g)}});
   const OL=SS.map((s,i)=>{const o2=so[i],n=[s.u[1]*ps,-s.u[0]*ps];return{a:[s.a[0]+n[0]*o2,s.a[1]+n[1]*o2],b:[s.b[0]+n[0]*o2,s.b[1]+n[1]*o2],u:s.u}});
   for(let i=0;i<OL.length-1;i++){if(HM[i])continue;const A=OL[i],B=OL[i+1],den=A.u[0]*B.u[1]-A.u[1]*B.u[0];if(Math.abs(den)<1e-6)continue;const wx=B.a[0]-A.a[0],wy=B.a[1]-A.a[1],tt=(wx*B.u[1]-wy*B.u[0])/den,X=[A.a[0]+A.u[0]*tt,A.a[1]+A.u[1]*tt];if(Math.hypot(X[0]-A.b[0],X[1]-A.b[1])<off*4){A.b=X;B.a=X}}
-  out+=`<path d="${OL.map(s=>`M${f(s.a[0])} ${f(s.a[1])}L${f(s.b[0])} ${f(s.b[1])}`).join('')}" style="fill:none;stroke:${o.paint};stroke-width:${lab?3:2};stroke-linecap:round"/>`;
+  out+=`<path d="${OL.map(s=>`M${f(s.a[0])} ${f(s.a[1])}L${f(s.b[0])} ${f(s.b[1])}`).join('')}" style="fill:none;stroke:${o.paint};stroke-width:${o.pw||(lab?3:2)};stroke-linecap:round"/>`;
   let d=`M${f(SS[0].a[0])} ${f(SS[0].a[1])}`;
   SS.forEach((s,i)=>{d+=`L${f(s.b[0])} ${f(s.b[1])}`;if(HM[i]){const c=T(HM[i].c),q=T(HM[i].q);d+=`Q${f(c[0])} ${f(c[1])} ${f(q[0])} ${f(q[1])}`}});
   out+=`<path d="${d}" style="fill:none;stroke:${ink};stroke-width:${lab?2.6:1.8};stroke-linejoin:round;stroke-linecap:round"/>`;
+  if(o.selc&&o.hl>=0&&SS[o.hl])out+=hlL(SS[o.hl].a,SS[o.hl].b,3,o.selc,1);
   out+=`<circle cx="${f(SS[0].a[0])}" cy="${f(SS[0].a[1])}" r="${lab?4.5:2.5}" style="fill:${ink}"/>`;
   if(lab){
     // подписи без наложений: у каждой несколько мест-кандидатов, берётся место с наименьшим штрафом
@@ -98,7 +106,7 @@ function svgProfile(p,W,H,o){
           const dd=fs*1.6;P1=[A[0]+nx*dd,A[1]+ny*dd];P2=[B[0]+nx*dd,B[1]+ny*dd]}
         const ext=(V,P)=>{const ex=P[0]-V[0],ey=P[1]-V[1],l=Math.hypot(ex,ey);if(l<4)return'';const ux=ex/l,uy=ey/l,S0=[V[0]+ux*4,V[1]+uy*4],E=[P[0]+ux*5,P[1]+uy*5];lines.push([S0,P]);
           return`<line x1="${f(S0[0])}" y1="${f(S0[1])}" x2="${f(E[0])}" y2="${f(E[1])}" style="stroke:${dc};stroke-width:1"/>`};
-        let g='';if(o.dhl===i)g+=`<line x1="${f(P1[0])}" y1="${f(P1[1])}" x2="${f(P2[0])}" y2="${f(P2[1])}" style="stroke:${o.hv};stroke-width:10;stroke-linecap:round;opacity:.9"/>`;
+        let g='';if(o.dhl===i)g+=`<line x1="${f(P1[0])}" y1="${f(P1[1])}" x2="${f(P2[0])}" y2="${f(P2[1])}" style="stroke:${o.selc||o.hv};stroke-width:10;stroke-linecap:round;opacity:${o.selc?.25:.9}"/>`;
         g+=ext(A,P1)+ext(B,P2);const len=Math.hypot(P2[0]-P1[0],P2[1]-P1[1]);
         {const zp=fs*1.3;dzones.push({x0:Math.min(P1[0],P2[0])-zp,x1:Math.max(P1[0],P2[0])+zp,y0:Math.min(P1[1],P2[1])-zp,y1:Math.max(P1[1],P2[1])+zp})}
         if(len>1){g+=`<line x1="${f(P1[0])}" y1="${f(P1[1])}" x2="${f(P2[0])}" y2="${f(P2[1])}" style="stroke:${dc};stroke-width:1.3"/>`+arrow(P1,P2)+arrow(P2,P1);lines.push([P1,P2])}
@@ -121,7 +129,9 @@ function svgProfile(p,W,H,o){
   }
   // номера точек — когда выбирают точки размера (o.pnum: true — все, или список номеров)
   if(o.pnum)VS.forEach((V,k)=>{if(o.pnum!==true&&!o.pnum.includes(k))return;const sel=o.psel&&o.psel.includes(k),r=Math.max(10,fs*.8);
-    out+=`<circle cx="${f(V[0])}" cy="${f(V[1])}" r="${f(r)}" style="fill:${sel?o.hv:o.bg};stroke:${ink};stroke-width:1.5;opacity:.95"/><text x="${f(V[0])}" y="${f(V[1])}" text-anchor="middle" dominant-baseline="central" style="font-family:${o.font};font-size:${f(r*1.15)}px;font-weight:700;fill:${sel?(o.hvink||ink):ink}">${k+1}</text>`});
+    out+=`<circle cx="${f(V[0])}" cy="${f(V[1])}" r="${f(r)}" style="fill:${sel?(o.selc||o.hv):o.bg};stroke:${ink};stroke-width:1.5;opacity:.95"/><text x="${f(V[0])}" y="${f(V[1])}" text-anchor="middle" dominant-baseline="central" style="font-family:${o.font};font-size:${f(r*1.15)}px;font-weight:700;fill:${sel?(o.selc?'#fff':o.hvink||ink):ink}">${k+1}</text>`});
   return out+'</svg>';
 }
 const pageSvg={ink:'var(--ink)',paint:'var(--paint)',hv:'var(--hv)',hvink:'#121518',bg:'var(--sheet)',mute:'var(--mute)',font:"'Fira Sans',Arial,sans-serif"};
+// экран 2.0.0: выделение синее, окраска — тонкая красная линия (лист заказа рисуется своими настройками и не меняется)
+const scrSvg={...pageSvg,selc:'var(--sel)',pw:1.8};

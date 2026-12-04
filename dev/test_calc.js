@@ -15,7 +15,7 @@ const code = PURE.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC
 const NAMES_OUT = ['S', 'UI_RU', 'UI_EN', 'UI_FI', 'SH', 'NAMES', 'PRESETS', 'preset', 'num', 'fmtD', 'geom', 'isSym', 'levelRot', 'vtx',
   'svgProfile', 'pageSvg', 'blank', 'perSheet', 'itemCalc', 'totals', 'bendMarks', 'marksText', 'sidesText', 'angText', 'fixDims',
   'dimVal', 'dimSolve', 'dimShift', 'sketchRecognize', 'apply', 'dataObj', 'sanitizeProf', 'sanitizeItem', 'fixProf', 'DATA_V', 'KEY',
-  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf', 'shapeList', 'shapeSheets', 'nestOrder', 'nestPack', 'matKey', 'matName', 'MATS', 'sanitizeItem'];
+  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf', 'shapeList', 'shapeSheets', 'nestOrder', 'nestPack', 'matKey', 'matName', 'MATS', 'sanitizeItem', 'dirOf', 'longIdx', 'keepLong', 'scrSvg'];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 const M = new Function(code + `\nreturn {${NAMES_OUT.join(',')}};`)();
 
@@ -258,6 +258,45 @@ section('раскрой листа');
   ns = M.nestOrder();ok(ns.sheets.length === 1 && cnt(ns) === 4 && sane(ns), '4 детали 600×1200 — один лист (2 × 2)', ns.sheets.map(s => s.dir));
   ok(M.nestPack([{ b: 1300, l: 1300, lb: 'x' }], 2500, 1250) === null, 'деталь не влезает ни так, ни повёрнутой → null');
   S.order = { items: [{ id: 'e', prof: P('angle'), len: '', qty: 1 }] };ok(M.nestOrder().sheets.length === 0 && M.totals().unknown, 'без длины — не раскладывается, итог «≥»');
+}
+
+section('2.0.0: самая длинная сторона на месте при смене угла');
+{
+  const B = (a, d) => a.map((x, i) => ({ a: x, d: d[i] }));
+  // порог 40 / 160 / 40, rot 45 — длинная сторона (160) идёт под 45° + поворот первого гиба
+  const p = { segs: [40, 160, 40], bends: B([135, 135], [-1, -1]), paint: 1, rot: 45 };
+  ok(M.longIdx(p) === 1 && near(M.dirOf(p, 1), 0), 'направление длинной стороны: 45 − 45 = 0°', M.dirOf(p, 1));
+  M.keepLong(p, () => { p.bends[0].a = 90; });
+  ok(near(M.dirOf(p, 1), 0) && near(p.rot, 90), 'угол 135 → 90: длинная сторона та же, поворачивается короткая (rot 90)', p.rot);
+  M.keepLong(p, () => { p.bends[1].a = 120; });
+  ok(near(p.rot, 90), 'угол после длинной стороны: rot не меняется', p.rot);
+  M.keepLong(p, () => { p.bends[0].d *= -1; });
+  ok(near(((M.dirOf(p, 1) % 360) + 360) % 360, 0) && near(p.rot, 270), 'направление гиба ↶/↷: длинная сторона та же', p.rot);
+  const q = { segs: [100, 20], bends: B([90], [1]), paint: 1, rot: 10 };
+  M.keepLong(q, () => { q.bends[0].a = 45; });
+  ok(near(q.rot, 10), 'длинная сторона первая — rot как был', q.rot);
+  const r = { segs: [50, 50], bends: B([90], [1]), paint: 1, rot: 0 };
+  ok(M.longIdx(r) === 0, 'при равных — первая');
+  M.keepLong(r, () => { r.segs[1] = 80; });
+  ok(near(r.rot, 0), 'длина стороны вид не крутит', r.rot);
+  // загиб в начале: при перевороте ⇅ основная часть не прыгает
+  const h = { segs: [10, 100, 30], bends: B([0, 90], [1, 1]), paint: 1, rot: 180 };
+  const d0 = M.dirOf(h, 1);M.keepLong(h, () => { h.bends[0].d *= -1; });
+  ok(near(((M.dirOf(h, 1) - d0) % 360 + 360) % 360, 0), 'загиб ⇅: длинная сторона та же', h.rot);
+}
+
+section('2.0.0: чертёж на экране — выделение, тонкая окраска, заданный масштаб');
+{
+  const p = { segs: [50, 100, 50], bends: [{ a: 90, d: 1 }, { a: 90, d: 1 }], paint: 1, rot: 0 };
+  const o = {};
+  const s1 = M.svgProfile(p, 300, 200, { ...M.scrSvg, hl: 1, out: o });
+  ok(s1.includes('stroke:var(--sel);stroke-width:16') && s1.includes('stroke:var(--sel);stroke-width:3') && s1.includes('stroke-width:1.8;stroke-linecap'),
+    'выделение синее (ореол + линия), окраска 1,8 px');
+  ok(o.S && o.S.length === 3 && o.V.length === 4, 'out: вершины и отрезки сторон на экране');
+  const f = {}, s2 = M.svgProfile(p, 300, 200, { ...M.pageSvg, fix: { k: 2, ox: 10, oy: 150 }, out: f });
+  ok(near(f.V[0][0], 10) && near(f.V[0][1], 150) && near(f.V[1][0], 110) && near(f.V[2][1], -50), 'fix: масштаб и начало заданы снаружи', f.V);
+  const s3 = M.svgProfile(p, 300, 200, { ...M.pageSvg, hl: 1 });
+  ok(s3.includes('stroke:var(--hv);stroke-width:12') && !s3.includes('--sel'), 'без selc — прежний вид (лист заказа не меняется)');
 }
 
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
