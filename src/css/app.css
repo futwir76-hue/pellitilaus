@@ -368,7 +368,39 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 .pgfull img{display:block;width:min(1400px,200vw);max-width:none;margin:0 auto;background:#fff}
 @media(min-width:900px){.pgfull img{width:min(1400px,96vw)}}
 .pgfull p{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px;text-align:center;color:#fff;background:rgba(0,0,0,.6);font-size:14px}
+/* «Эскиз» 2.0.0 */
+.dtop{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.dtop .seg3{flex:1;min-width:0}
+.dtop .rb,.dside .rb{flex:none;font-weight:700;font-family:"Fira Sans",Arial,sans-serif;font-size:18px;box-shadow:none}
+.dtop .rb[aria-expanded=true]{background:var(--ink);color:var(--sheet)}
+.skhelp{display:flex;gap:10px;align-items:flex-start;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14.5px}
+.skhelp[hidden]{display:none}
+.skhelp p{margin:0;flex:1}
+.skhelp .btn{flex:none;min-height:40px}
+.skw{height:clamp(240px,52vh,480px)}
+.skov{position:absolute;inset:0;pointer-events:none}
+.skov svg{display:block;width:100%;height:100%}
+#skVw{top:8px;bottom:auto}
+#skVw .rb[hidden],#skVw[hidden]{display:none}
+.skcell{position:absolute;left:8px;bottom:8px;z-index:1;min-height:36px;padding:0 10px;font-size:14px;border-radius:99px;background:color-mix(in srgb,var(--sheet) 90%,transparent)}
+.skcell[hidden]{display:none}
+.skphoto{position:absolute;inset:0;z-index:2;background:var(--sheet);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;color:var(--mute)}
+.skphoto[hidden]{display:none}
+.skphoto p{margin:0;max-width:30em}
+.skphoto .wipt{font-weight:700;color:var(--ink)}
+.sktools{display:grid;grid-template-columns:50px 50px minmax(0,1fr) 56px;gap:8px;margin-top:8px}
+.sktools .btn{justify-content:center;min-height:48px;padding:0 6px;white-space:nowrap}
+.sktools .btn[data-act=skUndo],.sktools .btn[data-act=skRedo]{font-size:22px}
+.dside{margin-top:0}
+.dside .status:empty{display:none}
+.dside .status{margin:0 0 8px;font-weight:400;color:var(--mute)}
+#skRes .card{margin-top:10px}
+#skRes .hint{margin:8px 0 0}
+#skRes .cap{margin-top:12px}
+.skprev{height:170px;margin:4px 0 0}
+@media(max-width:760px){.dside{margin-top:12px}}
 @media(max-height:700px){.fig{height:clamp(150px,30vh,210px)}.rd{padding:2px 2px 4px}.rd b{font-size:19px}}
 @media(max-width:360px){.ohit{grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding:8px 10px}.f{grid-template-columns:5.6em minmax(0,1fr)}.pill{padding:0 8px}.bar .btn{padding:0 12px;font-size:16px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g3 .fl:last-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.bs{animation:none}.seg3 button.flash{animation:none}}
 body.bsopen{overflow:hidden}
+.dside[hidden],.sktools[hidden]{display:none}

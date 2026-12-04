@@ -219,21 +219,34 @@ async def run(url):
         # эскиз «по точкам»: три касания → 2 стороны, угол 90° (линии с привязкой)
         await ev("location.hash='draw'")
         await page.wait_for_timeout(300)
+        check(not await ev("document.querySelector('#skHelp').hidden"), 'эскиз: подсказка «?» при первом открытии')
+        await page.click('[data-act=skHelpOk]')
         await page.click('#skMP')
+        check(await ev("document.querySelector('#skHelp').hidden"), 'эскиз: «Понятно» прячет подсказку насовсем')
+        await ev("scrollTo(0,0)")
         bx = await page.locator('#skc').bounding_box()
-        for x, y in [(60, 60), (62, 200), (220, 203)]:
+        async def tap(x, y):
+            await ev("scrollTo(0,0)")
             await page.mouse.click(bx['x'] + x, bx['y'] + y)
-        r = await ev("[...document.querySelectorAll('[data-sk]')].length+'/'+[...document.querySelectorAll('[data-ska]')].map(i=>i.value).join()")
+        for x, y in [(60, 60), (62, 200), (220, 203)]:
+            await tap(x, y)
+        segv = "skOut().segs.join()"
+        angv = "skOut().bends.map(b=>b.a).join()"
+        r = await ev("skOut().segs.length+'/'+" + angv)
         check(r == '2/90', 'эскиз по точкам: ровные линии и угол', r)
+        check(await ev("document.querySelector('#skOv svg') && document.querySelectorAll('#skOv text').length>=3"),
+              'эскиз: чертёж с подписями поверх холста')
         # сетка 10 мм (клетка 20 px): точки прилипают к узлам, размеры в мм; смена шага не меняет мм
-        segv = "[...document.querySelectorAll('[data-sk]')].map(i=>i.value).join()"
         check(await ev(segv) == '70,80', 'эскиз: сетка 10 мм → размеры в мм', await ev(segv))
-        await page.click('[data-act=skGrid][data-n="20"]')
-        check(await ev(segv) == '70,80' and await ev("document.querySelector('[data-act=skGrid][data-n=\"20\"]').getAttribute('aria-pressed')") == 'true', 'эскиз: шаг сетки 20 — мм те же', await ev(segv))
-        await page.click('[data-act=skGrid][data-n="0"]')
+        async def grid(n):
+            await page.click('#skCell'); await page.click(f'#bsMenu [data-act=skGrid][data-n="{n}"]')
+        await grid(20)
+        check(await ev(segv) == '70,80' and '20' in await ev("document.querySelector('#skCell').textContent"),
+              'эскиз: шаг сетки 20 — мм те же, подпись на кнопке', await ev(segv))
+        await grid(0)
         check(await ev(segv) == '90,100', 'эскиз: без сетки — по пропорции', await ev(segv))
-        await page.click('[data-act=skGrid][data-n="10"]')
-        # вид: приблизить, вписать, колесо, «✋ Двигать» — размеры в мм не меняются, новые точки не ставятся
+        await grid(10)
+        # вид: приблизить, вписать, колесо, «✋» — размеры в мм не меняются, новые точки не ставятся
         await page.click('[data-act=skZin]')
         await page.click('[data-act=skVFit]')
         await page.mouse.move(bx['x'] + 150, bx['y'] + 150)
@@ -244,18 +257,49 @@ async def run(url):
         await page.click('#skPan')
         check(await ev(segv) == '70,80', 'эскиз: масштаб и сдвиг вида не меняют размеры', await ev(segv))
         # подгиб 165° в эскизе: 10 мм из крайней стороны; с загибом на том же краю — либо одно, либо другое
-        angv = "[...document.querySelectorAll('[data-ska]')].map(i=>i.value).join()"
-        await page.click('#skNS')
+        async def skedge(e, k):
+            await page.click(f'#skChain [data-act=skEdgeSel][data-e={e}]')
+            await page.click(f'#skCard [data-act=skEdgeSet][data-k="{k}"]')
+        await skedge('s', 'nek')
         r1 = await ev(segv) + '|' + await ev(angv)
-        await page.click('#skHS')
+        await skedge('s', 'hem')
         r2 = await ev(segv) + '|' + await ev(angv)
-        await page.click('#skHS')
-        await page.click('#skNE')
+        await skedge('s', '')
+        await skedge('e', 'nek')
         r3 = await ev(segv) + '|' + await ev(angv)
-        await page.click('#skNE')
+        await skedge('e', '')
         check(r1 == '10,60,80|165,90' and r2 == '10,70,80|0,90' and r3 == '70,70,10|90,165' and await ev(segv) == '70,80',
               'эскиз: подгиб 165° в начале и в конце, загиб его заменяет', ' / '.join([r1, r2, r3]))
-        await page.click('[data-act=skUse]')
+        # угол из карточки: на месте остаётся самая длинная сторона (80, горизонтально)
+        rot0 = await ev("skOut().rot")
+        await page.click('#skChain [data-act=skSel][data-i="0"]')
+        await page.click('#skCard [data-act=skAng][data-a="135"]')
+        p135 = await ev("(()=>{const p=skOut();return [p.bends[0].a,Math.round(dirOf(p,1))%360,p.rot].join()})()")
+        check(p135.startswith('135,0,') and str(rot0) != p135.split(',')[2], 'эскиз: угол 135° — длинная сторона на месте', f'{rot0} → {p135}')
+        await page.fill('#skL', '50')
+        check(await ev(segv) == '50,80', 'эскиз: длина из карточки', await ev(segv))
+        # ↶ ↷ — только для холста: точка, «Очистить»
+        await tap(150, 60)
+        n3 = await ev("skOut().segs.length")
+        await page.click('#skUn')
+        n2 = await ev("skOut().segs.length+'|'+" + segv)
+        await page.click('#skRe')
+        n3b = await ev("skOut().segs.length")
+        await page.click('#skUn')
+        check(n3 == 3 and n2 == '2|50,80' and n3b == 3, 'эскиз: ↶ убирает точку, ↷ возвращает, числа не теряются', f'{n3} {n2} {n3b}')
+        await page.click('#skClr')
+        cl = await ev("skOut()")
+        await page.click('#skUn')
+        check(cl is None and await ev(segv) == '50,80', 'эскиз: «Очистить» возвращается ↶')
+        # «Фото» — заглушка; «⋯» → окраска
+        await page.click('#skMPh')
+        check(not await ev("document.querySelector('#skPhoto').hidden") and await ev("document.querySelector('#skPhoto button').disabled"), 'эскиз: «Фото» — заглушка «В разработке»')
+        await page.click('#skMP')
+        check(await ev(segv) == '50,80', 'эскиз: после «Фото» рисунок на месте')
+        pa = await ev("skOut().paint")
+        await page.click('[data-act=skMore]'); await page.click('#bsMenu [data-act=skFlipP]')
+        check(await ev("skOut().paint") == -pa, 'эскиз: «⋯» → окраска на другую сторону')
+        await page.click('#bTake')
         await page.wait_for_timeout(300)
         check(await ev("location.hash") == '#profile' and await ev("document.querySelector('#pnD').classList.contains('flash')"),
               'эскиз → профиль: подсветка панели «Размеры»')

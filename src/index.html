@@ -115,27 +115,25 @@
 
 <section class="view" id="v-draw" aria-labelledby="t-draw" hidden>
   <div class="pgrid">
-    <div>
-      <div class="skmode" role="group" data-ta="skModeG"><button data-act="skFree" id="skMF" data-t="skFree"></button><button data-act="skPts" id="skMP" data-t="skPts"></button></div>
-      <div class="skgrid" id="skGr" role="group" data-ta="skGrid" hidden><span id="skGrL"></span><span class="skmode" id="skGrB"></span></div>
-      <div class="skw" id="skw"><canvas id="skc"></canvas><div class="ph" id="skPh"></div></div>
-      <div class="acts tools">
-        <button class="btn" data-act="skClear" data-t="skClear"></button>
-        <button class="btn" data-act="skBack" id="skBack" data-t="skBack"></button>
-        <span class="skhem" id="skVw"><button class="btn" data-act="skZout" data-ta="skZout">−</button><button class="btn" data-act="skZin" data-ta="skZin">+</button><button class="btn" data-act="skPanT" id="skPan" data-t="skPan"></button><button class="btn" data-act="skVFit" data-t="skVFit"></button></span>
-        <span class="skhem"><button class="btn" data-act="skHemS" id="skHS" data-t="skHemS"></button><button class="btn" data-act="skNekS" id="skNS" data-t="skNekS"></button><button class="btn" data-act="skFlipS" id="skFS" data-t="skFlip"></button></span>
-        <span class="skhem"><button class="btn" data-act="skHemE" id="skHE" data-t="skHemE"></button><button class="btn" data-act="skNekE" id="skNE" data-t="skNekE"></button><button class="btn" data-act="skFlipE" id="skFE" data-t="skFlip"></button></span>
+    <div class="dfig">
+      <div class="dtop"><div class="seg3" role="group" data-ta="skWayG"><button data-act="skFree" id="skMF" data-t="skHand"></button><button data-act="skPts" id="skMP" data-t="skDots"></button><button data-act="skPhoto" id="skMPh"><span data-t="skPhoto"></span><small data-t="soon"></small></button></div>
+        <button class="btn rb" data-act="skHelp" id="skHelpB" data-ta="help" aria-expanded="false">?</button></div>
+      <div class="skhelp" id="skHelp" hidden><p id="skHelpT"></p><button class="btn" data-act="skHelpOk" data-t="gotIt"></button></div>
+      <div class="skw" id="skw"><canvas id="skc"></canvas><div class="skov" id="skOv" aria-hidden="true"></div><div class="ph" id="skPh"></div>
+        <div class="mapb" id="skVw"><button class="rb" data-act="skZin" data-ta="skZin">+</button><button class="rb" data-act="skZout" data-ta="skZout">−</button><button class="rb" data-act="skVFit" data-ta="skFitA">⤢</button><button class="rb" data-act="skLevel" id="skLv" data-ta="level">⊾</button><button class="rb" data-act="skPanT" id="skPan" data-ta="skPanA" aria-pressed="false">✋</button></div>
+        <button class="btn skcell" data-act="skCellOpen" id="skCell"></button>
+        <div class="skphoto" id="skPhoto" hidden><p class="wipt" data-t="wip"></p><p data-t="skPhotoT"></p><button class="btn" disabled data-t="skPhotoB"></button></div>
       </div>
+      <div class="sktools"><button class="btn" data-act="skUndo" id="skUn" data-ta="skUndo">↶</button><button class="btn" data-act="skRedo" id="skRe" data-ta="skRedo">↷</button><button class="btn" data-act="skClear" id="skClr" data-t="skClearS"></button><button class="btn more" data-act="skMore" data-ta="more">⋯</button></div>
     </div>
-    <div class="panel">
-      <h2 data-t="skTitle"></h2>
-      <p class="note" id="skNote"></p>
+    <div class="panel dside">
       <p class="status" id="skMsg" aria-live="polite"></p>
       <div id="skRes" hidden>
+        <div class="chain" id="skChain"></div>
+        <div class="card" id="skCard"></div>
+        <p class="hint" data-t="skTapNum"></p>
+        <p class="cap" data-t="skPrevL"></p>
         <div class="skprev" id="skPrev" role="img" data-ta="figLabel"></div>
-        <div id="skSegs"></div>
-        <div class="acts"><button class="btn pri" data-act="skUse" data-t="skUse"></button></div>
-        <p class="hint" data-t="skDimHint"></p>
       </div>
     </div>
   </div>

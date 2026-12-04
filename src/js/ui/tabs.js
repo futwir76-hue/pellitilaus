@@ -2,7 +2,7 @@
    Профиль «В заказ →», Заказ «Лист заказа →», Лист заказа «Отправить PDF» и «⋯», Эскиз «В профиль →». */
 const VIEWS=['profile','order','sheet','draw'];
 const curView=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'profile';
-function route(){const v=curView();VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==v;const tb=$('#t-'+k);if(k===v)tb.setAttribute('aria-current','page');else tb.removeAttribute('aria-current')});closeBs(true);if(v==='profile')requestAnimationFrame(drawMain);if(v==='order')renderOrder();if(v==='sheet')renderSheet();if(v==='draw'){skMode();requestAnimationFrame(skFit)}renderBar()}
+function route(){const v=curView();VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==v;const tb=$('#t-'+k);if(k===v)tb.setAttribute('aria-current','page');else tb.removeAttribute('aria-current')});closeBs(true);if(v==='profile')requestAnimationFrame(drawMain);if(v==='order')renderOrder();if(v==='sheet')renderSheet();if(v==='draw'){skMode();skHelpAuto();requestAnimationFrame(()=>{skFit();skPrev()})}renderBar()}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 // куда уйдёт позиция: «A12V» для проёма, «Kulmat 3» для простой группы
 function tgtLabel(){const g=grpById(S.item.g);if(!g)return'';const o=Math.max(1,Math.round(num(S.item.o)))||1;return g.kind==='open'?(g.code||'')+o+(S.item.side||''):`${g.name} ${o}`}

@@ -11,6 +11,8 @@ function closeBs(quiet){if(!BS.el)return;BS.el.hidden=true;$('#shade').hidden=tr
   if(k==='gf'&&S.gf&&S.gf.at==='o')S.gf=null;if(!quiet&&BS.from&&document.contains(BS.from))try{BS.from.focus({preventScroll:true})}catch(e){}}
 const menuHtml=items=>`<div class="menu">${items.map(([act,key,x])=>`<button class="btn" data-act="${act}" data-close="1"${x||''}>${esc(t(key))}</button>`).join('')}</div>`;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&BS.el)closeBs()});
+// в шаблоны: шаблон с тем же именем заменяется (id и дата создания сохраняются)
+function libSave(p){delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))}
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
 // что уже стоит на крайней стороне i (0 — начало, последняя — конец): 'hem' загиб 180°, 'nek' подгиб 165° (полоса ≤ 20 мм)
@@ -65,7 +67,7 @@ const A={
   preset(i){push();S.prof=preset(i);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   lib(i){push();S.prof=clone(S.lib[i]);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
-  saveLib(){const p=clone(S.prof);delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))},
+  saveLib(){libSave(clone(S.prof))},
   add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}
     const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const mt=matKey(S.item.mat);if(mt)it.mat=mt;const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
     if(S.order.sample)S.order=newOrder();
@@ -97,15 +99,9 @@ const A={
   pdf(){exportFile('pdf')},png(){exportFile('png')},
   tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
   theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist();skPaint()},
-  skClear(){SK.z=20/(S.skGrid||10);SK.o=[0,0];SK.pts=[];SK.prof=null;SK.base=null;SK.v=[];SK.hs=SK.he=SK.ns=SK.ne=0;SK.ed={s:{},a:{}};skBuild()},
-  skFree(){skSetMode('free')},skGrid(_,b){skSetGrid(+b.dataset.n)},skZin(){const r=skc.getBoundingClientRect();skView(1.4,r.width/2,r.height/2,0,0)},skZout(){const r=skc.getBoundingClientRect();skView(1/1.4,r.width/2,r.height/2,0,0)},skPanT(){SK.pan=!SK.pan;SK.pin=null;skMode()},skVFit(){skViewFit()},skPts(){skSetMode('pts')},
-  skBack(){SK.v.pop();skBuild()},
   // загиб по кругу: нет → ↶ → ↷ → нет
   // загиб: кнопка включает/выключает, «⇅» переворачивает на другую сторону
   // на краю либо загиб 180°, либо подгиб 165° (nekkaus): включение одного выключает другое; «⇅» переворачивает тот, что стоит
-  skHemS(){skEdge('s','h')},skHemE(){skEdge('e','h')},skNekS(){skEdge('s','n')},skNekE(){skEdge('e','n')},
-  skFlipS(){if(SK.hs||SK.ns){SK.hs*=-1;SK.ns*=-1;skBuild()}},skFlipE(){if(SK.he||SK.ne){SK.he*=-1;SK.ne*=-1;skBuild()}},
-  skUse(){if(!SK.prof)return;push();const{_pts,...p}=SK.prof;p.segs=p.segs.map(v=>Math.max(0,num(v)));p.bends=p.bends.map(b=>({a:Math.min(180,Math.max(0,num(b.a,90))),d:b.d}));S.prof=clone(p);S.editIdx=-1;profChanged(true);location.hash='profile';dimFlash()},
   copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
 };
 document.addEventListener('click',e=>{
