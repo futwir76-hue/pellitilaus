@@ -104,11 +104,14 @@ button,input,select{font:inherit;color:inherit}
 .tools{display:flex;gap:8px;margin-top:12px}
 .tools .btn{flex:1}
 .tools .more{flex:none;width:56px;font-size:20px}
+.tools .btn{white-space:nowrap;padding:0 8px}
+@media (max-width:360px){.f{grid-template-columns:5.6em minmax(0,1fr)}.pill{padding:0 8px}}
+@media (max-height:700px){.fig{height:clamp(150px,30vh,210px)}.rd{padding:2px 2px 4px}.rd b{font-size:19px}}
 </style>
   <section class="panel" id="pSides">
     <div class="chain" id="chain"></div>
     <div class="card" id="card"></div>
-    <div class="tools"><button class="btn" id="bAdd">+ Сторона</button><button class="btn" id="bUndo">↩ Отменить</button><button class="btn more" id="bMore" aria-label="Ещё действия">⋯</button></div>
+    <div class="tools"><button class="btn" id="bAdd">+ Сторона</button><button class="btn" id="bUndo" aria-label="Отменить">↩ Отмена</button><button class="btn more" id="bMore" aria-label="Ещё действия">⋯</button></div>
     <p class="hint">Нажми на сторону на чертеже или в цепочке — откроется только её карточка.</p>
   </section>
 
@@ -171,6 +174,7 @@ button,input,select{font:inherit;color:inherit}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--sheet);border-radius:16px 16px 0 0;max-height:88vh;overflow:auto;padding:8px 16px calc(16px + env(safe-area-inset-bottom));animation:up .18s ease-out}
 .sheet>div{max-width:560px;margin:0 auto}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet .sx{float:right;width:44px;padding:0;margin:-4px 0 0 8px}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
 .sheet h2{margin:0 0 10px;font-size:24px}
 .sheet .card{border:0;padding:0;margin:0}
@@ -204,7 +208,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .mapb button[aria-pressed=true]{background:var(--sel);color:var(--sheet);border-color:var(--sel)}
 .plate{position:absolute;top:6px;left:6px;background:color-mix(in srgb,var(--ink) 85%,transparent);color:var(--sheet);border-radius:6px;padding:3px 8px;font:700 15px "Fira Sans Condensed",Arial;pointer-events:none}
 .plate.l{left:auto;right:6px}
-.cell{position:absolute;left:8px;bottom:8px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--sheet) 80%,transparent);padding:2px 6px;border-radius:4px}
+.cell{position:absolute;left:6px;bottom:6px;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--sheet) 88%,transparent);padding:0 10px;min-height:40px;border:1px solid var(--line);border-radius:20px;cursor:pointer}
 .skrow{display:flex;gap:8px;margin:8px 0}
 .prev{position:relative;height:170px;border:1px solid var(--line);border-radius:8px;margin-top:12px;background-color:var(--sheet);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:12px 12px}
 .prev svg{position:absolute;inset:0;width:100%;height:100%}
@@ -215,14 +219,13 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 </style>
 <main class="wrap" id="vSk" hidden>
   <div class="sktop">
-    <div class="seg" role="group" aria-label="Способ"><button data-km="free" aria-pressed="false">От руки</button><button data-km="pts" aria-pressed="true">По точкам</button><button data-km="photo" aria-pressed="false">Фото<small>скоро</small></button></div>
-    <select id="skGrid" aria-label="Сетка, мм"><option value="0">Сетка нет</option><option value="5">Сетка 5</option><option value="10" selected>Сетка 10</option><option value="20">Сетка 20</option><option value="50">Сетка 50</option></select>
+    <div class="seg" role="group" aria-label="Способ"><button data-km="free" aria-pressed="false">✎ Рука</button><button data-km="pts" aria-pressed="true">• Точки</button><button data-km="photo" aria-pressed="false">Фото<small>скоро</small></button></div>
     <button class="qbtn" data-k="help" aria-label="Подсказка">?</button>
   </div>
   <div class="help" id="skHelp"><p>Ставь точки на углах профиля: точка прилипает к сетке, размеры сразу в мм. Тяни от последней точки — длина и угол видны в левом верхнем углу. Число под рисунком можно исправить.</p><button class="btn" data-k="help">Понятно</button></div>
   <div id="skDraw">
     <div class="skw" id="skw"><svg id="sksvg" aria-label="Холст эскиза"></svg>
-      <div class="plate" id="skPlate" hidden></div><div class="cell" id="skCell"></div>
+      <div class="plate" id="skPlate" hidden></div><button class="cell" id="skCell" data-k="grid" aria-label="Сетка"></button>
       <div class="mapb"><button data-k="zin" aria-label="Приблизить">+</button><button data-k="zout" aria-label="Отдалить">−</button><button data-k="fit" aria-label="Весь рисунок">⤢</button><button data-k="level" id="skLev" aria-label="Выровнять" title="Выровнять">⊾</button><button data-k="pan" aria-pressed="false" aria-label="Двигать холст">✋</button></div>
     </div>
     <div class="skrow"><button class="btn" data-k="back">↩ Точка</button><button class="btn" data-k="clear">🗑 Очистить</button><button class="btn more" data-k="more" aria-label="Ещё">⋯</button></div>
@@ -255,9 +258,9 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .door{padding:6px 12px 0;font-size:13px;color:var(--mute);font-weight:600}
 .irow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:52px;padding:4px 12px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;text-align:left}
 .irow svg{width:56px;height:34px}
-.irow .nm{font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow .nm{font-size:14px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .irow .nm b{font:700 16px "Fira Sans Condensed",Arial;margin-right:4px}
-.irow .nm small{display:block;color:var(--mute);font-size:12px}
+.irow .nm small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irow .ln{font:700 17px "Fira Sans Condensed",Arial;white-space:nowrap;text-align:right}
 .irow .ln small{display:block;font:400 12px "Fira Sans",Arial;color:var(--mute)}
 .irow.on{background:color-mix(in srgb,var(--sel) 8%,var(--sheet))}
@@ -439,7 +442,7 @@ function old(){draw($('#svgOld'),false);const n=P.L.length;let h=`<h2>Шабло
   <div class="bt" style="margin-top:10px"><button class="btn pri">Добавить</button><button class="btn">В шаблоны</button></div>
   <p class="oldnote" style="margin-top:12px">А если сюда ещё добавить торцы и дуги — станет ещё на экран-два длиннее.</p>`;$('#oldBody').innerHTML=h}
 
-function openSheet(h){$('#sheetIn').innerHTML='<div class="grab"></div>'+h;$('#sheet').hidden=$('#shade').hidden=false}
+function openSheet(h){$('#sheetIn').innerHTML='<div class="grab"></div><button class="btn sx" data-a="close" aria-label="Закрыть">✕</button>'+h;$('#sheet').hidden=$('#shade').hidden=false}
 function closeSheet(){$('#sheet').hidden=$('#shade').hidden=true}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
 function orderSheet(){const g=O.grp==='Ovet';openSheet(`<h2>В заказ: ${esc($('#pname').value)}</h2><div class="card">
@@ -587,7 +590,7 @@ function drawSk(){const W=svgK.clientWidth,H=svgK.clientHeight;if(!W||!H)return;
   P2.forEach((v,i)=>{s+=`<circle cx="${v[0]}" cy="${v[1]}" r="${i===0?4.5:3}" fill="var(--ink)"/>`});
   const d=K.drag;if(d&&d.stroke){s+=`<polyline points="${d.stroke.map(toPX).map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--sel)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(d&&d.cur&&K.pts.length&&K.mode==='pts'){const a=toPX(K.pts[K.pts.length-1]),b=toPX(d.cur);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--sel)" stroke-width="2.4" stroke-dasharray="6 4"/><circle cx="${b[0]}" cy="${b[1]}" r="4" fill="var(--sel)"/>`}
-  svgK.innerHTML=s;$('#skLev').classList.toggle('warn',K.pts.length>1&&Math.abs(levelDeltaK())>1);$('#skCell').textContent=g?`клетка = ${g} мм`:'без сетки';skChain();
+  svgK.innerHTML=s;$('#skLev').classList.toggle('warn',K.pts.length>1&&Math.abs(levelDeltaK())>1);$('#skCell').textContent=(g?`клетка ${g} мм`:'без сетки')+' ▾';skChain();
   if(TAB==='draw')$('#barSum').innerHTML=o.L.length?`<b>${o.L.length} ${o.L.length===1?'сторона':o.L.length<5?'стороны':'сторон'}</b> · развёртка ${Math.round(o.L.reduce((a,b)=>a+b,0))} мм`:'<b>Эскиз пуст</b><br>поставь точки на холсте'}
 function skModel(){const o=skLAD();return{L:o.L,A:o.A,D:o.D.map(v=>-v),rot:-o.rot,hs:{k:K.hs.k,d:-K.hs.d},he:{k:K.he.k,d:-K.he.d}}}
 function skChain(){const o=skLAD();if(o.L.length)drawM($('#skPrev'),skModel(),{sel:K.sel<0?null:K.sel,pad:26,id:'p'});else $('#skPrev').innerHTML='';$('#skChain').innerHTML=o.L.length?endChip(K.hs,'s','data-ke',K.es==='s')+o.L.map((l,i)=>`<button class="ch${i===K.sel?' on':''}" data-ks="${i}"><small>${i+1}</small>${Math.round(l)}</button>`+(i<o.A.length?`<span class="ang">${o.A[i]}°${o.D[i]>0?'↷':'↶'}</span>`:'')).join('')+endChip(K.he,'e','data-ke',K.es==='e'):'<span class="hint">Пока нет сторон — поставь две точки.</span>';
@@ -626,6 +629,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   if(d.kd){skEdit(o=>o.D[K.sel]=+d.kd);$('#skCard').innerHTML='';drawSk();return}
   switch(d.k||b.id){
     case'help':K.help=!K.help;$('#skHelp').hidden=!K.help;break;
+    case'grid':openSheet(`<h2>Сетка</h2><div class="menu">${[0,5,10,20,50].map(v=>`<button class="btn" data-kg="${v}" aria-pressed="${K.grid===v}">${v?'клетка '+v+' мм':'без сетки'}</button>`).join('')}</div>`);break;
     case'zin':zoom(1.25);break;case'zout':zoom(.8);break;case'fit':skFit();drawSk();break;case'level':skLevel();K.fitted=false;drawSk();toast('Выровнено');break;
     case'pan':K.pan=!K.pan;b.setAttribute('aria-pressed',K.pan);toast(K.pan?'Двигать: палец двигает холст':'Снова ставим точки');break;
     case'back':K.pts.pop();K.sel=Math.min(K.sel,K.pts.length-2);drawSk();break;
@@ -634,7 +638,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
     case'kprev':K.sel=Math.max(0,K.sel-1);$('#skCard').innerHTML='';drawSk();break;case'knext':K.sel++;$('#skCard').innerHTML='';drawSk();break;case'kclose':K.sel=-1;drawSk();break;
     case'bTake':{const o=skLAD();if(!o.L.length){toast('Сначала нарисуй профиль');return}save();P.L=o.L.map(v=>Math.round(v));P.A=o.A.slice();P.D=o.D.map(v=>-v);P.rot=-o.rot;P.hs={k:K.hs.k,d:-K.hs.d};P.he={k:K.he.k,d:-K.he.d};sel=0;endSel=null;E.sides=E.sides.filter(x=>x<P.L.length);setTab('prof');toast('Перенесено в профиль: '+o.L.length+' стор.');break}
   }});
-$('#skGrid').addEventListener('change',e=>{K.grid=+e.target.value;drawSk()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-kg]');if(!b)return;K.grid=+b.dataset.kg;closeSheet();drawSk()});
 document.addEventListener('input',e=>{const t=e.target,v=parseFloat(String(t.value).replace(',','.'));if(!(v>=0))return;
   if(t.id==='skL'&&v>0){skEdit(o=>o.L[K.sel]=v);drawSk()}
   if(t.id==='skA'&&v<=180){skEdit(o=>o.A[K.sel]=v);drawSk()}});
