@@ -213,7 +213,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .prev{position:relative;height:170px;border:1px solid var(--line);border-radius:8px;margin-top:12px;background-color:var(--sheet);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:12px 12px}
 .prev svg{position:absolute;inset:0;width:100%;height:100%}
 .prev span{position:absolute;left:8px;top:4px;font-size:12px;color:var(--mute)}
-.skrow .btn{flex:1}.skrow .more{flex:none;width:56px;font-size:20px}
+.skrow .btn{flex:1}.skrow .ico{flex:none;width:56px;font-size:24px;padding:0}.skrow .ico:disabled{opacity:.35}.skrow .more{flex:none;width:56px;font-size:20px}
 .photo{border:1px dashed var(--mute);border-radius:10px;padding:16px;background:var(--soft);display:grid;gap:10px;min-height:300px;align-content:center;text-align:center}
 .photo .btn{justify-self:center}
 </style>
@@ -222,13 +222,13 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
     <div class="seg" role="group" aria-label="Способ"><button data-km="free" aria-pressed="false">✎ Рука</button><button data-km="pts" aria-pressed="true">• Точки</button><button data-km="photo" aria-pressed="false">Фото<small>скоро</small></button></div>
     <button class="qbtn" data-k="help" aria-label="Подсказка">?</button>
   </div>
-  <div class="help" id="skHelp"><p>Ставь точки на углах профиля: точка прилипает к сетке, размеры сразу в мм. Тяни от последней точки — длина и угол видны в левом верхнем углу. Число под рисунком можно исправить.</p><button class="btn" data-k="help">Понятно</button></div>
+  <div class="help" id="skHelp"><p>Ставь точки на углах профиля: точка прилипает к сетке, размеры сразу в мм. Тяни от последней точки — длина и угол видны в левом верхнем углу. ↶ ↷ — назад и вперёд по точкам. Число под рисунком можно исправить.</p><button class="btn" data-k="help">Понятно</button></div>
   <div id="skDraw">
     <div class="skw" id="skw"><svg id="sksvg" aria-label="Холст эскиза"></svg>
       <div class="plate" id="skPlate" hidden></div><button class="cell" id="skCell" data-k="grid" aria-label="Сетка"></button>
       <div class="mapb"><button data-k="zin" aria-label="Приблизить">+</button><button data-k="zout" aria-label="Отдалить">−</button><button data-k="fit" aria-label="Весь рисунок">⤢</button><button data-k="level" id="skLev" aria-label="Выровнять" title="Выровнять">⊾</button><button data-k="pan" aria-pressed="false" aria-label="Двигать холст">✋</button></div>
     </div>
-    <div class="skrow"><button class="btn" data-k="back">↩ Точка</button><button class="btn" data-k="clear">🗑 Очистить</button><button class="btn more" data-k="more" aria-label="Ещё">⋯</button></div>
+    <div class="skrow"><button class="btn ico" data-k="undo" id="skUndo" aria-label="Назад" title="Назад">↶</button><button class="btn ico" data-k="redo" id="skRedo" aria-label="Вперёд" title="Вперёд">↷</button><button class="btn" data-k="clear">🗑 Очистить</button><button class="btn more" data-k="more" aria-label="Ещё">⋯</button></div>
     <section class="panel" style="margin-top:0">
       <div class="chain" id="skChain"></div>
       <div class="card" id="skCard"></div>
@@ -553,13 +553,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case'bLsMore':openSheet(`<h2>Ещё</h2><div class="menu">${['Скачать PDF','Скачать картинку (PNG)','Копировать текст'].map(t=>`<button class="btn" data-a="mi">${t}</button>`).join('')}</div>`);break}});
 
 /* ===== Эскиз ===== */
-const K={hs:{k:'',d:-1},he:{k:'',d:-1},es:null,mode:'pts',grid:10,k:3,ox:0,oy:0,pan:false,pts:[[0,50],[20,0],[100,0],[120,50]],sel:-1,help:true,drag:null,fitted:false};
+const K={undo:[],redo:[],hs:{k:'',d:-1},he:{k:'',d:-1},es:null,mode:'pts',grid:10,k:3,ox:0,oy:0,pan:false,pts:[[0,50],[20,0],[100,0],[120,50]],sel:-1,help:true,drag:null,fitted:false};
 const svgK=$('#sksvg'),r2=v=>Math.round(v*10)/10;
 const nrm=t=>{while(t>180)t-=360;while(t<=-180)t+=360;return t};
+function hist2(o){K.undo.push(o);if(K.undo.length>100)K.undo.shift();K.redo=[]}
 function skLAD(){const p=K.pts,L=[],dir=[],A=[],D=[];for(let i=0;i<p.length-1;i++){const dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1];L.push(r2(Math.hypot(dx,dy)));dir.push(Math.atan2(dy,dx)*180/Math.PI)}
   for(let i=0;i<dir.length-1;i++){const t=nrm(dir[i+1]-dir[i]);A.push(Math.round(180-Math.abs(t)));D.push(t>=0?1:-1)}return{L,A,D,rot:dir[0]||0}}
 function dirK(o,j){let t=o.rot;for(let k=0;k<j;k++)t+=o.D[k]*(180-o.A[k]);return t}
-function skEdit(fn){const o=skLAD();if(!o.L.length)return;const j=longest(o.L),a=dirK(o,j),p0=K.pts[j].slice();fn(o);o.rot+=a-dirK(o,j);skFrom(o);const q=K.pts[j],dx=p0[0]-q[0],dy=p0[1]-q[1];K.pts=K.pts.map(v=>[v[0]+dx,v[1]+dy])}
+function skEdit(fn){K.redo=[];const o=skLAD();if(!o.L.length)return;const j=longest(o.L),a=dirK(o,j),p0=K.pts[j].slice();fn(o);o.rot+=a-dirK(o,j);skFrom(o);const q=K.pts[j],dx=p0[0]-q[0],dy=p0[1]-q[1];K.pts=K.pts.map(v=>[v[0]+dx,v[1]+dy])}
 function levelDeltaK(){const o=skLAD();if(!o.L.length)return 0;let d;if(o.L.length>1&&isSym(o.L.map(Math.round),o.A,o.D)){const a=K.pts[0],b=K.pts[K.pts.length-1];d=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI}else d=dirK(o,longest(o.L));return tiltOf(d)}
 function skLevel(){const t=levelDeltaK()*Math.PI/180;if(!t)return;const c=K.pts.reduce((s,q)=>[s[0]+q[0]/K.pts.length,s[1]+q[1]/K.pts.length],[0,0]),co=Math.cos(-t),si=Math.sin(-t);
   K.pts=K.pts.map(([x,y])=>{const dx=x-c[0],dy=y-c[1];return[r2(c[0]+dx*co-dy*si),r2(c[1]+dx*si+dy*co)]})}
@@ -590,7 +591,7 @@ function drawSk(){const W=svgK.clientWidth,H=svgK.clientHeight;if(!W||!H)return;
   P2.forEach((v,i)=>{s+=`<circle cx="${v[0]}" cy="${v[1]}" r="${i===0?4.5:3}" fill="var(--ink)"/>`});
   const d=K.drag;if(d&&d.stroke){s+=`<polyline points="${d.stroke.map(toPX).map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--sel)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(d&&d.cur&&K.pts.length&&K.mode==='pts'){const a=toPX(K.pts[K.pts.length-1]),b=toPX(d.cur);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--sel)" stroke-width="2.4" stroke-dasharray="6 4"/><circle cx="${b[0]}" cy="${b[1]}" r="4" fill="var(--sel)"/>`}
-  svgK.innerHTML=s;$('#skLev').classList.toggle('warn',K.pts.length>1&&Math.abs(levelDeltaK())>1);$('#skCell').textContent=(g?`клетка ${g} мм`:'без сетки')+' ▾';skChain();
+  svgK.innerHTML=s;$('#skUndo').disabled=!K.undo.length;$('#skRedo').disabled=!K.redo.length;$('#skLev').classList.toggle('warn',K.pts.length>1&&Math.abs(levelDeltaK())>1);$('#skCell').textContent=(g?`клетка ${g} мм`:'без сетки')+' ▾';skChain();
   if(TAB==='draw')$('#barSum').innerHTML=o.L.length?`<b>${o.L.length} ${o.L.length===1?'сторона':o.L.length<5?'стороны':'сторон'}</b> · развёртка ${Math.round(o.L.reduce((a,b)=>a+b,0))} мм`:'<b>Эскиз пуст</b><br>поставь точки на холсте'}
 function skModel(){const o=skLAD();return{L:o.L,A:o.A,D:o.D.map(v=>-v),rot:-o.rot,hs:{k:K.hs.k,d:-K.hs.d},he:{k:K.he.k,d:-K.he.d}}}
 function skChain(){const o=skLAD();if(o.L.length)drawM($('#skPrev'),skModel(),{sel:K.sel<0?null:K.sel,pad:26,id:'p'});else $('#skPrev').innerHTML='';$('#skChain').innerHTML=o.L.length?endChip(K.hs,'s','data-ke',K.es==='s')+o.L.map((l,i)=>`<button class="ch${i===K.sel?' on':''}" data-ks="${i}"><small>${i+1}</small>${Math.round(l)}</button>`+(i<o.A.length?`<span class="ang">${o.A[i]}°${o.D[i]>0?'↷':'↶'}</span>`:'')).join('')+endChip(K.he,'e','data-ke',K.es==='e'):'<span class="hint">Пока нет сторон — поставь две точки.</span>';
@@ -602,7 +603,7 @@ function skChain(){const o=skLAD();if(o.L.length)drawM($('#skPrev'),skModel(),{s
    <div class="f"><span></span><div class="pills">${[45,90,120,135,150].map(a=>`<button class="pill" data-ka="${a}" aria-pressed="${o.A[i]==a}">${a}°</button>`).join('')}</div></div>
    <div class="f"><span>Куда гнуть</span><div class="pills"><button class="pill" data-kd="-1" aria-pressed="${o.D[i]<0}">↶ влево</button><button class="pill" data-kd="1" aria-pressed="${o.D[i]>0}">↷ вправо</button></div></div>`:'')}
 function skMode(m){K.mode=m;document.querySelectorAll('[data-km]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.km===m));$('#skDraw').hidden=m==='photo';$('#skPhoto').hidden=m!=='photo';
-  $('#skHelp').querySelector('p').textContent=m==='free'?'Нарисуй профиль одной линией — приложение выпрямит её, точки прилипнут к сетке. Число под рисунком можно исправить.':'Ставь точки на углах профиля: точка прилипает к сетке, размеры сразу в мм. Тяни от последней точки — длина и угол видны в левом верхнем углу. Число под рисунком можно исправить.';drawSk()}
+  $('#skHelp').querySelector('p').textContent=m==='free'?'Нарисуй профиль одной линией — приложение выпрямит её, точки прилипнут к сетке. Число под рисунком можно исправить.':'Ставь точки на углах профиля: точка прилипает к сетке, размеры сразу в мм. Тяни от последней точки — длина и угол видны в левом верхнем углу. ↶ ↷ — назад и вперёд по точкам. Число под рисунком можно исправить.';drawSk()}
 function plate(d,sx,sy){const e=$('#skPlate');if(!d){e.hidden=true;return}const last=K.pts[K.pts.length-1];if(!last){e.hidden=true;return}
   const l=Math.hypot(d[0]-last[0],d[1]-last[1]);let t='';if(K.pts.length>1){const p0=K.pts[K.pts.length-2],a1=Math.atan2(last[1]-p0[1],last[0]-p0[0]),a2=Math.atan2(d[1]-last[1],d[0]-last[0]);t=' · '+Math.round(180-Math.abs(nrm((a2-a1)*180/Math.PI)))+'°'}
   e.textContent=`${Math.round(l)} мм${t}`;e.hidden=false;e.classList.toggle('l',sx<140&&sy<60)}
@@ -614,8 +615,8 @@ svgK.addEventListener('pointermove',e=>{const d=K.drag;if(!d)return;const r=svgK
   if(d.pan){K.ox=d.ox+sx-d.sx;K.oy=d.oy+sy-d.sy;drawSk();return}const m=toMM(sx,sy);
   if(d.stroke){d.stroke.push(m);drawSk();return}d.cur=[snap(m[0]),snap(m[1])];plate(d.cur,sx,sy);drawSk()});
 svgK.addEventListener('pointerup',()=>{const d=K.drag;K.drag=null;plate(null);if(!d){return}
-  if(d.stroke){const W=svgK.clientWidth/K.k,H=svgK.clientHeight/K.k;let s=rdp(d.stroke,Math.hypot(W,H)*.025).map(q=>[snap(q[0]),snap(q[1])]);s=s.filter((q,i)=>!i||q[0]!==s[i-1][0]||q[1]!==s[i-1][1]);if(s.length>1){K.pts=s;K.sel=-1}}
-  else if(d.cur){const l=K.pts[K.pts.length-1];if(!l||l[0]!==d.cur[0]||l[1]!==d.cur[1])K.pts.push(d.cur)}drawSk()});
+  if(d.stroke){const W=svgK.clientWidth/K.k,H=svgK.clientHeight/K.k;let s=rdp(d.stroke,Math.hypot(W,H)*.025).map(q=>[snap(q[0]),snap(q[1])]);s=s.filter((q,i)=>!i||q[0]!==s[i-1][0]||q[1]!==s[i-1][1]);if(s.length>1){hist2({t:'set',a:K.pts,b:s});K.pts=s;K.sel=-1}}
+  else if(d.cur){const l=K.pts[K.pts.length-1];if(!l||l[0]!==d.cur[0]||l[1]!==d.cur[1]){K.pts.push(d.cur);hist2({t:'add',p:d.cur})}}drawSk()});
 svgK.addEventListener('wheel',e=>{e.preventDefault();const r=svgK.getBoundingClientRect();zoom(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
 function zoom(f,sx,sy){const W=svgK.clientWidth,H=svgK.clientHeight;sx=sx??W/2;sy=sy??H/2;const m=toMM(sx,sy);K.k=Math.max(.3,Math.min(20,K.k*f));K.ox=sx-m[0]*K.k;K.oy=sy-m[1]*K.k;drawSk()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.closest('#vSk,#bar'))return;const d=b.dataset;
@@ -632,8 +633,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
     case'grid':openSheet(`<h2>Сетка</h2><div class="menu">${[0,5,10,20,50].map(v=>`<button class="btn" data-kg="${v}" aria-pressed="${K.grid===v}">${v?'клетка '+v+' мм':'без сетки'}</button>`).join('')}</div>`);break;
     case'zin':zoom(1.25);break;case'zout':zoom(.8);break;case'fit':skFit();drawSk();break;case'level':skLevel();K.fitted=false;drawSk();toast('Выровнено');break;
     case'pan':K.pan=!K.pan;b.setAttribute('aria-pressed',K.pan);toast(K.pan?'Двигать: палец двигает холст':'Снова ставим точки');break;
-    case'back':K.pts.pop();K.sel=Math.min(K.sel,K.pts.length-2);drawSk();break;
-    case'clear':K.pts=[];K.sel=-1;drawSk();break;
+    case'undo':{const o=K.undo.pop();if(!o)break;if(o.t==='add')K.pts.pop();else K.pts=o.a;K.redo.push(o);K.sel=Math.min(K.sel,K.pts.length-2);drawSk();break}
+    case'redo':{const o=K.redo.pop();if(!o)break;if(o.t==='add')K.pts.push(o.p);else K.pts=o.b;K.undo.push(o);drawSk();break}
+    case'clear':if(!K.pts.length)break;hist2({t:'set',a:K.pts,b:[]});K.pts=[];K.sel=-1;K.es=null;drawSk();toast('Очищено · ↶ вернёт рисунок');break;
     case'more':openSheet(`<h2>Ещё</h2><div class="menu">${['Окраска: какая сторона сверху','Сохранить как шаблон'].map(t=>`<button class="btn" data-a="mi">${t}</button>`).join('')}</div>`);break;
     case'kprev':K.sel=Math.max(0,K.sel-1);$('#skCard').innerHTML='';drawSk();break;case'knext':K.sel++;$('#skCard').innerHTML='';drawSk();break;case'kclose':K.sel=-1;drawSk();break;
     case'bTake':{const o=skLAD();if(!o.L.length){toast('Сначала нарисуй профиль');return}save();P.L=o.L.map(v=>Math.round(v));P.A=o.A.slice();P.D=o.D.map(v=>-v);P.rot=-o.rot;P.hs={k:K.hs.k,d:-K.hs.d};P.he={k:K.he.k,d:-K.he.d};sel=0;endSel=null;E.sides=E.sides.filter(x=>x<P.L.length);setTab('prof');toast('Перенесено в профиль: '+o.L.length+' стор.');break}
