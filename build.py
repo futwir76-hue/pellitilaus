@@ -71,13 +71,17 @@ for rel in JS:
     assert '</script' not in code, rel
     js += f'// ==== {rel} ====\n' + code
 html = html.replace('/*JS*/\n', js)
-# предыдущая версия для отката: archive/X.Y.Z.html — собранная страница прошлого выпуска (одна, самая новая).
+# предыдущая версия для отката: archive/X.Y.Z.html — собранная страница прошлого выпуска (самая новая из archive/).
 # Публикуется как docs/v/X.Y.Z/ без service worker, со ссылкой в подвале и полосой «старая версия».
+# С 2.0.0 в archive/ лежит и последняя 1.x — постоянная ссылка «Старый вид (1.x)» в подвале (решение 30).
 ARC = os.path.join(ROOT, 'archive')
 def vkey(n): return tuple(int(x) for x in n[:-5].split('.'))
 prev = sorted([n for n in os.listdir(ARC) if re.fullmatch(r'\d+\.\d+\.\d+\.html', n) and vkey(n) < vkey(version + '.html')], key=vkey) if os.path.isdir(ARC) else []
+old1 = [n[:-5] for n in prev if n.startswith('1.')] if not version.startswith('1.') else []
+old1 = old1[-1] if old1 else ''
 prev = prev[-1][:-5] if prev else ''
-html = html.replace('/*FONTS*/', '\n'.join(css)).replace('__VERSION__', version).replace('__PREV__', prev)
+html = (html.replace('/*FONTS*/', '\n'.join(css)).replace('__VERSION__', version).replace('__PREV__', prev)
+        .replace('__OLD1__', old1))
 jspdf = open(os.path.join(VEN, 'jspdf.umd.min.js'), encoding='utf-8').read()
 assert '</script' not in jspdf
 marker = '<script>\n{\n// ==== js/util.js ====\n'
@@ -93,19 +97,19 @@ shutil.copy(os.path.join(SRC, 'manifest.webmanifest'), OUT)
 for name in os.listdir(os.path.join(SRC, 'icons')):
     shutil.copy(os.path.join(SRC, 'icons', name), os.path.join(OUT, 'icons', name))
 shutil.copy(os.path.join(VEN, 'LICENSE-jsPDF.txt'), OUT)
-if prev:
-    old = open(os.path.join(ARC, prev + '.html'), encoding='utf-8').read()
+for pv in sorted({v for v in (prev, old1) if v}):
+    old = open(os.path.join(ARC, pv + '.html'), encoding='utf-8').read()
     reg = "navigator.serviceWorker.register('sw.js')"
     assert old.count(reg) == 1
     bar = ('<div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;'
            'padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center">'
-           f'<span>v{prev} · vanha versio · old version · старая версия</span>'
+           f'<span>v{pv} · vanha versio · old version · старая версия</span>'
            '<a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v' + version + '</a></div>')
     old = (old.replace(reg, 'Promise.resolve()').replace('href="manifest.webmanifest"', 'href="../../manifest.webmanifest"')
            .replace('href="icons/', 'href="../../icons/').replace('<body>', '<body>' + bar, 1))
-    os.makedirs(os.path.join(OUT, 'v', prev))
-    open(os.path.join(OUT, 'v', prev, 'index.html'), 'w', encoding='utf-8').write(old)
+    os.makedirs(os.path.join(OUT, 'v', pv))
+    open(os.path.join(OUT, 'v', pv, 'index.html'), 'w', encoding='utf-8').write(old)
 shutil.copy(os.path.join(VEN, 'fonts', 'OFL.txt'), os.path.join(OUT, 'LICENSE-fonts-OFL.txt'))
 open(os.path.join(OUT, '.nojekyll'), 'w').close()
-print(f'previous version for rollback: v{prev or "—"}')
+print(f'previous version for rollback: v{prev or "—"}' + (f'; old look (1.x): v{old1}' if old1 else ''))
 print(f'built v{version}: docs/index.html {os.path.getsize(os.path.join(OUT, "index.html"))} bytes')

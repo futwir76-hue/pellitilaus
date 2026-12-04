@@ -71,7 +71,9 @@ python3 dev/smoke_test.py        # нужен Playwright и Chrome/Chromium (CHR
 - `VERSION` в формате `MAJOR.MINOR.PATCH`: MINOR — заметная новая возможность, PATCH — исправления.
 - Номер версии = имя кэша service worker. Без смены версии телефоны не получат обновление.
 - Откат: перед подъёмом `VERSION` положить собранную страницу текущего (ещё не заменённого) выпуска в `archive/X.Y.Z.html`
-  (`git show vX.Y.Z:docs/index.html`), старый файл из `archive/` удалить — `build.py` опубликует её как `docs/v/X.Y.Z/`.
+  (`git show vX.Y.Z:docs/index.html`), прошлый файл отката из `archive/` удалить — `build.py` опубликует её как `docs/v/X.Y.Z/`.
+  Исключение с 2.0.0: файл последней 1.x (`archive/1.19.1.html`) не удалять — это постоянная ссылка «Старый вид (1.x)»
+  в подвале, пока 2.x обкатывается (решение 30).
   Срочный откат для всех: `git revert` нужных коммитов и новый номер версии.
 - Выпуск: перенести «Не выпущено» в `dev/CHANGELOG.md` в раздел версии, поднять `VERSION`, `python3 build.py`,
   смоук-тест, коммит, push. Pages обновится сам за 1–2 минуты, тег и GitHub Release создаст Actions

@@ -183,6 +183,38 @@ async def run(url):
                     left = set(re.findall(r'[А-Яа-яЁё]+', txt)) - {'Русский'}
                 check(not left, f'нет чужих слов: {lang}/{tab}', ', '.join(sorted(left))[:120])
 
+        # 2.0.0: ширины 320 / 360 / 390 / 768 × fi / en / ru × светлая / тёмная — без горизонтальной прокрутки,
+        # нижняя полоса и переключатели из 3 кнопок вмещают подписи
+        LAY = """(()=>{const W=innerWidth,bad=[];if(document.documentElement.scrollWidth>W)bad.push('hscroll '+document.documentElement.scrollWidth);
+            for(const e of document.querySelectorAll('#bar .btn,#bar .bsum')){if(e.hidden||!e.offsetParent)continue;const r=e.getBoundingClientRect();if(r.right>W+1||r.left<-1)bad.push('bar '+(e.id||e.className))}
+            for(const e of document.querySelectorAll('.view:not([hidden]) .seg3 button')){if(e.scrollWidth>e.clientWidth+1)bad.push('seg3 '+e.textContent)}
+            return bad.join('; ')})()"""
+        lay_bad = []
+        for theme in ['light', 'dark']:
+            if await ev("document.documentElement.dataset.theme||''") != theme:
+                await page.click('[data-act=theme]')
+            for lang in ['fi', 'en', 'ru']:
+                await page.click(f'.lang button[data-lang={lang}]')
+                for w in [320, 360, 390, 768]:
+                    await page.set_viewport_size({'width': w, 'height': 760})
+                    for tab in ['profile', 'order', 'sheet', 'draw']:
+                        await ev(f"location.hash='{tab}'")
+                        await page.wait_for_timeout(120)
+                        r = await ev(LAY)
+                        if r: lay_bad.append(f'{theme}/{lang}/{w}/{tab}: {r}')
+        check(not lay_bad, 'раскладка: 320–768 × fi/en/ru × светлая/тёмная', '; '.join(lay_bad)[:300])
+        # низкий экран (iPhone SE): чертёж «Профиля» ≈ 30 % высоты, холст «Эскиза» ≤ 52 %
+        await page.set_viewport_size({'width': 375, 'height': 667})
+        await ev("location.hash='profile'"); await page.wait_for_timeout(200)
+        fh = await ev("document.querySelector('#fig').getBoundingClientRect().height")
+        await ev("location.hash='draw'"); await page.wait_for_timeout(200)
+        kh = await ev("document.querySelector('#skw').getBoundingClientRect().height")
+        check(fh <= 667 * .32 and kh <= 667 * .53, 'низкий экран: чертёж ≤ 32 %, холст ≤ 52 %', f'{fh:.0f} / {kh:.0f}')
+        await page.set_viewport_size({'width': 390, 'height': 844})
+        if await ev("document.documentElement.dataset.theme||''") != t0:
+            await page.click('[data-act=theme]')
+        await ev("location.hash='profile'"); await page.wait_for_timeout(200)
+
         # «Выровнять»: симметричный конёк — средняя сторона горизонтально, иначе самая длинная
         r = await ev("""(()=>{const h=(p,i)=>{const v=((geom({...p,rot:levelRot(p)}).G[i].h*180/Math.PI)%180+180)%180;return Math.min(v,180-v)<.01};
             const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
@@ -540,6 +572,17 @@ async def run(url):
             await page.reload()
             await page.wait_for_timeout(800)
             check((await sv()).get('dims') is not None, 'после старой версии размеры на месте')
+
+        # «Старый вид (1.x)»: с 2.0.0 постоянная ссылка на последнюю 1.x из archive/
+        ver = open(os.path.join(ROOT, 'VERSION')).read().strip()
+        arc1 = sorted([n[:-5] for n in os.listdir(os.path.join(ROOT, 'archive')) if re.fullmatch(r'1\.\d+\.\d+\.html', n)],
+                      key=lambda v: tuple(map(int, v.split('.')))) if os.path.isdir(os.path.join(ROOT, 'archive')) else []
+        h1 = await ev("document.querySelector('#old1Wrap').hidden?'':document.querySelector('#old1').getAttribute('href')")
+        if not ver.startswith('1.') and arc1:
+            check(h1 == f'v/{arc1[-1]}/' and os.path.exists(os.path.join(DOCS, 'v', arc1[-1], 'index.html')),
+                  f'ссылка «Старый вид (1.x)» на {arc1[-1]}', h1)
+        else:
+            check(h1 == '', 'до 2.0.0 ссылки «Старый вид (1.x)» нет', h1)
 
         # без сети
         await ctx.set_offline(True)
