@@ -292,7 +292,8 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .pg h3{margin:0 0 2%;font:700 15px "Fira Sans Condensed",Arial;border-bottom:1.5px solid #111;padding-bottom:2%;display:flex;justify-content:space-between}
 .pg h3 span{font:400 9px "Fira Sans",Arial}
 .pg .mm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4%;margin-top:4%}
-.pg .mm>div{border:1px solid #bbb;padding:3%;min-height:0}
+.pg .mm>div{border:1px solid #bbb;padding:3%;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px}
+.pg .mm>div>div{overflow-wrap:anywhere}
 .pg svg{width:100%;height:auto;max-height:110px}
 .pg table{width:100%;border-collapse:collapse;font-size:9px;margin-top:3%}.pg td,.pg th{border-bottom:1px solid #ddd;padding:2px;text-align:left}
 .full{position:fixed;inset:0;z-index:45;background:#000d;display:grid;place-items:center;padding:12px;overflow:auto}
@@ -301,6 +302,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 <main class="wrap" id="vLs" hidden>
   <div class="lsrow"><button class="btn" data-l="lang" id="lsLang">Лист: FI ▾</button><span class="sp" id="lsInfo"></span><button class="qbtn" data-l="help" aria-label="Подсказка">?</button></div>
   <div class="help" id="lsHelp" hidden><p>Лист для поставщика или гибочного цеха. Красная линия — окрашенная сторона, точка — начало отсчёта сторон. Заказ зашит в PDF: его можно открыть обратно на вкладке «Заказ». Нажми на страницу — откроется крупно.</p><button class="btn" data-l="help">Понятно</button></div>
+  <p class="wip" style="margin:0 0 8px">Страницы ниже — <b>условная заглушка</b>. Сам лист заказа (PDF) остаётся <b>как сейчас в 1.19.1</b>: чертежи с размерами и углами, «Гибы от края», детали, сводка, раскрой. Меняются только кнопки вокруг.</p>
   <p class="hint" id="lsSaved" hidden></p>
   <div id="lsPages"></div>
 </main>
@@ -639,7 +641,7 @@ document.addEventListener('input',e=>{const t=e.target,v=parseFloat(String(t.val
 function setTab(t){TAB=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));setView()}
 function setView(){const old=$('#mOld').getAttribute('aria-pressed')==='true';$('#vNew').hidden=!(TAB==='prof'&&!old);$('#vOld').hidden=!(TAB==='prof'&&old);
   $('#vSk').hidden=!(TAB==='draw'&&!old);$('#vSkOld').hidden=!(TAB==='draw'&&old);$('#vOrd').hidden=!(TAB==='ord'&&!old);$('#vOrdOld').hidden=!(TAB==='ord'&&old);$('#bSheet').hidden=TAB!=='ord';$('#vLs').hidden=!(TAB==='ls'&&!old);$('#vLsOld').hidden=!(TAB==='ls'&&old);$('#bShare').hidden=TAB!=='ls';$('#bLsMore').hidden=TAB!=='ls';$('#bar').hidden=old;$('#bOrder').hidden=TAB!=='prof';$('#bTake').hidden=TAB!=='draw';
-  $('#sample').textContent=TAB==='ls'?'Лист заказа: превью страниц PDF (упрощённо). Нажми страницу — откроется крупно. Это только макет.':TAB==='ord'?'Заказ: пример — двери (группа A), уголки, отлив и порог. Нажми строку — откроются кол-во и действия. Это только макет.':TAB==='draw'?'Эскиз: ставь точки на холсте, тяни, исправляй числа и переноси в профиль. Это только макет.':'Пример: порог из трёх сторон. Это только макет: данные не сохраняются, в заказ ничего не уходит.';
+  $('#sample').textContent=TAB==='ls'?'Лист заказа: меняются только кнопки вокруг. Страницы — условная заглушка, сам PDF остаётся как в 1.19.1.':TAB==='ord'?'Заказ: пример — двери (группа A), уголки, отлив и порог. Нажми строку — откроются кол-во и действия. Это только макет.':TAB==='draw'?'Эскиз: ставь точки на холсте, тяни, исправляй числа и переноси в профиль. Это только макет.':'Пример: порог из трёх сторон. Это только макет: данные не сохраняются, в заказ ничего не уходит.';
   if(TAB==='draw'){K.fitted=false;drawSk()}else if(TAB==='ord')drawOrd();else if(TAB==='ls')drawLs();else all();if(old&&TAB==='prof')old2()}
 function old2(){old()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab)setTab(b.dataset.tab);else toast('Эта вкладка в макете не показана')});
