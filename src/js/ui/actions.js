@@ -81,10 +81,15 @@ const A={
   edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',side:it.side||'',parts:it.parts||''};S.editIdx=i;S.hist=[];PS.edge=null;PS.sel=0;renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
   dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
   rm(i){S.order.items.splice(i,1);if(S.editIdx===i)S.editIdx=-1;else if(S.editIdx>i)S.editIdx--;renderOrder();renderEditor();persist()},
-  clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>b.textContent=t('clear'),4000);return}
-    clearArm=0;S.order=newOrder();S.editIdx=-1;S.item.g='';S.item.o='';renderTarget();b.textContent=t('clear');renderOrder();renderEditor();persist()},
-  pdfImport(){const b=$('#bPdfIn');if(S.order.items.length&&!S.order.sample&&Date.now()-pdfArm>4000){pdfArm=Date.now();b.textContent=t('pdfReplace');clearTimeout(pdfT);pdfT=setTimeout(()=>b.textContent=t('pdfOpen'),4000);return}
-    pdfArm=0;b.textContent=t('pdfOpen');$('#pdfFile').click()},
+  clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>{if(document.contains(b))b.textContent=t('clear')},4000);return}
+    clearArm=0;closeBs(true);S.order=newOrder();S.editIdx=-1;S.item.g='';S.item.o='';renderTarget();renderOrder();renderEditor();persist()},
+  pdfImport(){const b=$('#bPdfIn');if(S.order.items.length&&!S.order.sample&&Date.now()-pdfArm>4000){pdfArm=Date.now();b.textContent=t('pdfReplace');clearTimeout(pdfT);pdfT=setTimeout(()=>{if(document.contains(b))b.textContent=t('pdfOpen')},4000);return}
+    pdfArm=0;closeBs(true);$('#pdfFile').click()},
+  // «Заказ»: строка позиции, ± шт, «⋯», выбор проёма для копии
+  oRow(i){const x=S.order.items[i];OS.open=OS.open===x.id?null:x.id;renderOrder()},
+  qStep(i,b){const x=S.order.items[i];x.qty=Math.max(1,Math.round(num(x.qty,1))+num(b.dataset.d));renderOrder();persist()},
+  oMore(){openBs('bsMenu',t('more'),oMoreHtml(),'omore')},
+  opPick(){openBs('bsMenu',t('copyOpT'),opPickHtml(),'oppick')},
   pdf(){exportFile('pdf')},png(){exportFile('png')},sharePdf(){exportFile('pdf',true)},
   tplExport(){tplExport()},tplImport(){$('#tplFile').click()},
   theme(){S.theme=darkNow()?'light':'dark';applyTheme();persist();skPaint()},

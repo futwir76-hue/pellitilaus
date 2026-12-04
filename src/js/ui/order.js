@@ -1,38 +1,59 @@
-/* Вкладка «Заказ»: данные заказа, позиции, итоги и цена. */
+/* Вкладка «Заказ» (2.0.0): данные заказа и стоимость — свёрнутые блоки, итоги строкой (касание — 6 плиток),
+   позиция — одна строка (касание раскрывает «− шт +», «Изменить», «Копия», 🗑 и подробности), группы сворачиваются. */
 const HEAD=[['site','hSite'],['client','hClient'],['contact','hContact'],['phone','hPhone'],['date','hDate'],['note','hNote']];
+const OS={open:null};// id раскрытой позиции
+const dmShort=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?m[3]+'.'+m[2]:''};
+function renderOHead(){const h=S.order.head;$('#oHeadS').textContent=[h.site,dmShort(h.date)].filter(Boolean).join(' · ')||'—'}
+function rowHtml(x,i){const c=itemCalc(x),lb=itemLabel(x),op=OS.open===x.id,mm=esc(t('mm'));
+  const warn=c.noLen?t('noLen'):c.tooLong?t('tooLong'):'';
+  const sub=warn?`<span class="warnt">${esc(warn)}</span>`:esc([x.color||t('noColor'),t('blankS',{b:fmtD(c.b)})].join(' · '));
+  const per=esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>';
+  const more=op?`<div class="oex"><div class="tools4"><span class="qty"><button class="btn" data-act="qStep" data-i="${i}" data-d="-1" aria-label="${esc(t('qtyLess'))}">−</button><input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria',{n:i+1}))}"><button class="btn" data-act="qStep" data-i="${i}" data-d="1" aria-label="${esc(t('qtyMore'))}">+</button></span>
+    <button class="btn" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn" data-act="rm" data-i="${i}" aria-label="${esc(t('del'))}">🗑</button></div>
+    <p class="meta">${esc(sidesText(x.prof,S.lang))} ${mm} · ${esc(angText(x.prof,t('hem'),S.lang))}</p>
+    <p class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${mm}</b>${x.mat?' · '+esc(matName(x.mat)):''} · ${esc(x.color||t('noColor'))} · ${fmt(num(x.t,.5),1)} ${mm}${x.note?' · '+esc(x.note):''}</p>
+    ${c.noLen||c.tooLong?'':`<p class="meta">${c.n>1?`<b>${esc(t('splitV',{n:c.n,l:mmL(c.pl)}))}</b> · ${esc(t('jointV',{o:mmL(c.ov)}))}${lb?' · '+esc(partLabels(x,c.n)):''}<br>`:''}${per}</p>`}</div>`:'';
+  return`<article class="orow${op?' on':''}"><button class="ohit" data-act="oRow" data-i="${i}" aria-expanded="${op}"><span class="thumb">${svgProfile(x.prof,96,56,{...scrSvg,labels:false,m:5})}</span>
+    <span class="otx"><span class="onm">${lb?`<span class="lbl">${esc(lb)}</span> `:`<span class="ono">#${i+1}</span> `}${esc(pname(x.prof)||t('profile'))}</span><span class="osub">${sub}</span></span>
+    <span class="olen"><b>${c.noLen?'—':mmL(num(x.len))+' '+mm}</b><small>× ${esc(fmt(num(x.qty)))} ${esc(t('pcsShort'))}</small></span></button>${more}</article>`}
 function renderOrder(){
   const it=S.order.items,h=S.order.head;$('#cnt').textContent=it.length;
   for(const[k,id]of HEAD)if(document.activeElement!==$('#'+id))$('#'+id).value=h[k]||'';
-  $('#sampleNote').hidden=!S.order.sample;
-  const gs=S.order.groups||[];
-  const rowH=(x,i)=>{const c=itemCalc(x),lb=itemLabel(x);return`<article class="row"><div class="thumb">${svgProfile(x.prof,128,88,{...pageSvg,labels:false,m:8})}</div><div><h3>${lb?`<span class="lbl">${esc(lb)}</span> `:`${i+1}. `}${esc(pname(x.prof)||t('profile'))}</h3>
-    <div class="meta">${esc(sidesText(x.prof,S.lang))} ${esc(t('mm'))} · ${esc(angText(x.prof,t('hem'),S.lang))}</div>
-    <div class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${esc(t('mm'))}</b> · ${esc(t('length'))} <b>${mmL(num(x.len))} ${esc(t('mm'))}</b> ${x.mat?' · '+esc(matName(x.mat)):''} · ${esc(x.color||t('noColor'))} · ${fmt(num(x.t,.5),1)} ${esc(t('mm'))}${x.note?' · '+esc(x.note):''}</div>
-    <div class="meta">${c.noLen?`<span class="warnt">${esc(t('noLen'))}</span>`:c.tooLong?`<span class="warnt">${esc(t('tooLong'))}</span>`:c.n>1?`<b>${esc(t('splitV',{n:c.n,l:mmL(c.pl)}))}</b> · ${esc(t('jointV',{o:mmL(c.ov)}))}${lb?' · '+esc(partLabels(x,c.n)):''}<br>`+esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>':esc(t('fromSheet',{w:shW(),l:shL()}))+': <b>'+esc(t('perSheetV',{n:c.per}))+'</b> → <b>'+esc(sheetsWord(c.sheets,S.lang))+'</b>'}</div>
-    <div class="rowacts"><label class="meta">${esc(t('pcsShort'))} <input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria',{n:i+1}))}"></label><button class="btn sm" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn sm" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn sm" data-act="rm" data-i="${i}">${esc(t('del'))}</button></div></div></article>`};
-  if(!it.length&&!gs.length){$('#rows').innerHTML=`<div class="empty">${esc(t('empty'))}</div>`;renderTotals();return}
-  if(!gs.length){$('#rows').innerHTML=it.map((x,i)=>rowH(x,i)).join('');renderTotals();return}
-  // по группам: группа сворачивается; в группе «Проёмы» — подзаголовок у каждого проёма
-  const ord=orderedItems(),qty=l=>l.reduce((a,e)=>a+num(e.it.qty),0);
-  const sec=(g,list)=>{const id=g?g.id:'',shut=!!S.gShut[id],open=g&&g.kind==='open';let inner='';
-    if(open){const os=[...new Set(list.map(e=>num(e.it.o)))];inner=os.map(o=>{const l=list.filter(e=>num(e.it.o)===o);
-      return`<div class="op"><h4>${esc(t('opening',{n:(g.code||'')+o}))}</h4><button class="btn sm" data-act="gAdd" data-g="${esc(id)}" data-o="${o}">${esc(t('gAddPart'))}</button><button class="btn sm" data-act="opCopy" data-g="${esc(id)}" data-o="${o}">${esc(t('opCopy'))}</button></div>`+l.map(e=>rowH(e.it,e.i)).join('')}).join('')}
-    else inner=list.map(e=>rowH(e.it,e.i)).join('');
-    const acts=g?`<div class="acts gacts"><button class="btn sm pri" data-act="gAdd" data-g="${esc(id)}">${esc(t(open?'gAddOpen':'gAddPart'))}</button><button class="btn sm" data-act="gEdit" data-g="${esc(id)}">${esc(t('gEdit'))}</button><button class="btn sm" data-act="gDel" data-g="${esc(id)}">${esc(t('gDel'))}</button></div>`:'';
-    return`<details class="grp" data-g="${esc(id)}"${shut?'':' open'}><summary><span class="gn">${esc(g?g.name:t('noGroup'))}${g&&g.code?` <span class="lbl">${esc(g.code)}</span>`:''}</span><span class="gc">${esc(t('gCount',{n:fmt(qty(list))}))}</span><span class="tplv" aria-hidden="true">▾</span></summary>${acts}<div class="rows">${inner}</div></details>`};
-  const free=ord.filter(e=>!e.g);
-  $('#rows').innerHTML=gs.map(g=>sec(g,ord.filter(e=>e.g===g))).join('')+(free.length?sec(null,free):'');
+  renderOHead();$('#sampleNote').hidden=!S.order.sample;
+  if(OS.open&&!it.some(x=>x.id===OS.open))OS.open=null;
+  const gs=S.order.groups||[],box=$('#rows');
+  if(!it.length&&!gs.length)box.innerHTML=`<div class="empty">${esc(t('empty'))}</div>`;
+  else if(!gs.length)box.innerHTML=`<div class="olist">${it.map((x,i)=>rowHtml(x,i)).join('')}</div>`;
+  else{// по группам: группа сворачивается; в группе «Проёмы» — подзаголовок у каждого проёма
+    const ord=orderedItems(),qty=l=>l.reduce((a,e)=>a+num(e.it.qty),0);
+    const sec=(g,list)=>{const id=g?g.id:'',shut=!!S.gShut[id],open=g&&g.kind==='open';let inner='',os=[];
+      if(open){os=[...new Set(list.map(e=>num(e.it.o)))];inner=os.map(o=>`<div class="op"><h4>${esc(t('opening',{n:(g.code||'')+o}))}</h4><button class="btn sm" data-act="gAdd" data-g="${esc(id)}" data-o="${o}">${esc(t('gAddPart'))}</button></div>`+list.filter(e=>num(e.it.o)===o).map(e=>rowHtml(e.it,e.i)).join('')).join('')}
+      else inner=list.map(e=>rowHtml(e.it,e.i)).join('');
+      const cnt=[open?t('gOpenN',{n:os.length}):'',t('gPartsN',{n:list.length}),t('gCount',{n:fmt(qty(list))})].filter(Boolean).join(' · ');
+      const acts=g?`<div class="gacts"><button class="btn sm pri" data-act="gAdd" data-g="${esc(id)}">${esc(t(open?'gAddOpen':'gAddPart'))}</button><button class="btn sm" data-act="gEdit" data-g="${esc(id)}">${esc(t('gEdit'))}</button><button class="btn sm" data-act="gDel" data-g="${esc(id)}">${esc(t('gDel'))}</button></div>`:'';
+      return`<details class="grp" data-g="${esc(id)}"${shut?'':' open'}><summary><span class="gn">${esc(g?g.name:t('noGroup'))}${g&&g.code?` <span class="gcode">(${esc(g.code)})</span>`:''}</span><span class="gc">${esc(cnt)}</span><span class="tplv" aria-hidden="true">▾</span></summary><div class="olist">${inner}</div>${acts}</details>`};
+    const free=ord.filter(e=>!e.g);
+    box.innerHTML=gs.map(g=>sec(g,ord.filter(e=>e.g===g))).join('')+(free.length?sec(null,free):'')}
   renderTotals();
 }
 function renderTotals(){
   const tt=totals(),pr=S.price;
+  $('#totS').innerHTML=`<span><b>${fmt(tt.q)}</b> ${esc(t('pcsShort'))} ·</span> <span><b>${fmt(tt.jm,1)}</b> ${esc(t('jm'))} ·</span> <span><b>${tt.unknown?'≥ ':''}${esc(sheetsWord(tt.sheets,S.lang))}</b>${tt.sheets?' ·':''}</span>${tt.sheets?' <span>'+esc(t('wasteS',{w:fmt(tt.waste,0)}))+'</span>':''}`;
+  $('#oTot>summary').setAttribute('aria-label',t('totA'));
   $('#tot').innerHTML=`<div><span class="k">${esc(t('pcs'))}</span><span class="big">${fmt(tt.q)}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm,1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2,2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg,0)}</span></div><div><span class="k">${esc(t('sheetsTot',{w:shW(),l:shL()}))}</span><span class="big">${tt.unknown?'≥ ':''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${tt.sheets?fmt(tt.waste,0)+' %':'—'}</span></div>`;
   $('#pMode').value=pr.mode;if(document.activeElement!==$('#pVal'))$('#pVal').value=pr.val;$('#pAlv').checked=!!pr.alv;
   const v=num(pr.val),net=(pr.mode==='m2'?tt.m2:tt.jm)*v,vat=pr.alv?net*ALV:0;
+  $('#oCostS').textContent=v>0?'≈ '+fmt(net+vat,2)+' €':'—';
   $('#pSum').innerHTML=v>0?`<p><span>${esc(t('exVat'))}</span><b>${fmt(net,2)} €</b></p>${pr.alv?`<p><span>${esc(t('vat'))}</span><b>${fmt(vat,2)} €</b></p><p><span>${esc(t('total'))}</span><b>${fmt(net+vat,2)} €</b></p>`:''}<p class="note">${esc(t('priceX',{x:pr.mode==='m2'?fmt(tt.m2,2)+' '+t('m2'):fmt(tt.jm,1)+' '+t('jm')}))}</p>`:`<p class="note">${esc(t('enterPrice'))}</p>`;
+  renderBar();
 }
-for(const[k,id]of HEAD)$('#'+id).addEventListener('input',e=>{S.order.head[k]=e.target.value;S.order.sample=false;$('#sampleNote').hidden=true;persist()});
-$('#rows').addEventListener('input',e=>{const i=e.target.dataset.q;if(i==null)return;S.order.items[+i].qty=e.target.value;renderTotals();persist()});
+// «⋯» заказа: + Группа, Копировать проём (список проёмов), Открыть из PDF и Очистить заказ (оба — вторым касанием)
+function oMoreHtml(){return`<div class="menu"><button class="btn" data-act="gNewO" data-close="1">${esc(t('newGroup'))}</button><button class="btn" data-act="opPick">${esc(t('opCopy'))}</button><button class="btn" data-act="pdfImport" id="bPdfIn">${esc(t('pdfOpen'))}</button><button class="btn" data-act="clear" id="bClear">${esc(t('clear'))}</button></div>`}
+function opPickHtml(){const l=[];for(const g of grpList())if(g.kind==='open')[...new Set(S.order.items.filter(x=>x.g===g.id).map(x=>num(x.o)))].sort((a,b)=>a-b).forEach(o=>l.push(`<button class="btn" data-act="opCopy" data-g="${esc(g.id)}" data-o="${o}" data-close="1">${esc(g.name)} · ${esc(t('opening',{n:(g.code||'')+o}))}</button>`));
+  return l.length?`<div class="menu">${l.join('')}</div>`:`<p class="hint">${esc(t('noOpenings'))}</p>`}
+for(const[k,id]of HEAD)$('#'+id).addEventListener('input',e=>{S.order.head[k]=e.target.value;S.order.sample=false;$('#sampleNote').hidden=true;renderOHead();persist()});
+$('#rows').addEventListener('input',e=>{const i=e.target.dataset.q;if(i==null)return;S.order.items[+i].qty=e.target.value;renderTotals();
+  const r=e.target.closest('.orow');if(r)r.querySelector('.olen small').textContent='× '+fmt(num(e.target.value))+' '+t('pcsShort');persist()});
 $('#pMode').addEventListener('change',e=>{S.price.mode=e.target.value;renderTotals();persist()});
 $('#pVal').addEventListener('input',e=>{S.price.val=e.target.value;renderTotals();persist()});
 $('#pAlv').addEventListener('change',e=>{S.price.alv=e.target.checked;renderTotals();persist()});

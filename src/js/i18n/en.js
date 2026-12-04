@@ -253,7 +253,7 @@ const UI_EN={
  edit:'Edit',
  dup:'Copy',
  del:'Delete',
- empty:'The order is empty. Draw a profile on the Profile tab and press Add to order.',
+ empty:'The order is empty. Draw a profile on the Profile tab and press “To order →”.',
  newItem:'+ New item',
  clear:'Clear order',
  clearSure:'Really clear?',

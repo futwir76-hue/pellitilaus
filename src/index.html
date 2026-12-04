@@ -82,32 +82,34 @@
 </section>
 
 <section class="view" id="v-order" aria-labelledby="t-order" hidden>
-  <div class="ogrid">
-    <div class="panel">
-      <h2 data-t="details"></h2>
-      <label class="fl"><span data-t="hSite"></span><input id="hSite" autocomplete="off"></label>
-      <label class="fl"><span data-t="hClient"></span><input id="hClient" autocomplete="off"></label>
-      <div class="g2">
-        <label class="fl"><span data-t="hContact"></span><input id="hContact" autocomplete="off"></label>
-        <label class="fl"><span data-t="hPhone"></span><input id="hPhone" inputmode="tel" autocomplete="off"></label>
+  <div class="ocol">
+    <p class="note" id="sampleNote" data-t="sampleNote" hidden></p>
+    <details class="blk" id="oHead"><summary><b data-t="details"></b><span class="bsub" id="oHeadS"></span><span class="tplv" aria-hidden="true">▾</span></summary>
+      <div class="blkin">
+        <label class="fl"><span data-t="hSite"></span><input id="hSite" autocomplete="off"></label>
+        <label class="fl"><span data-t="hClient"></span><input id="hClient" autocomplete="off"></label>
+        <div class="g2">
+          <label class="fl"><span data-t="hContact"></span><input id="hContact" autocomplete="off"></label>
+          <label class="fl"><span data-t="hPhone"></span><input id="hPhone" inputmode="tel" autocomplete="off"></label>
+        </div>
+        <label class="fl"><span data-t="hDate"></span><input id="hDate" type="date"></label>
+        <label class="fl"><span data-t="hNote"></span><textarea id="hNote" rows="2"></textarea></label>
       </div>
-      <label class="fl"><span data-t="hDate"></span><input id="hDate" type="date"></label>
-      <label class="fl"><span data-t="hNote"></span><textarea id="hNote" rows="2"></textarea></label>
-      <h2 data-t="cost"></h2>
-      <div class="price">
-        <label class="fl"><span data-t="pBasis"></span><select id="pMode"><option value="m2" data-t="pM2"></option><option value="jm" data-t="pJm"></option></select></label>
-        <label class="fl"><span data-t="pVal"></span><input id="pVal" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+    </details>
+    <details class="blk" id="oTot"><summary><span class="tline" id="totS"></span><span class="tplv" aria-hidden="true">▾</span></summary><div class="tot" id="tot"></div></details>
+    <div id="rows"></div>
+    <div class="tools2 oacts"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn more" data-act="oMore" data-ta="more">⋯</button></div>
+    <details class="blk" id="oCost"><summary><b data-t="cost"></b><span class="bsub" id="oCostS"></span><span class="tplv" aria-hidden="true">▾</span></summary>
+      <div class="blkin">
+        <div class="price">
+          <label class="fl"><span data-t="pBasis"></span><select id="pMode"><option value="m2" data-t="pM2"></option><option value="jm" data-t="pJm"></option></select></label>
+          <label class="fl"><span data-t="pVal"></span><input id="pVal" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="pAlv"> <span data-t="addVat"></span></label>
+        <div class="sum" id="pSum"></div>
       </div>
-      <label class="check"><input type="checkbox" id="pAlv"> <span data-t="addVat"></span></label>
-      <div class="sum" id="pSum"></div>
-    </div>
-    <div>
-      <p class="note" id="sampleNote" data-t="sampleNote" hidden></p>
-      <div class="tot" id="tot"></div>
-      <div id="gfO"></div>
-      <div class="rows" id="rows"></div>
-      <div class="acts" style="margin-top:12px"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn" data-act="gNewO" data-t="newGroup"></button><button class="btn" data-act="pdfImport" id="bPdfIn" data-t="pdfOpen"></button><button class="btn" data-act="clear" id="bClear" data-t="clear"></button><input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden></div>
-    </div>
+    </details>
+    <input type="file" id="pdfFile" accept="application/pdf,.pdf" hidden>
   </div>
 </section>
 

@@ -253,7 +253,7 @@ const UI_FI={
  edit:'Muokkaa',
  dup:'Kopioi',
  del:'Poista',
- empty:'Tilaus on tyhjä. Piirrä profiili Profiili-välilehdellä ja paina Lisää tilaukseen.',
+ empty:'Tilaus on tyhjä. Piirrä profiili Profiili-välilehdellä ja paina ”Tilaukseen →”.',
  newItem:'+ Uusi rivi',
  clear:'Tyhjennä tilaus',
  clearSure:'Tyhjennetäänkö?',

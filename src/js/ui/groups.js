@@ -17,16 +17,20 @@ function renderAddBtn(){const g=grpById(S.item.g),b=$('#bAdd');if(!b)return;
   else if(g&&g.kind==='open')b.textContent=t('addX',{l:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)+(S.item.side||'')});
   else b.textContent=t('addS')}
 function renderSides(){renderAddBtn();const g=grpById(S.item.g),l=$('#opSideL');if(l&&g)l.textContent=t('opSide',{n:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)});renderBar()}
-function gFormHtml(){const f=S.gf;
-  return`<div class="gform panel"><h2>${esc(f.id?t('gEditT',{n:f.name||'…'}):t('gNew'))}</h2>
+const gfTitle=f=>f.id?t('gEditT',{n:f.name||'…'}):t('gNew');
+// форма группы: в «Профиле» — внутри панели «В заказ», в «Заказе» — своя нижняя панель (заголовок там)
+function gFormHtml(bs){const f=S.gf;
+  return`<div class="gform${bs?'':' panel'}">${bs?'':`<h2>${esc(gfTitle(f))}</h2>`}
   <div class="skmode" role="group" aria-label="${esc(t('gKind'))}"><button data-act="gKind" data-k="open" aria-pressed="${f.kind==='open'}">${esc(t('gOpen'))}</button><button data-act="gKind" data-k="plain" aria-pressed="${f.kind!=='open'}">${esc(t('gPlain'))}</button></div>
   <div class="g2"><label class="fl"><span>${esc(t('gName'))}</span><input id="gfName" list="gnames" autocomplete="off" value="${esc(f.name)}"></label>
   <label class="fl"><span>${esc(t('gCode'))}</span><input id="gfCode" maxlength="3" autocomplete="off" autocapitalize="characters" value="${esc(f.code)}"></label></div>
   <p class="hint">${esc(t('gCodeHint'))}</p>
   <div class="acts"><button class="btn pri" data-act="gSave">${esc(t('gSave'))}</button><button class="btn" data-act="gCancel">${esc(t('cancel'))}</button></div></div>`}
-function renderGForm(){const f=S.gf;$('#gfP').innerHTML=f&&f.at==='p'?gFormHtml():'';$('#gfO').innerHTML=f&&f.at==='o'?gFormHtml():''}
-function gOpenForm(at,g){S.gf=g?{at,id:g.id,kind:g.kind,name:g.name,code:g.code}:{at,id:null,kind:'open',name:'',code:''};renderGForm();
-  const n=$('#gfName');if(n){n.focus();n.scrollIntoView({block:'center',behavior:'smooth'})}}
+function renderGForm(){const f=S.gf;$('#gfP').innerHTML=f&&f.at==='p'?gFormHtml():'';
+  if(f&&f.at==='o'){if(BS.cur==='gf'){$('#bsMenuT').textContent=gfTitle(f);$('#bsMenuB').innerHTML=gFormHtml(true)}}else if(BS.cur==='gf')closeBs()}
+function gOpenForm(at,g){S.gf=g?{at,id:g.id,kind:g.kind,name:g.name,code:g.code}:{at,id:null,kind:'open',name:'',code:''};
+  if(at==='o')openBs('bsMenu',gfTitle(S.gf),gFormHtml(true),'gf');else renderGForm();
+  const n=$('#gfName');if(n){n.focus();if(at==='p')n.scrollIntoView({block:'center',behavior:'smooth'})}}
 // пример заказа заменяется пустым, как при первом «Добавить»
 const realOrder=()=>{if(S.order.sample){S.order=newOrder();S.editIdx=-1}};
 let gDelArm={id:null,t:0};
