@@ -96,19 +96,20 @@ async def run(url):
 
         # шаблоны свёрнуты, открываются, после выбора закрываются
         snap = await ev("localStorage.getItem('pellitilaus.v1')")
-        closed = await ev("!document.querySelector('#tplBox').open")
-        await page.click('#tplBox > summary')
-        opened = await ev("document.querySelector('#tplBox').open")
-        await page.click('#chips [data-act="preset"][data-i="0"]')
-        shut = await ev("!document.querySelector('#tplBox').open")
+        closed = await ev("document.querySelector('#bsMenu').hidden")
+        await page.click('#bTpl')
+        opened = not await ev("document.querySelector('#bsMenu').hidden")
         io = await ev("[...document.querySelectorAll('.tplio .btn')].map(b=>b.textContent+'|'+b.getAttribute('aria-label')).join()")
+        await page.click('#bsMenu [data-act="preset"][data-i="0"]')
+        shut = await ev("document.querySelector('#bsMenu').hidden && document.querySelector('#shade').hidden")
         check(closed and opened and shut and 'tuo|Tuo mallit' in io and 'vie|Vie mallit' in io,
               'шаблоны: свёрнуты, открываются, закрываются после выбора; tuo/vie', io)
         await page.evaluate("s=>localStorage.setItem('pellitilaus.v1',s)", snap)
         await page.reload()
         await page.wait_for_timeout(800)
 
-        # обязательная длина
+        # обязательная длина (панель «В заказ» снизу)
+        await page.click('#bToOrder')
         await page.click('#bAdd')
         check(await ev("document.querySelector('#ilen').closest('label').classList.contains('err')"),
               'без длины позиция не добавляется')
@@ -119,7 +120,8 @@ async def run(url):
         marks = await ev("document.querySelector('#rMarks').textContent")
         check('30 ↑95°' in marks and '180 ↓75°' in marks, 'гибы от края', marks)
         await page.click('#bAdd')
-        check(await ev("document.querySelector('#ilen').value") == '', 'длина сброшена после добавления')
+        check(await ev("document.querySelector('#ilen').value") == '' and await ev("document.querySelector('#bsOrder').hidden"),
+              'длина сброшена после добавления, панель «В заказ» закрыта')
 
         # PDF с данными и обратная загрузка
         await ev("location.hash='order'")
@@ -172,6 +174,7 @@ async def run(url):
         await ev("location.hash='profile'")
         await page.wait_for_timeout(200)
         d0 = await ev("[...document.querySelectorAll('#angs option')].map(o=>o.value).join()")
+        await page.click('#chain [data-act=selSide][data-i="0"]')
         check(d0 == '90,135,45,120,0' and await ev("document.querySelector('#A0').getAttribute('list')") == 'angs',
               'частые углы: список по умолчанию', d0)
         for _ in range(2):
@@ -233,8 +236,8 @@ async def run(url):
               'эскиз: подгиб 165° в начале и в конце, загиб его заменяет', ' / '.join([r1, r2, r3]))
         await page.click('[data-act=skUse]')
         await page.wait_for_timeout(300)
-        check(await ev("location.hash") == '#profile' and await ev("document.querySelector('#bDim').classList.contains('flash')"),
-              'эскиз → профиль: подсветка «+ Размер»')
+        check(await ev("location.hash") == '#profile' and await ev("document.querySelector('#pnD').classList.contains('flash')"),
+              'эскиз → профиль: подсветка панели «Размеры»')
         await ev("location.hash='draw'")
         await page.wait_for_timeout(200)
         await page.click('#skMF')
@@ -272,6 +275,7 @@ async def run(url):
         await ev(f"(()=>{{const d=JSON.parse(localStorage.getItem('pellitilaus.v1'));d.prof={json.dumps(prof)};localStorage.setItem('pellitilaus.v1',JSON.stringify(d))}})()")
         await page.reload()
         await page.wait_for_timeout(800)
+        await page.click('[data-act=pPanel][data-p=dims]')
         await page.click('#bDim')
         pts = await ev("""[...document.querySelectorAll('#fig circle')].filter(c=>c.getAttribute('style').includes('opacity:.95'))
             .map(c=>[+c.getAttribute('cx'),+c.getAttribute('cy')])""")
@@ -287,50 +291,56 @@ async def run(url):
         await page.fill('[data-dv="0"]', '150')
         await page.dispatch_event('[data-dv="0"]', 'change')
         p2 = await sv()
-        check(p2['segs'][1] == 106.7 and await ev("document.querySelector('#L1').value") == '106.7', 'размер: ввод 150 меняет сторону 2', str(p2['segs']))
+        check(p2['segs'][1] == 106.7, 'размер: ввод 150 меняет сторону 2', str(p2['segs']))
         await page.fill('[data-dv="0"]', '10')
         await page.dispatch_event('[data-dv="0"]', 'change')
         check((await sv())['segs'] == p2['segs'] and await ev("document.querySelector('[data-dv=\"0\"]').value") == '150',
               'размер: невозможное число не меняет профиль')
         await page.click('[data-act=dimAx][data-ax=v]')
         check(await ev("document.querySelector('[data-dv=\"0\"]').value") == '25', 'размер: переключение на ↕')
+        await page.click('[data-act=pPanel][data-p=sides]')
         await page.click('[data-act=undo]')
-        await page.click('[data-act=hemStart]')
+        async def edge(e, k):
+            await page.click(f'#chain [data-act=selEdge][data-e={e}]')
+            await page.click(f'#card [data-act=edgeSet][data-k="{k}"]')
+        await edge('s', 'hem')
         check((await sv())['dims'] == [{'a': 1, 'b': 3, 'ax': 'h'}], 'размер: загиб в начале сдвигает номера точек')
-        await page.click('[data-act=del][data-i="0"]')
+        await page.click('#chain [data-act=selEdge][data-e=s]')
+        await page.click('#card [data-act=edgeSet][data-k=""]')
         check((await sv())['dims'] == [{'a': 0, 'b': 2, 'ax': 'h'}], 'размер: удаление стороны сдвигает номера назад')
         # nekkaus: подгиб 10 мм / 165° берётся из крайней стороны, развёртка та же
         p0 = await sv()
-        await page.click('[data-act=nekStart]')
-        await page.click('[data-act=nekEnd]')
+        await edge('s', 'nek')
+        await edge('e', 'nek')
         p3 = await sv()
         sg0 = [float(v) for v in p0['segs']]
         sg3 = [float(v) for v in p3['segs']]
         check(len(sg3) == len(sg0) + 2 and sg3[0] == 10 and sg3[-1] == 10 and abs(sum(sg3) - sum(sg0)) < 1e-6
               and p3['bends'][0]['a'] == 165 and p3['bends'][-1]['a'] == 165, 'nekkaus: в начале и в конце, развёртка та же', str(sg3))
-        pr = "[...document.querySelectorAll('[data-act^=nek],[data-act^=hem]')].map(b=>b.dataset.act+':'+b.getAttribute('aria-pressed')).join()"
-        check(await ev(pr) == 'hemStart:false,hemEnd:false,nekStart:true,nekEnd:true', 'nekkaus: кнопки нажаты', await ev(pr))
-        # кнопки — переключатели: второе нажатие снимает подгиб, развёртка и вид как были
-        await page.click('[data-act=nekStart]')
-        await page.click('[data-act=nekEnd]')
+        pr = "[...document.querySelectorAll('#chain .ch.end')].map(b=>b.getAttribute('aria-label')).join('|')"
+        check(await ev(pr) == 'Начало профиля: подгиб|Конец профиля: подгиб', 'nekkaus: фишки краёв в цепочке', await ev(pr))
+        # «нет» в карточке края снимает подгиб, развёртка и вид как были
+        await edge('s', '')
+        await edge('e', '')
         p5 = await sv()
         check([float(v) for v in p5['segs']] == sg0 and p5['bends'] == p0['bends'] and p5.get('rot') == p0.get('rot'),
               'nekkaus: второе нажатие снимает', str(p5['segs']))
         # загиб: второе нажатие снимает; подгиб на краю с загибом — заменяет его
-        await page.click('[data-act=hemStart]')
-        await page.click('[data-act=hemStart]')
+        await edge('s', 'hem')
+        await edge('s', '')
         p6 = await sv()
-        await page.click('[data-act=hemEnd]')
-        await page.click('[data-act=nekEnd]')
+        await edge('e', 'hem')
+        await edge('e', 'nek')
         p7 = await sv()
         sg7 = [float(v) for v in p7['segs']]
         check([float(v) for v in p6['segs']] == sg0 and p6.get('rot') == p0.get('rot') and len(sg7) == len(sg0) + 1
               and p7['bends'][-1]['a'] == 165 and abs(sum(sg7) - sum(sg0)) < 1e-6
-              and await ev("document.querySelector('[data-act=hemEnd]').getAttribute('aria-pressed')") == 'false',
-              'загиб: снимается вторым нажатием, подгиб его заменяет', str(sg7))
-        await page.click('[data-act=nekEnd]')
+              and await ev("document.querySelector('#card [data-act=edgeSet][data-k=hem]').getAttribute('aria-pressed')") == 'false',
+              'загиб: снимается («нет»), подгиб его заменяет', str(sg7))
+        await edge('e', '')
         check([float(v) for v in (await sv())['segs']] == sg0, 'загиб/подгиб: профиль как был')
         # размер уходит в заказ, PDF и обратно
+        await page.click('#bToOrder')
         await page.fill('#ilen', '2000')
         await page.click('#bAdd')
         await ev("location.hash='sheet'")
@@ -351,14 +361,19 @@ async def run(url):
         # группы: группа «Проёмы», детали по сторонам, копия проёма, PDF и обратно
         await ev("location.hash='profile'")
         await page.wait_for_timeout(200)
+        await page.click('#bToOrder')
         await page.select_option('#igrp', '__new')
         await page.fill('#gfName', 'Ovet'); await page.fill('#gfCode', 'a')
         await page.click('[data-act=gSave]')
-        check(await ev("!document.querySelector('#sideBtns').hidden && document.querySelector('#bAdd').offsetParent===null"),
-              'группа: кнопки сторон вместо «Добавить в заказ»')
-        await page.fill('#ilen', '2100'); await page.click('[data-act=addAt][data-s=V]')
-        await page.fill('#ilen', '980'); await page.click('[data-act=addAt][data-s=Y]')
+        check(await ev("document.querySelectorAll('#tgt [data-act=pickSide]').length") == 4 and await ev("document.querySelector('#bAdd').textContent") == 'Добавить A1V',
+              'группа: стороны V O Y A и «Добавить A1V»', await ev("document.querySelector('#bAdd').textContent"))
+        await page.fill('#ilen', '2100'); await page.click('#bAdd')
+        check(await ev("document.querySelector('#bAdd').textContent") == 'Добавить A1O' and not await ev("document.querySelector('#bsOrder').hidden"),
+              'группа: после добавления — следующая сторона, панель открыта')
+        await page.click('[data-act=pickSide][data-s=Y]')
+        await page.fill('#ilen', '980'); await page.click('#bAdd')
         check('A1Y' in await ev("document.querySelector('#toast').textContent"), 'группа: метка в сообщении «Добавлено»')
+        await page.click('#bsOrder [data-act=bsClose]')
         await ev("location.hash='order'")
         await page.wait_for_timeout(200)
         await page.click('[data-act=opCopy][data-o="1"]')
@@ -380,6 +395,8 @@ async def run(url):
         # длинная деталь: делится на две с нахлёстом 200
         await ev("location.hash='profile'")
         await page.wait_for_timeout(200)
+        await page.click('#bToOrder')
+        await page.click('#iMore > summary')
         await page.select_option('#igrp', index=1)
         await page.fill('#ilen', '3400')
         await page.wait_for_timeout(100)
@@ -390,16 +407,19 @@ async def run(url):
         rs = await ev("document.querySelector('#rStrips').textContent")
         check(rs.startswith('2 ×') and '300' in rs, 'стык вручную: «Частей 2», 2400 → 2 × 1300', rs)
         await page.select_option('#iparts', ''); await page.fill('#ilen', '3400')
-        await page.click('[data-act=addAt][data-s=A]')
+        await page.click('[data-act=pickSide][data-s=A]'); await page.click('#bAdd')
         tx = await ev("orderText()")
         check(re.search(r'A(\d)A/1, A\1A/2', tx) is not None and re.search(r'2 osaa × 1\D?800 mm, limitys 200 mm', tx) is not None,
               'стык: метки частей и длина в тексте заказа', tx[:1500])
-        await page.fill('#ilen', '600'); await page.click('[data-act=addAt][data-s=A]')
+        await page.fill('#ilen', '600'); await page.click('[data-act=pickSide][data-s=A]'); await page.click('#bAdd')
         labs = await ev("orderedItems().map(e=>itemLabel(e.it)).filter(l=>/A$|A\\//.test(l)).join(' ')")
         check(re.search(r'A(\d)A/1 A\1A/2', labs) is not None, 'та же сторона ещё раз — части /1 и /2', labs)
 
         # материал: ввод названием на языке экрана, хранится ключом, в листе — на языке листа
-        await page.fill('#imat', 'Alumiini kyynellevy'); await page.fill('#ilen', '1500'); await page.click('[data-act=addAt][data-s=V]')
+        if not await ev("document.querySelector('#iMore').open"):
+            await page.click('#iMore > summary')
+        await page.fill('#imat', 'Alumiini kyynellevy'); await page.fill('#ilen', '1500'); await page.click('[data-act=pickSide][data-s=V]'); await page.click('#bAdd')
+        await page.click('#bsOrder [data-act=bsClose]')
         await page.wait_for_timeout(100)
         mk = await ev("orderedItems().map(e=>e.it.mat).filter(m=>m&&m!=='paint').pop()")
         tx = await ev("orderText()")
@@ -440,7 +460,7 @@ async def run(url):
         await ctx.set_offline(True)
         await page.reload()
         await page.wait_for_timeout(1200)
-        check(bool(await ev("document.querySelector('#segs .seg')")), 'открывается без сети')
+        check(bool(await ev("document.querySelector('#chain .ch')")), 'открывается без сети')
         await ctx.set_offline(False)
 
         check(not errors, 'нет ошибок в консоли', '; '.join(errors)[:300])

@@ -25,7 +25,7 @@
    COLOUR graphite band, white sheet with faint grid, black ink, marker red for the painted side, hi-vis yellow for actions
    TYPE Fira Sans Condensed 700 for titles and figures, Fira Sans for text (bundled, Latin + Cyrillic)
    LAYOUT laptop: drawing left and sticky, editor right; phone: title, sticky drawing, readout, editor */
-:root{color-scheme:light dark;--bg:light-dark(#e8e8e3,#111416);--sheet:light-dark(#ffffff,#1b1f22);--ink:light-dark(#121518,#eceeec);--mute:light-dark(#575d62,#a3aaaf);--line:light-dark(#cdd0ca,#363c41);--grid:light-dark(#eaeeec,#22272b);--grid2:light-dark(#d5dcd8,#2e3439);--paint:light-dark(#d2341a,#ff6d4f);--hv:#d6ef1d;--hvink:#121518;--band:#1c2125;--field:light-dark(#ffffff,#15181b);--soft:light-dark(#f3f3ef,#202528)}
+:root{color-scheme:light dark;--bg:light-dark(#e8e8e3,#111416);--sheet:light-dark(#ffffff,#1b1f22);--ink:light-dark(#121518,#eceeec);--mute:light-dark(#575d62,#a3aaaf);--line:light-dark(#cdd0ca,#363c41);--grid:light-dark(#eaeeec,#22272b);--grid2:light-dark(#d5dcd8,#2e3439);--paint:light-dark(#d2341a,#ff6d4f);--hv:#d6ef1d;--hvink:#121518;--band:#1c2125;--field:light-dark(#ffffff,#15181b);--soft:light-dark(#f3f3ef,#202528);--sel:light-dark(#1f6fd1,#6aa8ff)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -71,13 +71,11 @@ h1,h2,.big{font-family:"Fira Sans Condensed","Fira Sans",Arial,sans-serif}
 .grp>.rows{padding:0 8px 8px}
 .op{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;padding:6px 4px 0;border-top:2px solid var(--line)}
 .op h4{margin:0;flex:1 1 100%;font:700 18px "Fira Sans Condensed","Fira Sans",Arial,sans-serif}
-@media(max-width:420px){.tabs{gap:0}.tabs a{padding:8px 9px;font-size:15px}.tabs .badge{margin-left:-2px}}
-@media(max-width:375px){.tabs a{padding:8px 5px;font-size:13.5px}}
 .tabs a{color:#dfe3e0;text-decoration:none;padding:8px 16px;min-height:44px;display:inline-flex;align-items:center;gap:8px;border-radius:8px 8px 0 0;font-weight:600}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .tabs a:focus-visible{outline:3px solid var(--hv);outline-offset:-3px}
 .badge{background:var(--hv);color:var(--hvink);border-radius:99px;padding:0 8px;font-size:14px;line-height:22px}
-main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
+main{padding:12px max(4vw,16px) 96px;max-width:1280px;margin:0 auto}
 .view[hidden]{display:none}
 .skw{position:relative;height:min(58vh,480px);background-color:var(--sheet);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px);background-size:40px 40px;border-radius:10px;border:1px solid var(--line);overflow:hidden}
 .skw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -103,8 +101,7 @@ main{padding:16px max(4vw,16px) 56px;max-width:1280px;margin:0 auto}
 .skhem[hidden],.skhem .btn[hidden]{display:none}
 .skprev{height:200px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--sheet)}
 .pgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
-.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:12px;z-index:2}
-.fig{position:relative;height:min(60vh,500px);background-color:var(--sheet);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+.fig{position:relative;height:min(58vh,480px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background-color:var(--sheet);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
 .read>div{padding:10px 14px;border-left:1px solid var(--line)}
@@ -217,13 +214,115 @@ label.fl.err{color:var(--paint)}
 label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
 .warnt{color:var(--paint);font-weight:600}
 .foot{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) 28px;font-size:13px;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);transition:opacity .2s}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
 @media(max-width:860px){.ogrid{grid-template-columns:minmax(0,1fr)}.ogrid>div:last-child{order:-1}}
-@media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr)}.sheet{top:0;border-radius:0 0 10px 10px;margin:0 calc(-1*max(4vw,16px))}.fig{height:min(40vh,260px)}.leg{padding:4px 10px 8px;font-size:12px}.read>div{padding:6px 10px}.big{font-size:26px}}
+@media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr);gap:0}.pfig{display:contents}.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:4px}.fig{height:clamp(180px,32vh,260px)}.big{font-size:26px}}
 @media(max-width:600px){.top p{display:none}.top{padding-top:12px}.hrow{margin-bottom:8px}.top h1{font-size:clamp(22px,7vw,28px)}.tabs{gap:2px}.tabs a{padding:8px 11px}.lang button{min-width:40px;padding:0 5px}}
+@media(max-width:420px){.tabs{gap:0}.tabs a{padding:8px 9px;font-size:15px}.tabs .badge{margin-left:-2px}}
+@media(max-width:375px){.tabs a{padding:8px 5px;font-size:13.5px}}
 @media(max-width:420px){.read{grid-template-columns:repeat(2,minmax(0,1fr))}.read>div:last-child{display:none}.bend{grid-template-columns:4.6em 6.2em auto;margin-left:0;padding-left:.6em}.seg{grid-template-columns:5.4em minmax(0,1fr) 44px}.row{grid-template-columns:96px minmax(0,1fr)}.thumb{height:72px}.price{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}#bDim.flash{animation:none}}
+
+/* ===== 2.0.0: одна главная вещь сверху, лишнее свёрнуто, внизу полоса с итогом и главной кнопкой ===== */
+@media(min-width:761px){.pfig{position:sticky;top:12px;z-index:2}}
+.prow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.prow input{flex:1;font-weight:600}
+.prow .btn{flex:none;white-space:nowrap}
+.figbox{position:relative}
+.mapb{position:absolute;right:8px;bottom:8px;display:grid;gap:6px;z-index:1}
+.rb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--sheet) 88%,transparent);color:var(--ink);font:20px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 1px 3px #0002;padding:0;display:grid;place-items:center}
+.rb:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
+.rb.warn{border:2px solid var(--paint);color:var(--paint)}
+.rb[aria-pressed=true]{background:var(--sel);color:var(--sheet);border-color:var(--sel)}
+.rd{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:0;padding:6px 2px 8px}
+.rd b{font:700 22px "Fira Sans Condensed","Fira Sans",Arial,sans-serif;color:var(--ink)}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sheet)}
+.seg3 button{min-height:48px;border:0;background:none;color:var(--ink);cursor:pointer;font:600 15px "Fira Sans",Arial,sans-serif;padding:2px 4px;line-height:1.15;overflow-wrap:anywhere}
+.seg3 button+button{border-left:1px solid var(--line)}
+.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.seg3 button:focus-visible{outline:3px solid var(--hv);outline-offset:-3px}
+.seg3 small{display:block;font-weight:400;font-size:12px;opacity:.75;line-height:1.1;min-height:1.1em}
+.seg3 button.flash{box-shadow:inset 0 0 0 3px var(--hv);animation:dimfl 1s ease-in-out 3}
+.pside .panel{margin-top:8px;padding:12px}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ch{min-height:44px;min-width:52px;padding:2px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);cursor:pointer;font:700 17px "Fira Sans Condensed","Fira Sans",Arial,sans-serif;line-height:1.1}
+.ch.end{min-width:64px;border-style:dashed;font-size:15px}
+.ch.on{background:color-mix(in srgb,var(--sel) 12%,var(--sheet));color:var(--sel);border-color:var(--sel)}
+.ch small{display:block;font:400 11px "Fira Sans",Arial,sans-serif;opacity:.75;line-height:1}
+.ch:focus-visible,.pill:focus-visible{outline:3px solid var(--hv);outline-offset:1px}
+.ang{font-size:14px;color:var(--mute);white-space:nowrap}
+.card{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.card:empty{display:none}
+.ctop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ctop h3{margin:0;font:700 22px "Fira Sans Condensed","Fira Sans",Arial,sans-serif}
+.nav{display:flex;gap:6px}
+.nav .btn{min-width:44px;padding:0;justify-content:center;font-size:20px}
+.f{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px}
+.f>span,.f>label{font-size:14px;color:var(--mute)}
+.in{display:flex;align-items:center;gap:6px}
+.in span{color:var(--mute)}
+.in input{max-width:140px;min-height:46px;font:700 20px "Fira Sans Condensed","Fira Sans",Arial,sans-serif;text-align:right}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{min-height:40px;min-width:44px;padding:0 10px;border:1px solid var(--line);border-radius:20px;background:var(--soft);color:var(--ink);cursor:pointer;font:500 15px "Fira Sans",Arial,sans-serif}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.pill.dim{opacity:.45}
+.pill:disabled{cursor:default}
+.card .hint{margin:0}
+.tools3{display:flex;gap:8px;margin-top:12px}
+.tools3 .btn{flex:1;justify-content:center;white-space:nowrap;padding:8px}
+.btn.more{flex:none;width:56px;justify-content:center;font-size:20px;padding:0}
+.pside .marks{margin-top:10px}
+.pside .leg{padding:0;margin:4px 0 0}
+.pside .hint{margin:8px 0 0}
+.wip{border:1px dashed var(--mute);border-radius:8px;padding:8px 10px;font-size:14px;margin:0 0 10px;background:var(--soft)}
+.off{opacity:.45;pointer-events:none;margin:0;border:0;padding:0}
+.iso{height:190px;position:relative;margin-top:10px;border:1px dashed var(--line);border-radius:8px;background:var(--soft)}
+.iso svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:13px;color:var(--mute);margin:4px 0 0}
+/* нижняя полоса */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--band);padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom))}
+.barin{max-width:1280px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bsum{flex:1;color:#cfd5d2;font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.bsum b{color:#fff}
+.bar .btn{flex:none;min-height:50px;font-size:17px;padding:0 16px;white-space:nowrap}
+.bar .btn.more{background:var(--sheet);color:var(--ink);border-color:var(--sheet);width:52px}
+.bar .btn[hidden]{display:none}
+/* нижние панели: «В заказ», «⋯», шаблоны, сетка… */
+.shade{position:fixed;inset:0;background:#0008;z-index:30}
+.shade[hidden],.bs[hidden]{display:none}
+.bs{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--sheet);border-radius:16px 16px 0 0;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:10px 16px calc(16px + env(safe-area-inset-bottom));animation:bsup .18s ease-out;box-shadow:0 -4px 20px #0004}
+@keyframes bsup{from{transform:translateY(40px);opacity:.4}}
+.bsin{max-width:560px;margin:0 auto}
+.bsh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;position:sticky;top:-10px;background:var(--sheet);padding-top:4px;z-index:1}
+.bsh h2{margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.bs .btn.x,.btn.x{flex:none;width:44px;min-width:44px;padding:0;justify-content:center;font-size:18px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
+.iread{margin:0 0 10px;font-size:14px;color:var(--mute);line-height:1.4}
+.iread b{color:var(--ink)}
+.iread b.warn{color:var(--paint)}
+.opn{display:flex;gap:8px;align-items:flex-end}
+.opn .fl{flex:1;margin-bottom:10px}
+.opn .btn{margin-bottom:10px;white-space:nowrap}
+.side4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.side4 .pill{border-radius:8px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:2px}
+.side4 .pill b{font:700 20px "Fira Sans Condensed","Fira Sans",Arial,sans-serif}
+.side4 .pill small{font-size:12px;opacity:.8}
+.imore{border-top:1px solid var(--line);margin-top:4px}
+.imore>summary{list-style:none;min-height:46px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;color:var(--ink)}
+.imore>summary::-webkit-details-marker{display:none}
+.imore[open] .tplv{transform:rotate(180deg)}
+.imore .hint{display:block;margin:0 0 8px}
+.tools2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin-top:10px}
+.tools2 .btn{justify-content:center;min-height:50px}
+.menu{display:grid;gap:6px}
+.menu .btn{min-height:50px;justify-content:flex-start;text-align:left}
+.menu .btn[aria-pressed=true]{background:var(--hv);color:var(--hvink);border-color:var(--hv)}
+.bs .chips{margin-bottom:6px}
+.bs .gform{margin:0 0 10px}
+@media(max-height:700px){.fig{height:clamp(150px,30vh,210px)}.rd{padding:2px 2px 4px}.rd b{font-size:19px}}
+@media(max-width:360px){.f{grid-template-columns:5.6em minmax(0,1fr)}.pill{padding:0 8px}.bar .btn{padding:0 12px;font-size:16px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g3 .fl:last-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.bs{animation:none}.seg3 button.flash{animation:none}}
 </style>
 </head>
 <body>
@@ -249,63 +348,45 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 <div class="instbar" id="instBar" hidden><span id="instTxt"></span><button class="btn sm" id="bInstall" hidden data-t="install"></button><button class="btn sm" id="bInstX" data-t="gotIt"></button></div>
 <section class="view" id="v-profile" aria-labelledby="t-profile">
   <div class="pgrid">
-    <div class="sheet">
-      <div class="fig" id="fig" role="img" data-ta="figLabel"></div>
-      <div class="read">
-        <div><span class="k" data-t="blankW"></span><span class="big" id="rBlank">0</span> <span data-t="mm"></span></div>
-        <div><span class="k" id="rCoil"></span><b id="rStrips">—</b><br><span class="k" id="rWaste"></span></div>
-        <div><span class="k" data-t="onePiece"></span><b id="rPiece">—</b></div>
-      </div>
-      <p class="leg"><span class="li"><i></i><span data-t="legPaint"></span></span> <span class="li"><i class="d"></i> <span data-t="legStart"></span></span></p>
-    </div>
-    <div class="panel">
+    <div class="pfig">
       <div class="editing" id="editing" hidden><span id="eTxt"></span><button class="btn sm" data-act="cancelEdit" data-t="cancel"></button></div>
-      <details class="tplbox" id="tplBox"><summary><span class="tplh" data-t="templates"></span><span class="tplv" aria-hidden="true">▾</span></summary>
-      <div class="chips" id="chips"></div>
-      <div class="tplio"><button class="btn xs" data-act="tplImport" data-ta="tplImport"><span aria-hidden="true">⤓ </span><span data-t="tplImpS"></span></button><button class="btn xs" data-act="tplExport" data-ta="tplExport"><span aria-hidden="true">⤒ </span><span data-t="tplExpS"></span></button><input type="file" id="tplFile" accept=".json,application/json" hidden></div>
-      </details>
-      <h2><span data-t="sides"></span> <span class="hint" data-t="sidesHint"></span></h2>
-      <label class="fl"><span data-t="pname"></span><input id="pname" autocomplete="off"></label>
-      <div id="segs"></div>
-      <p class="marks"><span class="k" data-t="marks"></span><b id="rMarks">—</b><span class="hint" data-t="marksLeg"></span></p>
-      <div class="tools">
-        <button class="btn" data-act="addSide" data-t="addSide"></button>
-        <button class="btn" data-act="hemStart" data-t="hemStart"></button>
-        <button class="btn" data-act="hemEnd" data-t="hemEnd"></button>
-        <button class="btn" data-act="nekStart" data-t="nekStart"></button>
-        <button class="btn" data-act="nekEnd" data-t="nekEnd"></button>
-        <button class="btn" data-act="mirror" data-t="mirror"></button>
-        <button class="btn" data-act="rot" data-t="rot"></button>
-        <button class="btn" data-act="level" data-t="level"></button>
-        <button class="btn" data-act="paint" data-t="flipPaint"></button>
-        <button class="btn" data-act="undo" id="bUndo" data-t="undo"></button>
-        <button class="btn" data-act="newp" data-t="newp"></button>
+      <div class="prow"><input id="pname" autocomplete="off" data-ta="pname"><button class="btn" data-act="tplOpen" id="bTpl"><span data-t="templates"></span>&nbsp;▾</button></div>
+      <div class="stick">
+        <div class="figbox"><div class="fig" id="fig" role="img" data-ta="figLabel"></div>
+          <div class="mapb"><button class="rb" data-act="level" id="bLevel" data-ta="level" aria-describedby="fig">⊾</button></div></div>
+        <p class="rd"><span><span data-t="blankW"></span> <b id="rBlank">0</b> <span data-t="mm"></span></span><span id="rInfo"></span></p>
       </div>
-      <h2><span data-t="dims"></span> <span class="hint" data-t="dimsHint"></span></h2>
-      <div id="dims"></div>
-      <div class="tools"><button class="btn" data-act="dimAdd" id="bDim" data-t="addDim"></button></div>
-      <p class="status" id="dimMsg" aria-live="polite"></p>
-      <h2 data-t="orderItem"></h2>
-      <div class="g2">
-        <label class="fl"><span data-t="len"></span><input id="ilen" inputmode="numeric" autocomplete="off" required aria-required="true"></label>
-        <label class="fl"><span data-t="qty"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
-        <label class="fl"><span data-t="color"></span><input id="icol" list="cols" autocomplete="off"></label>
-        <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option><option value="1.2"></option><option value="1.5"></option><option value="2"></option><option value="3"></option></select></label>
+    </div>
+    <div class="pside">
+      <div class="seg3" role="group" data-ta="pnG">
+        <button data-act="pPanel" data-p="sides" aria-pressed="true"><span data-t="pnSides"></span><small id="pnSn"></small></button><button data-act="pPanel" data-p="dims" id="pnD" aria-pressed="false"><span data-t="pnDims"></span><small id="pnDn"></small></button><button data-act="pPanel" data-p="ends" aria-pressed="false"><span data-t="pnEnds"></span><small data-t="soon"></small></button>
       </div>
-      <label class="fl"><span data-t="mat"></span><input id="imat" list="mats" autocomplete="off"></label>
-      <label class="fl"><span data-t="inote"></span><input id="inote" autocomplete="off" data-tp="inotePh"></label>
-      <div class="g2">
-        <label class="fl"><span data-t="sheetW"></span><input id="shW" inputmode="numeric" autocomplete="off"></label>
-        <label class="fl"><span data-t="sheetL"></span><input id="shL" inputmode="numeric" autocomplete="off"></label>
-      </div>
-      <div class="g2">
-        <label class="fl"><span data-t="parts"></span><select id="iparts"><option value="" data-t="partsAuto"></option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
-        <label class="fl"><span data-t="shOv"></span><input id="shOv" inputmode="numeric" autocomplete="off"></label>
-      </div>
-      <div class="tgt" id="tgt"></div>
-      <div id="gfP"></div>
-      <div class="sides" id="sideBtns" hidden></div>
-      <div class="acts"><button class="btn pri" data-act="add" id="bAdd"></button><button class="btn" data-act="saveLib" data-t="saveLib"></button></div>
+      <section class="panel" id="pSides">
+        <div class="chain" id="chain"></div>
+        <div class="card" id="card"></div>
+        <div class="tools3"><button class="btn" data-act="addSide" data-t="addSide"></button><button class="btn" data-act="undo" id="bUndo" data-t="undoS"></button><button class="btn more" data-act="pMore" data-ta="moreA">⋯</button></div>
+        <p class="marks"><span class="k" data-t="marks"></span><b id="rMarks">—</b><span class="hint" data-t="marksLeg"></span></p>
+        <p class="hint" data-t="tapHint"></p>
+        <p class="leg"><span class="li"><i></i><span data-t="legPaint"></span></span> <span class="li"><i class="d"></i> <span data-t="legStart"></span></span></p>
+      </section>
+      <section class="panel" id="pDims" hidden>
+        <div id="dims"></div>
+        <div class="tools"><button class="btn" data-act="dimAdd" id="bDim" data-t="addDim"></button></div>
+        <p class="status" id="dimMsg" aria-live="polite"></p>
+      </section>
+      <section class="panel" id="pEnds" hidden>
+        <p class="wip" data-t="endsWip"></p>
+        <div class="card off" aria-disabled="true">
+          <div class="f"><span data-t="enWhere"></span><div class="pills"><button class="pill" disabled data-t="edgeNo"></button><button class="pill" disabled aria-pressed="true" data-t="enLeft"></button><button class="pill" disabled data-t="enRight"></button><button class="pill" disabled data-t="enBoth"></button></div></div>
+          <div class="f"><span data-t="enSides"></span><div class="pills" id="enSides"></div></div>
+          <div class="f"><span data-t="enH"></span><div class="in"><input value="20" disabled inputmode="numeric" data-ta="enH"><span data-t="mm"></span></div></div>
+          <div class="f"><span data-t="enDir"></span><div class="pills"><button class="pill" disabled aria-pressed="true" data-t="enIn"></button><button class="pill" disabled data-t="enOut"></button></div></div>
+        </div>
+        <div class="iso"><svg id="enIso" aria-hidden="true"></svg></div>
+        <p class="cap" data-t="enIso"></p>
+        <div class="iso"><svg id="enFlat" aria-hidden="true"></svg></div>
+        <p class="cap" data-t="enFlat"></p>
+      </section>
     </div>
   </div>
 </section>
@@ -374,7 +455,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
     <label class="fl sl"><span data-t="sheetLang"></span><select id="sLang"><option value="fi">Suomi</option><option value="en">English</option><option value="ru">Русский</option></select></label>
     <p class="note" data-t="sheetNote"></p>
     <div class="acts">
-      <button class="btn pri" data-act="sharePdf" id="bShare" data-t="sharePdf" hidden></button>
+      <button class="btn pri" data-act="sharePdf" id="bShare0" data-t="sharePdf" hidden></button>
       <button class="btn" data-act="pdf" id="bPdf" data-t="dlPdf"></button>
       <button class="btn" data-act="png" data-t="dlPng"></button>
       <button class="btn" data-act="copy" data-t="copy"></button>
@@ -385,6 +466,43 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 </section>
 </main>
 <p class="foot"><span data-t="localOnly"></span> · v<span id="ver"></span><span id="oldWrap" hidden> · <a id="oldVer" href="#"></a></span></p>
+<div class="bar" id="bar"><div class="barin"><div class="bsum" id="barSum"></div>
+  <button class="btn pri" data-act="orderOpen" id="bToOrder" data-t="toOrder" hidden></button>
+  <a class="btn pri" href="#sheet" id="bToSheet" data-t="toSheet" hidden></a>
+  <button class="btn more" data-act="lsMore" id="bLsMore" data-ta="moreA" hidden>⋯</button>
+  <button class="btn pri" data-act="sendPdf" id="bShare" hidden></button>
+  <button class="btn pri" data-act="skUse" id="bTake" data-t="toProf" hidden></button>
+</div></div>
+<div class="shade" id="shade" hidden></div>
+<div class="bs" id="bsOrder" role="dialog" aria-modal="true" aria-labelledby="bsOrderT" hidden><div class="bsin">
+  <div class="bsh"><h2 id="bsOrderT"></h2><button class="btn x" data-act="bsClose" data-ta="close">✕</button></div>
+  <div class="g3">
+    <label class="fl"><span data-t="lenS"></span><input id="ilen" inputmode="numeric" autocomplete="off" required aria-required="true"></label>
+    <label class="fl"><span data-t="qtyS"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
+    <label class="fl"><span data-t="colorS"></span><input id="icol" list="cols" autocomplete="off"></label>
+  </div>
+  <p class="iread"><span id="rCoil"></span>: <b id="rStrips">—</b> <span id="rWaste"></span><br><span data-t="onePiece"></span>: <b id="rPiece">—</b></p>
+  <div class="tgt" id="tgt"></div>
+  <div id="gfP"></div>
+  <details class="imore" id="iMore"><summary><span data-t="moreItem"></span><span class="tplv" aria-hidden="true">▾</span></summary>
+    <div class="g2">
+      <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option><option value="1.2"></option><option value="1.5"></option><option value="2"></option><option value="3"></option></select></label>
+      <label class="fl"><span data-t="mat"></span><input id="imat" list="mats" autocomplete="off"></label>
+      <label class="fl"><span data-t="sheetW"></span><input id="shW" inputmode="numeric" autocomplete="off"></label>
+      <label class="fl"><span data-t="sheetL"></span><input id="shL" inputmode="numeric" autocomplete="off"></label>
+      <label class="fl"><span data-t="parts"></span><select id="iparts"><option value="" data-t="partsAuto"></option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+      <label class="fl"><span data-t="shOv"></span><input id="shOv" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <label class="fl"><span data-t="inote"></span><input id="inote" autocomplete="off" data-tp="inotePh"></label>
+    <p class="hint" data-t="moreItemH"></p>
+  </details>
+  <div class="tools2"><button class="btn" data-act="bsClose" data-t="cancel"></button><button class="btn pri" data-act="add" id="bAdd"></button></div>
+</div></div>
+<div class="bs" id="bsMenu" role="dialog" aria-modal="true" aria-labelledby="bsMenuT" hidden><div class="bsin">
+  <div class="bsh"><h2 id="bsMenuT"></h2><button class="btn x" data-act="bsClose" data-ta="close">✕</button></div>
+  <div id="bsMenuB"></div>
+</div></div>
+<input type="file" id="tplFile" accept=".json,application/json" hidden>
 <datalist id="angs"></datalist>
 <datalist id="gnames"><option value="Ovet"><option value="Ikkunat"><option value="Kulmat"><option value="Sokkeli"><option value="Räystäs"></datalist>
 <datalist id="mats"></datalist>
@@ -788,8 +906,115 @@ const mmL=v=>String(Math.round(num(v)));
 /* Русский (ru): интерфейс UI_RU, лист заказа SH_RU, названия встроенных шаблонов NAMES_RU.
    Новая строка интерфейса добавляется во все три языка; проверка — node dev/test_calc.js. */
 const UI_RU={
+ // 2.0.0
+ dimsHint2:'Габарит между двумя точками: нажми «+ Размер», потом две точки на чертеже.',
+ pnG:'Что править',
+ pnSides:'Стороны',
+ pnDims:'Размеры',
+ pnEnds:'Торцы',
+ soon:'скоро',
+ edgeS:'начало',
+ edgeE:'конец',
+ edgeNo:'нет',
+ nek:'подгиб',
+ edgeNek:'подгиб 165°',
+ edgeTS:'Начало профиля',
+ edgeTE:'Конец профиля',
+ edgeK:'Край',
+ edgeFlip:'⇅ перевернуть',
+ edgeFlipL:'Куда',
+ edgeStrip:'Полоса',
+ edgeHNone:'На краю либо загиб, либо подгиб — выбор одного снимает другое.',
+ edgeHHem:'Загиб 180° — отдельная полоса (обычно 10 мм), добавляется к развёртке.',
+ edgeHNek:'Подгиб 165°: 10 мм берутся из крайней стороны, развёртка та же. Крайняя сторона ≤ 20 мм — не ставится.',
+ cLen:'Длина',
+ cBend:'Гиб {i}–{j}',
+ cDir:'Куда гнуть',
+ sPrev:'Предыдущая сторона',
+ sNext:'Следующая сторона',
+ close:'Закрыть',
+ lastSide:'Последняя сторона — гиба после неё нет. «+ Сторона» добавит следующую.',
+ lastSideE:'Дальше — край профиля: фишка «конец» в цепочке.',
+ undoS:'↩ Отмена',
+ more:'Ещё',
+ moreA:'Ещё действия',
+ tapHint:'Нажми на сторону на чертеже или в цепочке — откроется её карточка. Конечная точка — край (загиб, подгиб).',
+ bendsN:'гибов: {n}',
+ endsWip:'В разработке. Параметры торцов уточняем по замерам и фото готовых изделий. Ниже — как это будет выглядеть (пример), в заказ ничего не идёт.',
+ enWhere:'Где',
+ enLeft:'левый',
+ enRight:'правый',
+ enBoth:'оба',
+ enSides:'Стороны',
+ enH:'Высота',
+ enDir:'Куда',
+ enIn:'внутрь',
+ enOut:'наружу',
+ enIso:'Вид в объёме (пример) — для поставщика, пойдёт в PDF.',
+ enFlat:'Выкройка: язычки торцов, пунктир — линии гиба, красное — надрезы.',
+ enIsoT:'левый торец — спереди',
+ toOrder:'В заказ →',
+ toOrderT:'В заказ: {n}',
+ lenS:'Длина, мм *',
+ qtyS:'Кол-во',
+ colorS:'Цвет',
+ whereTo:'Куда',
+ opSide:'Проём {n} · сторона',
+ moreItem:'Ещё: толщина, материал, лист…',
+ moreItemH:'Толщина, материал и лист запоминаются с прошлой позиции.',
+ addX:'Добавить {l}',
+ addS:'Добавить',
+ barNoLen:'длина ещё не задана',
+ wasteS:'отход {w} %',
+ itemsN:'Позиций: {n}',
+ toSheet:'Лист заказа →',
+ gOpenN:'{n} пр.',
+ gPartsN:'{n} дет.',
+ blankS:'развёртка {b}',
+ qtyLess:'Меньше',
+ qtyMore:'Больше',
+ copyOpT:'Какой проём копировать?',
+ noOpenings:'В заказе нет проёмов',
+ totA:'Итоги заказа',
+ lsLang:'Лист: {l}',
+ pagesN:'{n} стр.',
+ pdfEmb:'заказ зашит в PDF',
+ help:'Подсказка',
+ savedTo:'Сохранено: {f} → «Загрузки» (или куда отправил).',
+ sentTo:'Отправлено: {f} — файл там, куда отправил.',
+ pageClose:'Нажми ещё раз, чтобы закрыть',
+ skHand:'✎ Рука',
+ skDots:'• Точки',
+ skPhoto:'Фото',
+ skWayG:'Способ',
+ wip:'В разработке',
+ skPhotoT:'Сфотографируй эскиз с объекта — приложение распознает профиль и размеры. Нужен сервер с ИИ (этап 2).',
+ skPhotoB:'📷 Выбрать фото',
+ skHelpFree:'Нарисуй профиль одной линией: прямые участки, углы, загиб — крючком на конце. Приложение выпрямит линию. Числа под рисунком можно исправить.',
+ skHelpPts:'Ставь точки на углах профиля: касание или протяжка от точки до точки. С сеткой точка прилипает к узлу, размеры сразу в мм; длина и угол видны в левом верхнем углу. ↶ ↷ — назад и вперёд. Двумя пальцами — двигать и приближать.',
+ skUndo:'Назад',
+ skRedo:'Вперёд',
+ skClearS:'🗑 Очистить',
+ skCleared:'Очищено · ↶ вернёт рисунок',
+ skCellB:'клетка {n} мм',
+ skNoGrid:'без сетки',
+ skGridT:'Сетка',
+ skPanA:'Двигать холст',
+ skFitA:'Весь рисунок',
+ skPanOn:'Двигать: палец двигает холст',
+ skPanOff:'Снова ставим точки',
+ skPrevL:'Как будет в профиле',
+ toProf:'В профиль →',
+ skEmpty:'Эскиз пуст',
+ skEmptyH:'нарисуй или поставь точки',
+ skSidesN:'сторон: {n}',
+ skNoSides:'Пока нет сторон — поставь две точки или нарисуй линию.',
+ skTapNum:'Нажми на число в цепочке, чтобы исправить сторону или угол.',
+ leveled:'Выровнено',
+ skNeedDraw:'Сначала нарисуй профиль',
+ oldLook:'Старый вид (1.x)',
  skDimHint:'Габаритные размеры (например, общая ширина) ставятся во вкладке «Профиль» кнопкой «+ Размер».',
- skDimToast:'Перенесено. Размеры — кнопкой «+ Размер» ниже',
+ skDimToast:'Перенесено. Габариты — на панели «Размеры» под чертежом',
  dims:'Габаритные размеры',
  dimsHint:'между двумя точками',
  addDim:'+ Размер',
@@ -1057,8 +1282,115 @@ const MATS_RU={
 /* English (en): интерфейс UI_EN, лист заказа SH_EN, названия встроенных шаблонов NAMES_EN.
    Новая строка интерфейса добавляется во все три языка; проверка — node dev/test_calc.js. */
 const UI_EN={
+ // 2.0.0
+ dimsHint2:'A dimension between two points: tap “+ Dimension”, then two points on the drawing.',
+ pnG:'What to edit',
+ pnSides:'Sides',
+ pnDims:'Dimensions',
+ pnEnds:'End folds',
+ soon:'soon',
+ edgeS:'start',
+ edgeE:'end',
+ edgeNo:'none',
+ nek:'kink',
+ edgeNek:'kink 165°',
+ edgeTS:'Profile start',
+ edgeTE:'Profile end',
+ edgeK:'Edge',
+ edgeFlip:'⇅ flip',
+ edgeFlipL:'Which way',
+ edgeStrip:'Strip',
+ edgeHNone:'An edge has either a hem or a kink — choosing one removes the other.',
+ edgeHHem:'Hem 180° — a separate strip (usually 10 mm), added to the blank width.',
+ edgeHNek:'Kink 165°: 10 mm is taken from the edge side, the blank width stays the same. Edge side ≤ 20 mm — not possible.',
+ cLen:'Length',
+ cBend:'Bend {i}–{j}',
+ cDir:'Bend direction',
+ sPrev:'Previous side',
+ sNext:'Next side',
+ close:'Close',
+ lastSide:'Last side — no bend after it. “+ Side” adds the next one.',
+ lastSideE:'Next comes the profile edge: the “end” chip in the chain.',
+ undoS:'↩ Undo',
+ more:'More',
+ moreA:'More actions',
+ tapHint:'Tap a side on the drawing or in the chain to open its card. An end point opens the edge (hem, kink).',
+ bendsN:'bends: {n}',
+ endsWip:'In development. End fold settings are being checked against measurements and photos of finished parts. Below is how it will look (example); nothing goes into the order.',
+ enWhere:'Where',
+ enLeft:'left',
+ enRight:'right',
+ enBoth:'both',
+ enSides:'Sides',
+ enH:'Height',
+ enDir:'Direction',
+ enIn:'inward',
+ enOut:'outward',
+ enIso:'3D view (example) — for the supplier, will go into the PDF.',
+ enFlat:'Blank layout: end tabs, dashed — bend lines, red — cuts.',
+ enIsoT:'left end — at the front',
+ toOrder:'To order →',
+ toOrderT:'To order: {n}',
+ lenS:'Length, mm *',
+ qtyS:'Qty',
+ colorS:'Colour',
+ whereTo:'Where to',
+ opSide:'Opening {n} · side',
+ moreItem:'More: thickness, material, sheet…',
+ moreItemH:'Thickness, material and sheet are kept from the previous item.',
+ addX:'Add {l}',
+ addS:'Add',
+ barNoLen:'length not set yet',
+ wasteS:'waste {w} %',
+ itemsN:'Items: {n}',
+ toSheet:'Order sheet →',
+ gOpenN:'{n} op.',
+ gPartsN:'{n} parts',
+ blankS:'blank {b}',
+ qtyLess:'Fewer',
+ qtyMore:'More',
+ copyOpT:'Which opening to copy?',
+ noOpenings:'No openings in the order',
+ totA:'Order totals',
+ lsLang:'Sheet: {l}',
+ pagesN:'{n} p.',
+ pdfEmb:'order embedded in PDF',
+ help:'Help',
+ savedTo:'Saved: {f} → Downloads (or where you sent it).',
+ sentTo:'Sent: {f} — the file is where you sent it.',
+ pageClose:'Tap again to close',
+ skHand:'✎ Hand',
+ skDots:'• Points',
+ skPhoto:'Photo',
+ skWayG:'Method',
+ wip:'In development',
+ skPhotoT:'Take a photo of a sketch on site — the app will recognise the profile and sizes. Needs a server with AI (stage 2).',
+ skPhotoB:'📷 Choose photo',
+ skHelpFree:'Draw the profile in one line: straight parts, corners, a hook at the end for a hem. The app straightens the line. You can fix the numbers below the drawing.',
+ skHelpPts:'Place points at the profile corners: tap, or drag from point to point. With the grid a point snaps to a node and sizes are in mm at once; length and angle show in the top-left corner. ↶ ↷ — back and forward. Two fingers — move and zoom.',
+ skUndo:'Back',
+ skRedo:'Forward',
+ skClearS:'🗑 Clear',
+ skCleared:'Cleared · ↶ brings it back',
+ skCellB:'grid {n} mm',
+ skNoGrid:'no grid',
+ skGridT:'Grid',
+ skPanA:'Move canvas',
+ skFitA:'Whole drawing',
+ skPanOn:'Move: your finger moves the canvas',
+ skPanOff:'Back to placing points',
+ skPrevL:'How it will be in the profile',
+ toProf:'To profile →',
+ skEmpty:'Sketch is empty',
+ skEmptyH:'draw or place points',
+ skSidesN:'sides: {n}',
+ skNoSides:'No sides yet — place two points or draw a line.',
+ skTapNum:'Tap a number in the chain to fix a side or angle.',
+ leveled:'Levelled',
+ skNeedDraw:'Draw a profile first',
+ oldLook:'Old look (1.x)',
  skDimHint:'Overall dimensions (e.g. total width) are added on the Profile tab with «+ Dimension».',
- skDimToast:'Moved. Add dimensions with «+ Dimension» below',
+ skDimToast:'Moved. Overall dimensions — in the “Dimensions” panel under the drawing',
  dims:'Overall dimensions',
  dimsHint:'between two points',
  addDim:'+ Dimension',
@@ -1326,8 +1658,115 @@ const MATS_EN={
 /* Suomi (fi): интерфейс UI_FI, лист заказа SH_FI, названия встроенных шаблонов NAMES_FI.
    Новая строка интерфейса добавляется во все три языка; проверка — node dev/test_calc.js. */
 const UI_FI={
+ // 2.0.0
+ dimsHint2:'Mitta kahden pisteen välillä: napauta «+ Mitta», sitten kaksi pistettä piirroksesta.',
+ pnG:'Mitä muokataan',
+ pnSides:'Sivut',
+ pnDims:'Mitat',
+ pnEnds:'Päädyt',
+ soon:'tulossa',
+ edgeS:'alku',
+ edgeE:'loppu',
+ edgeNo:'ei',
+ nek:'nekkaus',
+ edgeNek:'nekkaus 165°',
+ edgeTS:'Profiilin alku',
+ edgeTE:'Profiilin loppu',
+ edgeK:'Reuna',
+ edgeFlip:'⇅ käännä',
+ edgeFlipL:'Suunta',
+ edgeStrip:'Kaista',
+ edgeHNone:'Reunassa on joko taite tai nekkaus — toisen valinta poistaa toisen.',
+ edgeHHem:'Taite 180° — erillinen kaista (yleensä 10 mm), lisätään aihion leveyteen.',
+ edgeHNek:'Nekkaus 165°: 10 mm otetaan reunasivusta, aihion leveys pysyy samana. Reunasivu ≤ 20 mm — ei onnistu.',
+ cLen:'Pituus',
+ cBend:'Kulma {i}–{j}',
+ cDir:'Taivutussuunta',
+ sPrev:'Edellinen sivu',
+ sNext:'Seuraava sivu',
+ close:'Sulje',
+ lastSide:'Viimeinen sivu — sen jälkeen ei ole taivetta. «+ Sivu» lisää seuraavan.',
+ lastSideE:'Seuraavaksi profiilin reuna: ketjun «loppu».',
+ undoS:'↩ Kumoa',
+ more:'Lisää',
+ moreA:'Lisätoiminnot',
+ tapHint:'Napauta sivua piirroksessa tai ketjussa — sen kortti aukeaa. Päätepiste avaa reunan (taite, nekkaus).',
+ bendsN:'taivutuksia: {n}',
+ endsWip:'Kehitteillä. Päätyjen asetuksia tarkennetaan mittausten ja valmiiden tuotteiden kuvien perusteella. Alla esimerkki, miltä se näyttää; tilaukseen ei mene mitään.',
+ enWhere:'Missä',
+ enLeft:'vasen',
+ enRight:'oikea',
+ enBoth:'molemmat',
+ enSides:'Sivut',
+ enH:'Korkeus',
+ enDir:'Suunta',
+ enIn:'sisään',
+ enOut:'ulos',
+ enIso:'3D-näkymä (esimerkki) — toimittajalle, tulee PDF:ään.',
+ enFlat:'Aihio: päätyläpät, katkoviiva — taivutuslinjat, punainen — viillot.',
+ enIsoT:'vasen pääty — edessä',
+ toOrder:'Tilaukseen →',
+ toOrderT:'Tilaukseen: {n}',
+ lenS:'Pituus, mm *',
+ qtyS:'Määrä',
+ colorS:'Väri',
+ whereTo:'Minne',
+ opSide:'Aukko {n} · puoli',
+ moreItem:'Lisää: paksuus, materiaali, levy…',
+ moreItemH:'Paksuus, materiaali ja levy säilyvät edelliseltä riviltä.',
+ addX:'Lisää {l}',
+ addS:'Lisää',
+ barNoLen:'pituus puuttuu',
+ wasteS:'hukka {w} %',
+ itemsN:'Rivejä: {n}',
+ toSheet:'Tilauslomake →',
+ gOpenN:'{n} aukkoa',
+ gPartsN:'{n} osaa',
+ blankS:'aihio {b}',
+ qtyLess:'Vähemmän',
+ qtyMore:'Enemmän',
+ copyOpT:'Mikä aukko kopioidaan?',
+ noOpenings:'Tilauksessa ei ole aukkoja',
+ totA:'Tilauksen yhteenveto',
+ lsLang:'Lomake: {l}',
+ pagesN:'{n} s.',
+ pdfEmb:'tilaus mukana PDF:ssä',
+ help:'Ohje',
+ savedTo:'Tallennettu: {f} → Lataukset (tai minne lähetit).',
+ sentTo:'Lähetetty: {f} — tiedosto on siellä, minne lähetit.',
+ pageClose:'Napauta uudelleen sulkeaksesi',
+ skHand:'✎ Käsin',
+ skDots:'• Pisteet',
+ skPhoto:'Kuva',
+ skWayG:'Tapa',
+ wip:'Kehitteillä',
+ skPhotoT:'Ota kuva luonnoksesta työmaalla — sovellus tunnistaa profiilin ja mitat. Vaatii tekoälypalvelimen (vaihe 2).',
+ skPhotoB:'📷 Valitse kuva',
+ skHelpFree:'Piirrä profiili yhdellä viivalla: suorat osat, kulmat, taite koukulla lopussa. Sovellus suoristaa viivan. Numeroita voi korjata piirroksen alla.',
+ skHelpPts:'Lisää pisteet profiilin kulmiin: napauta tai vedä pisteestä pisteeseen. Ruudukolla piste tarttuu solmuun ja mitat ovat heti millimetreinä; pituus ja kulma näkyvät vasemmassa yläkulmassa. ↶ ↷ — taakse ja eteen. Kahdella sormella — siirrä ja zoomaa.',
+ skUndo:'Takaisin',
+ skRedo:'Eteenpäin',
+ skClearS:'🗑 Tyhjennä',
+ skCleared:'Tyhjennetty · ↶ palauttaa',
+ skCellB:'ruutu {n} mm',
+ skNoGrid:'ei ruudukkoa',
+ skGridT:'Ruudukko',
+ skPanA:'Siirrä pohjaa',
+ skFitA:'Koko piirros',
+ skPanOn:'Siirto: sormi siirtää pohjaa',
+ skPanOff:'Taas pisteitä',
+ skPrevL:'Näin profiilissa',
+ toProf:'Profiiliin →',
+ skEmpty:'Luonnos on tyhjä',
+ skEmptyH:'piirrä tai lisää pisteitä',
+ skSidesN:'sivuja: {n}',
+ skNoSides:'Ei vielä sivuja — lisää kaksi pistettä tai piirrä viiva.',
+ skTapNum:'Napauta ketjun numeroa korjataksesi sivun tai kulman.',
+ leveled:'Suoristettu',
+ skNeedDraw:'Piirrä ensin profiili',
+ oldLook:'Vanha ulkoasu (1.x)',
  skDimHint:'Kokonaismitat (esim. kokonaisleveys) lisätään Profiili-välilehdellä painikkeella «+ Mitta».',
- skDimToast:'Siirretty. Mitat painikkeella «+ Mitta» alempana',
+ skDimToast:'Siirretty. Kokonaismitat — piirroksen alla, paneelissa «Mitat»',
  dims:'Kokonaismitat',
  dimsHint:'kahden pisteen välillä',
  addDim:'+ Mitta',
@@ -2020,15 +2459,29 @@ function applyLang(){
 }
 function setLang(l){if(!LANGS.includes(l)||l===S.lang)return;S.lang=l;applyLang();const ib=$('#instBar');if(!ib.hidden&&ib.dataset.k)$('#instTxt').textContent=t(ib.dataset.k);renderChips();renderEditor();renderTarget();renderGForm();renderRead();renderOrder();drawMain();$('#bClear').textContent=t('clear');skMode();if(SK.prof||SK.pts.length)skShow();status('');persist()}
 // ==== js/ui/editor.js ====
-/* Вкладка «Профиль»: чертёж, стороны и гибы, габаритные размеры, шаблоны, поля позиции и листа. */
+/* Вкладка «Профиль» (2.0.0): чертёж сверху, под ним одна панель из [Стороны] [Размеры] [Торцы].
+   Стороны — цепочкой «начало · 40 · 135°↷ · 160 · … · конец»; правка одной стороны или края — в карточке
+   (касание стороны или конечной точки на чертеже, или фишки в цепочке). Позиция заказа — в нижней панели «В заказ». */
 const fig=$('#fig');
-function drawMain(){const lb=$('[data-act=level]');if(lb)lb.classList.toggle('warn',needLevel(S.prof));const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;const d=S.prof.dims&&S.prof.dims[S.dhl];fig.classList.toggle('pick',!!S.dpick);figOut={};
-  fig.innerHTML=svgProfile(S.prof,W,H,{...pageSvg,fs:W<520?13:15,hl:S.hl,dhl:S.dhl,pnum:S.dpick?true:d?[d.a,d.b]:false,psel:S.dpick,out:figOut});dimVals()}
 let figOut={};
+// что открыто на экране (не сохраняется): панель, выбранная сторона, выбранный край ('s' / 'e'), опора поворота при вводе угла
+const PS={panel:'sides',sel:0,edge:null,keep:null};
+const ANGS=[45,90,120,135,150];
+// основные стороны — без загиба / подгиба на краях (они показываются фишками): [первая, последняя]
+function mainRange(p){const n=p.segs.length-1;if(n<1)return[0,0];
+  if(n===1&&edgeKind(p,0)){const a=num(p.segs[0])<=num(p.segs[1])?1:0;return[a,a]}
+  let a=0,b=n;if(edgeKind(p,0))a=1;if(b>a&&edgeKind(p,b))b=n-1;return[a,b]}
+// край e: что стоит ('' / 'hem' / 'nek') и номер его стороны
+function edgeAt(p,e){const n=p.segs.length-1,[a,b]=mainRange(p),has=e==='s'?a>0:b<n;return{i:e==='s'?0:n,k:has?edgeKind(p,e==='s'?0:n):''}}
+function drawMain(){const p=S.prof,lb=$('#bLevel');if(lb)lb.classList.toggle('warn',needLevel(p));const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+  const d=p.dims&&p.dims[S.dhl];let hl=-1;
+  if(PS.panel==='sides'){if(PS.edge){const E=edgeAt(p,PS.edge);if(E.k)hl=E.i}else hl=PS.sel}
+  fig.classList.toggle('pick',!!S.dpick);figOut={};
+  fig.innerHTML=svgProfile(p,W,H,{...scrSvg,fs:W<520?13:15,hl,dhl:S.dhl,pnum:S.dpick?true:d?[d.a,d.b]:false,psel:S.dpick,out:figOut});dimVals()}
 const figRO=new ResizeObserver(drawMain);figRO.observe(fig);
 function renderRead(){
   const b=blank(S.prof),W=shW(),Lg=shL(),L=num(S.item.len),q=Math.max(1,num(S.item.qty,1)),m2=b*L/1e6,n=b>0?Math.max(Math.floor(W/b),Math.floor(Lg/b)):0,per=perSheet(b,L);
-  $('#rBlank').textContent=fmtD(b);$('#rCoil').textContent=t('fromSheet',{w:W,l:Lg});
+  $('#rBlank').textContent=fmtD(b);$('#rInfo').textContent=t('bendsN',{n:Math.max(0,S.prof.segs.length-1)});$('#rCoil').textContent=t('fromSheet',{w:W,l:Lg});
   const st=$('#rStrips'),wt=$('#rWaste');
   if(!(b>0)){st.className='';st.textContent='—';wt.textContent=''}
   else if(b>Math.max(W,Lg)){st.className='warn';st.textContent=t('wider');wt.textContent=''}
@@ -2038,23 +2491,75 @@ function renderRead(){
   else{st.className='';st.textContent=t('perSheetV',{n:per});wt.textContent=t('sheetsFor',{q:fmt(q),s:sheetsWord(Math.ceil(q/per),S.lang)})}
   $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang);
   $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,.5)*7.85,1)} ${t('kg')}`:'—';
+  renderBar();
 }
-function renderChips(){
-  $('#chips').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-act="preset" data-i="${i}">${esc(NAMES[p.key][S.lang])}</button>`).join('')+
-    S.lib.map((p,i)=>{const n=pname(p)||t('untitled');return`<span class="chip own"><button class="cb" data-act="lib" data-i="${i}">${esc(n)}</button><button class="cb del" data-act="libDel" data-i="${i}" aria-label="${esc(t('delTpl',{n}))}">×</button></span>`}).join('');
-}
+/* шаблоны — в нижней панели: встроенные, свои (× удалить), импорт / экспорт файлом */
+function tplHtml(){return`<div class="chips">`+PRESETS.map((p,i)=>`<button class="chip" data-act="preset" data-i="${i}">${esc(NAMES[p.key][S.lang])}</button>`).join('')+
+    S.lib.map((p,i)=>{const n=pname(p)||t('untitled');return`<span class="chip own"><button class="cb" data-act="lib" data-i="${i}">${esc(n)}</button><button class="cb del" data-act="libDel" data-i="${i}" aria-label="${esc(t('delTpl',{n}))}">×</button></span>`}).join('')+
+  `</div><div class="tplio"><button class="btn xs" data-act="tplImport" aria-label="${esc(t('tplImport'))}"><span aria-hidden="true">⤓ </span>${esc(t('tplImpS'))}</button><button class="btn xs" data-act="tplExport" aria-label="${esc(t('tplExport'))}"><span aria-hidden="true">⤒ </span>${esc(t('tplExpS'))}</button></div>`}
+function renderChips(){if(BS.cur==='tpl')$('#bsMenuB').innerHTML=tplHtml()}
+/* цепочка сторон: фишки краёв на концах, между сторонами — угол и направление гиба */
+function edgeChip(e){const E=edgeAt(S.prof,e),v=E.k==='hem'?t('hem'):E.k==='nek'?t('nek'):'—';
+  return`<button class="ch end${PS.edge===e?' on':''}" data-act="selEdge" data-e="${e}" aria-label="${esc(t(e==='s'?'edgeTS':'edgeTE'))}: ${esc(E.k?v:t('edgeNo'))}"><small>${esc(t(e==='s'?'edgeS':'edgeE'))}</small>${esc(v)}</button>`}
+function renderChain(){const p=S.prof,[a,b]=mainRange(p);let h=edgeChip('s');
+  for(let i=a;i<=b;i++){const L=fmtD(num(p.segs[i]));h+=`<button class="ch${!PS.edge&&PS.sel===i?' on':''}" data-act="selSide" data-i="${i}" aria-label="${esc(t('side',{i:i+1}))}: ${esc(L)} ${esc(t('mm'))}"><small>${i+1}</small>${esc(L)}</button>`;
+    if(i<b){const bd=p.bends[i];h+=`<span class="ang">${num(bd.a)<1?esc(t('hem')):esc(fmtD(num(bd.a)))+'°'}${bd.d>0?'↶':'↷'}</span>`}}
+  $('#chain').innerHTML=h+edgeChip('e')}
+/* карточка: одна сторона (длина, угол после неё, куда гнуть) или край (нет / загиб / подгиб, перевернуть) */
+function renderCard(){const p=S.prof,n=p.segs.length-1,[a,b]=mainRange(p),c=$('#card'),ae=document.activeElement;
+  if(c.contains(ae)&&ae.tagName==='INPUT')return; // поле, в котором пишут, не перерисовываем
+  if(PS.edge){const e=PS.edge,E=edgeAt(p,e),k=E.k;
+    c.innerHTML=`<div class="ctop"><h3>${esc(t(e==='s'?'edgeTS':'edgeTE'))}</h3><div class="nav"><button class="btn" data-act="cardX" aria-label="${esc(t('close'))}">✕</button></div></div>
+    <div class="f"><span>${esc(t('edgeK'))}</span><div class="pills">${[['',t('edgeNo')],['hem',t('hemTag')],['nek',t('edgeNek')]].map(([v,l])=>`<button class="pill${v==='nek'&&k!=='nek'&&!nekFits(p,e)?' dim':''}" data-act="edgeSet" data-k="${v}" aria-pressed="${k===v}">${esc(l)}</button>`).join('')}</div></div>`+
+    (k==='hem'?`<div class="f"><label for="L${E.i}">${esc(t('edgeStrip'))}</label><div class="in"><input id="L${E.i}" data-k="L" data-i="${E.i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[E.i])}"><span>${esc(t('mm'))}</span></div></div>`:'')+
+    (k?`<div class="f"><span>${esc(t('edgeFlipL'))}</span><div class="pills"><button class="pill" data-act="edgeFlip">${esc(t('edgeFlip'))}</button></div></div>`:'')+
+    `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone'))}</p>`;return}
+  const i=Math.min(b,Math.max(a,PS.sel)),bd=i<b?p.bends[i]:null;PS.sel=i;
+  let h=`<div class="ctop"><h3>${esc(t('side',{i:i+1}))}</h3><div class="nav"><button class="btn" data-act="cPrev" aria-label="${esc(t('sPrev'))}"${i>a?'':' disabled'}>‹</button><button class="btn" data-act="cNext" aria-label="${esc(t('sNext'))}"${i<b?'':' disabled'}>›</button><button class="btn" data-act="del" data-i="${i}" aria-label="${esc(t('delSide',{i:i+1}))}"${b>a?'':' disabled'}>🗑</button></div></div>
+  <div class="f"><label for="L${i}">${esc(t('cLen'))}</label><div class="in"><input id="L${i}" data-k="L" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[i])}"><span>${esc(t('mm'))}</span></div></div>`;
+  if(bd){const A=num(bd.a);h+=`<div class="f"><label for="A${i}">${esc(t('cBend',{i:i+1,j:i+2}))}</label><div class="in"><input id="A${i}" data-k="A" data-i="${i}" inputmode="decimal" list="angs" autocomplete="off" value="${esc(bd.a)}" aria-label="${esc(t('angleAria',{i:i+1,j:i+2}))}"><span>°</span></div></div>
+    <div class="f"><span></span><div class="pills" id="cAngs">${ANGS.map(v=>`<button class="pill" data-act="cAng" data-a="${v}" aria-pressed="${A===v}">${v}°</button>`).join('')}<button class="pill" data-act="cAng" data-a="0" aria-pressed="${A<1}">${esc(t('hem'))}</button></div></div>
+    <div class="f"><span>${esc(t('cDir'))}</span><div class="pills"><button class="pill" data-act="cDir" data-d="1" aria-pressed="${bd.d>0}">${esc(t('left'))}</button><button class="pill" data-act="cDir" data-d="-1" aria-pressed="${bd.d<0}">${esc(t('right'))}</button></div></div>`}
+  else h+=`<p class="hint">${esc(t(b<n?'lastSideE':'lastSide'))}</p>`;
+  c.innerHTML=h}
 function renderEditor(){
-  fixProf(S.prof);const p=S.prof,n=p.segs.length,pn=$('#pname');
-  if(document.activeElement!==pn)pn.value=p.name||'';pn.placeholder=(NAMES[p.key]&&NAMES[p.key][S.lang])||'';
-  $('#segs').innerHTML=p.segs.map((L,i)=>{
-    let h=`<div class="seg${S.hl===i?' on':''}"><span class="lab">${esc(t('side',{i:i+1}))}</span><span class="inp"><input id="L${i}" data-k="L" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(L)}" aria-label="${esc(t('side',{i:i+1}))}, ${esc(t('mm'))}"><span>${esc(t('mm'))}</span></span>${n>1?`<button class="x" data-act="del" data-i="${i}" aria-label="${esc(t('delSide',{i:i+1}))}">×</button>`:'<span></span>'}</div>`;
-    if(i<n-1){const b=p.bends[i];h+=`<div class="bend"><span class="lab">${esc(t('bend',{i:i+1,j:i+2}))}</span><span class="inp"><input id="A${i}" data-k="A" data-i="${i}" inputmode="decimal" list="angs" autocomplete="off" value="${esc(b.a)}" aria-label="${esc(t('angleAria',{i:i+1,j:i+2}))}"><span>°</span></span><button class="btn sm dir" data-act="dir" data-i="${i}">${esc(b.d>0?t('left'):t('right'))}</button><span class="tag" id="tg${i}"${num(b.a)<1?'':' hidden'}>${esc(t('hemTag'))}</span></div>`}
-    return h}).join('');
-  $('#bUndo').disabled=!S.hist.length;renderDims();
-  const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';$('#bAdd').textContent=e?t('saveItem',{n:S.editIdx+1}):t('add');
+  fixProf(S.prof);const p=S.prof,pn=$('#pname'),[a,b]=mainRange(p);
+  if(document.activeElement!==pn)pn.value=p.name||'';pn.placeholder=(NAMES[p.key]&&NAMES[p.key][S.lang])||t('pname');
+  PS.sel=Math.min(b,Math.max(a,PS.sel));
+  renderChain();renderCard();$('#pnSn').textContent=b-a+1;$('#pnDn').textContent=(p.dims||[]).length||'';
+  $('#bUndo').disabled=!S.hist.length;renderDims();renderEnds();
+  const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';renderAddBtn();
 }
+function showPanel(){const P=PS.panel;document.querySelectorAll('.seg3 button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.p===P)));
+  $('#pSides').hidden=P!=='sides';$('#pDims').hidden=P!=='dims';$('#pEnds').hidden=P!=='ends';
+  if(P!=='dims'&&S.dpick){S.dpick=null;renderDims()}renderEnds();drawMain()}
+function selSide(i){PS.edge=null;PS.sel=i;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}else drawMain();renderChain();renderCard()}
+function selEdge(e){PS.edge=e;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}else drawMain();renderChain();renderCard()}
 function renderItem(){const it=S.item;$('#shW').value=S.sheet.w;$('#shL').value=S.sheet.l;$('#shOv').value=shOv();$('#ilen').value=it.len;$('#iqty').value=it.qty;$('#icol').value=it.color;if(document.activeElement!==$('#imat'))$('#imat').value=matName(it.mat);$('#ithk').value=String(num(it.t,.5));$('#inote').value=it.note||'';$('#iparts').value=String(num(it.parts)>=2?num(it.parts):'')}
-/* габаритные размеры в редакторе */
+/* торцы — заглушка «В разработке»: пример вида в объёме и выкройки на текущем профиле, параметры не нажимаются */
+function renderEnds(){if(PS.panel!=='ends')return;const p=S.prof,[a,b]=mainRange(p),ts=Math.min(b,a+1),h=20;
+  $('#enSides').innerHTML=Array.from({length:b-a+1},(_,k)=>`<button class="pill" disabled aria-pressed="${a+k===ts}">${a+k+1}</button>`).join('');
+  const V=vtx({...p,segs:p.segs.map(v=>num(v))}).slice(a,b+2);if(V.length<2)return;
+  const cx=V.reduce((s,q)=>s+q[0],0)/V.length,cy=V.reduce((s,q)=>s+q[1],0)/V.length,A=V[ts-a],B=V[ts-a+1];
+  let nx=-(B[1]-A[1]),ny=B[0]-A[0];const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;if((cx-(A[0]+B[0])/2)*nx+(cy-(A[1]+B[1])/2)*ny<0){nx=-nx;ny=-ny}
+  const tab=[A,B,[B[0]+nx*h,B[1]+ny*h],[A[0]+nx*h,A[1]+ny*h]];
+  const iso=$('#enIso'),W=iso.clientWidth,H=iso.clientHeight;
+  if(W&&H){const Lz=Math.max(150,blank(p)*1.2),ka=Math.cos(Math.PI/5)*.55,kb=Math.sin(Math.PI/5)*.55,pr=(q,z)=>[q[0]+z*ka,q[1]+z*kb];
+    const raw=[];V.concat(tab).forEach(q=>raw.push(pr(q,0),pr(q,Lz)));
+    const x0=Math.min(...raw.map(q=>q[0])),x1=Math.max(...raw.map(q=>q[0])),y0=Math.min(...raw.map(q=>q[1])),y1=Math.max(...raw.map(q=>q[1]));
+    const k=Math.min((W-30)/((x1-x0)||1),(H-30)/((y1-y0)||1)),ox=(W-(x1-x0)*k)/2-x0*k,oy=(H+(y1-y0)*k)/2+y0*k,P=(q,z)=>{const v=pr(q,z);return(ox+v[0]*k).toFixed(1)+','+(oy-v[1]*k).toFixed(1)};
+    const poly=(a2,f,st)=>`<polygon points="${a2.join(' ')}" fill="${f}" stroke="${st||'var(--ink)'}" stroke-width="1.3" stroke-linejoin="round"/>`;let s='';
+    for(let i=0;i<V.length-1;i++)s+=poly([P(V[i],0),P(V[i+1],0),P(V[i+1],Lz),P(V[i],Lz)],i%2?'var(--sheet)':'var(--grid)');
+    s+=poly(tab.map(q=>P(q,0)),'color-mix(in srgb,var(--sel) 30%,var(--sheet))','var(--sel)');
+    iso.innerHTML=s+`<text x="8" y="16" font-size="12" fill="var(--mute)">${esc(t('enIsoT'))}</text>`}
+  const fl=$('#enFlat'),FW=fl.clientWidth,FH=fl.clientHeight,segs=p.segs.slice(a,b+1).map(v=>num(v)),tot=segs.reduce((x,y)=>x+y,0)||1;
+  if(FW&&FH){const L=600,k=Math.min((FW-60)/(L+h),(FH-40)/tot),x0=(FW-(L+h)*k)/2+h*k,y0=(FH-tot*k)/2;let s=`<rect x="${x0}" y="${y0}" width="${L*k}" height="${tot*k}" fill="var(--sheet)" stroke="var(--ink)" stroke-width="1.4"/>`,c=0;
+    segs.forEach((l,j)=>{const y=y0+c*k,hh=l*k;if(a+j===ts)s+=`<rect x="${x0-h*k}" y="${y}" width="${h*k}" height="${hh}" fill="color-mix(in srgb,var(--sel) 30%,var(--sheet))" stroke="var(--sel)" stroke-width="1.2"/><line x1="${x0}" y1="${y}" x2="${x0}" y2="${y+hh}" stroke="var(--ink)" stroke-dasharray="4 3"/>`;
+      c+=l;if(j<segs.length-1){const yy=y0+c*k;s+=`<line x1="${x0}" y1="${yy}" x2="${x0+L*k}" y2="${yy}" stroke="var(--mute)" stroke-dasharray="6 4"/>`;
+        if(a+j===ts||a+j+1===ts)s+=`<line x1="${x0-h*k-4}" y1="${yy}" x2="${x0}" y2="${yy}" stroke="var(--paint)" stroke-width="2.4"/>`}
+      s+=`<text x="${x0+L*k/2}" y="${y+hh/2+4}" text-anchor="middle" font-size="12" fill="var(--mute)">${a+j+1}: ${esc(fmtD(l))}</text>`});
+    fl.innerHTML=s}}
+/* габаритные размеры (панель «Размеры») */
 const DSYM={h:'↔',v:'↕',d:'↗'},DKEY={h:'dimH',v:'dimV',d:'dimD'};
 const dimShow=d=>String(Math.round(dimVal(S.prof,d)*10)/10);
 function renderDims(){const ds=S.prof.dims||[];
@@ -2063,10 +2568,10 @@ function renderDims(){const ds=S.prof.dims||[];
     const pr=dimPair(S.prof,d);
     return`<div class="dim${S.dhl===i?' on':''}"><div class="dh"><span class="lab">${esc(t('dimRow',{n:i+1,a:d.a+1,b:d.b+1}))}</span><button class="x" data-act="dimDel" data-i="${i}" aria-label="${esc(t('dimDel',{n:i+1}))}">×</button></div><div class="db"><span class="dax" role="group">${DAX.map(a=>`<button data-act="dimAx" data-i="${i}" data-ax="${a}" aria-pressed="${d.ax===a}" title="${esc(t(DKEY[a]))}" aria-label="${esc(t(DKEY[a]))}">${DSYM[a]}</button>`).join('')}</span><span class="inp"><input data-dv="${i}" inputmode="decimal" autocomplete="off" value="${esc(dimShow(d))}" aria-label="${esc(t('dimVal',{n:i+1}))}"><span>${esc(t('mm'))}</span></span>${pr?`<span class="hint">${esc(t('dimPairTag'))}</span>`:`<label class="inp"><span>${esc(t('dimSide'))}</span><select data-ds="${i}">${op}</select></label>`}</div></div>`}).join('');
   const b=$('#bDim');b.setAttribute('aria-pressed',String(!!S.dpick));b.textContent=S.dpick?t('cancel'):t('addDim');
-  const m=$('#dimMsg');m.className=S.dpick?'status':'hint';m.textContent=S.dpick?t(S.dpick.length?'dimPick2':'dimPick1'):ds.length?t('dimNote'):''}
+  const m=$('#dimMsg');m.className=S.dpick?'status':'hint';m.textContent=S.dpick?t(S.dpick.length?'dimPick2':'dimPick1'):ds.length?t('dimNote'):t('dimsHint2');
+  $('#pnDn').textContent=ds.length||''}
 // числа размеров обновляются при любой правке сторон и углов (кроме поля, в котором сейчас пишут)
 function dimVals(){document.querySelectorAll('#dims input[data-dv]').forEach(el=>{const d=S.prof.dims&&S.prof.dims[+el.dataset.dv];if(d&&document.activeElement!==el)el.value=dimShow(d)})}
-let dsnap=null;
 $('#dims').addEventListener('focusin',e=>{const i=e.target.dataset.dv;if(i==null)return;S.dhl=+i;document.querySelectorAll('.dim').forEach((r,k)=>r.classList.toggle('on',k===S.dhl));drawMain()});
 $('#dims').addEventListener('focusout',e=>{if(e.target.dataset.dv==null)return;S.dhl=-1;document.querySelectorAll('.dim').forEach(r=>r.classList.remove('on'));drawMain()});
 $('#dims').addEventListener('change',e=>{const tg=e.target,p=S.prof;
@@ -2076,23 +2581,37 @@ $('#dims').addEventListener('change',e=>{const tg=e.target,p=S.prof;
   const r=dimSolve(p,d,T);if(!r){toast(t('dimFail',{v:fmtD(T)}));tg.value=dimShow(d);return}
   push();const msg=[];if(r.k!=null){if(r.k<0){p.rot=r.A;msg.push(t('dimSetR',{v:fmtD(r.A)}))}else{p.bends[r.k].a=r.A;msg.push(t('dimSetA',{i:r.k+1,j:r.k+2,v:fmtD(r.A)}))}}
   if(r.j!=null){p.segs[r.j]=r.L;msg.unshift(t('dimSet',{i:r.j+1,v:fmtD(r.L)}))}toast(msg.join(' · '));profChanged(true)});
-// выбор точек касанием чертежа
-fig.addEventListener('click',e=>{if(!S.dpick||!figOut.V)return;const r=fig.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  let k=-1,best=36;figOut.V.forEach((V,i)=>{const dd=Math.hypot(V[0]-x,V[1]-y);if(dd<best){best=dd;k=i}});
-  if(k<0||S.dpick.includes(k))return;S.dpick.push(k);
-  if(S.dpick.length<2){renderDims();drawMain();return}
-  const[a,b]=S.dpick,V=figOut.V,ax=Math.abs(V[b][0]-V[a][0])>=Math.abs(V[b][1]-V[a][1])?'h':'v';
-  push();const p=S.prof;p.dims=(p.dims||[]).concat({a:Math.min(a,b),b:Math.max(a,b),ax});fixDims(p);S.dpick=null;profChanged(true)});
-// после переноса из эскиза: подсветить «+ Размер» на несколько секунд, чтобы было видно, где ставить размеры
-let flashT=0;function dimFlash(){const b=$('#bDim');b.classList.add('flash');clearTimeout(flashT);flashT=setTimeout(()=>b.classList.remove('flash'),6000);toast(t('skDimToast'))}
+// касание чертежа: при выборе точек размера — точка; иначе сторона (карточка стороны) или конечная точка / полоса края (карточка края)
+fig.addEventListener('click',e=>{const r=fig.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(S.dpick){if(!figOut.V)return;let k=-1,best=36;figOut.V.forEach((V,i)=>{const dd=Math.hypot(V[0]-x,V[1]-y);if(dd<best){best=dd;k=i}});
+    if(k<0||S.dpick.includes(k))return;S.dpick.push(k);
+    if(S.dpick.length<2){renderDims();drawMain();return}
+    const[a,b]=S.dpick,V=figOut.V,ax=Math.abs(V[b][0]-V[a][0])>=Math.abs(V[b][1]-V[a][1])?'h':'v';
+    push();const p=S.prof;p.dims=(p.dims||[]).concat({a:Math.min(a,b),b:Math.max(a,b),ax});fixDims(p);S.dpick=null;profChanged(true);return}
+  if(!figOut.S||!figOut.S.length)return;const p=S.prof,[a,b]=mainRange(p),V=figOut.V;
+  const ds=(A,B)=>{const dx=B[0]-A[0],dy=B[1]-A[1],l=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((x-A[0])*dx+(y-A[1])*dy)/l));return Math.hypot(A[0]+u*dx-x,A[1]+u*dy-y)};
+  let best=null;figOut.S.forEach(([A,B],i)=>{const d=ds(A,B);if(d<28&&(!best||d<best.d))best={d,i}});
+  const E=[['s',V[0]],['e',V[V.length-1]]].map(([w,P])=>({w,d:Math.hypot(P[0]-x,P[1]-y)})).sort((u,v)=>u.d-v.d)[0];
+  if(E.d<22&&(!best||E.d<=best.d+8)){selEdge(E.w);return}
+  if(!best)return;if(best.i<a)selEdge('s');else if(best.i>b)selEdge('e');else selSide(best.i)});
+// после переноса из эскиза: подсветить вкладку «Размеры» на несколько секунд — габариты ставятся там
+let flashT=0;function dimFlash(){const b=$('#pnD');b.classList.add('flash');clearTimeout(flashT);flashT=setTimeout(()=>b.classList.remove('flash'),6000);toast(t('skDimToast'))}
 function push(){S.hist.push(JSON.stringify(S.prof));if(S.hist.length>60)S.hist.shift()}
-function profChanged(full){if(full)renderEditor();edgeBtns();drawMain();renderRead();persist()}
+function profChanged(full){if(full)renderEditor();else{renderChain();$('#bUndo').disabled=!S.hist.length}drawMain();renderRead();persist()}
+// ввод угла: самая длинная сторона остаётся на месте (опора запоминается при входе в поле)
+function keepRot(){const k=PS.keep;if(!k)return;const p=S.prof,r=((num(p.rot)+k.d0-dirOf(p,k.j))%360+360)%360;p.rot=Math.round(r*100)/100%360}
 let snap=null;
-$('#segs').addEventListener('focusin',e=>{const tg=e.target;if(!tg.dataset.k)return;snap=JSON.stringify(S.prof);S.hl=tg.dataset.k==='L'?+tg.dataset.i:-1;document.querySelectorAll('.seg').forEach((r,i)=>r.classList.toggle('on',i===S.hl));drawMain()});
-$('#segs').addEventListener('focusout',e=>{if(!e.target.dataset.k)return;S.hl=-1;document.querySelectorAll('.seg').forEach(r=>r.classList.remove('on'));drawMain()});
-$('#segs').addEventListener('input',e=>{const tg=e.target,i=+tg.dataset.i;if(tg.dataset.k==='L')S.prof.segs[i]=tg.value;else if(tg.dataset.k==='A'){S.prof.bends[i].a=tg.value;const tag=$('#tg'+i);if(tag)tag.hidden=!(num(tg.value,90)<1)}profChanged(false)});
-$('#segs').addEventListener('change',e=>{const tg=e.target,i=+tg.dataset.i;if(tg.dataset.k==='L')S.prof.segs[i]=num(tg.value);else if(tg.dataset.k==='A'){const a=Math.min(180,Math.max(0,num(tg.value,90)));S.prof.bends[i].a=a;tg.value=a}if(snap&&snap!==JSON.stringify(S.prof)){S.hist.push(snap);$('#bUndo').disabled=false}snap=JSON.stringify(S.prof);drawMain();renderRead();persist()});
-$('#pname').addEventListener('input',e=>{S.prof.name=e.target.value;persist()});
+const card=$('#card');
+card.addEventListener('focusin',e=>{const tg=e.target;if(!tg.dataset.k)return;snap=JSON.stringify(S.prof);PS.keep=null;if(tg.dataset.k==='A'){const j=longIdx(S.prof);PS.keep={j,d0:dirOf(S.prof,j)}}});
+card.addEventListener('input',e=>{const tg=e.target,i=+tg.dataset.i;
+  if(tg.dataset.k==='L')S.prof.segs[i]=tg.value;
+  else if(tg.dataset.k==='A'){S.prof.bends[i].a=tg.value;keepRot();const v=num(tg.value,-1);card.querySelectorAll('#cAngs .pill').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.a===v||(+b.dataset.a===0&&v>=0&&v<1))))}
+  else return;profChanged(false)});
+card.addEventListener('change',e=>{const tg=e.target,i=+tg.dataset.i;if(!tg.dataset.k)return;
+  if(tg.dataset.k==='L')S.prof.segs[i]=num(tg.value);else if(tg.dataset.k==='A'){const a=Math.min(180,Math.max(0,num(tg.value,90)));S.prof.bends[i].a=a;tg.value=a;keepRot()}
+  if(snap&&snap!==JSON.stringify(S.prof))S.hist.push(snap);snap=JSON.stringify(S.prof);profChanged(false)});
+card.addEventListener('focusout',e=>{if(e.target.dataset.k)setTimeout(()=>{if(!card.contains(document.activeElement))renderCard()},0)});
+$('#pname').addEventListener('input',e=>{S.prof.name=e.target.value;persist();renderBar()});
 const itemKeys={ilen:'len',iqty:'qty',icol:'color',ithk:'t',inote:'note',iparts:'parts'};
 for(const id in itemKeys)$('#'+id).addEventListener('input',e=>{S.item[itemKeys[id]]=e.target.value;e.target.closest('label').classList.remove('err');renderRead();persist()});
 $('#imat').addEventListener('input',e=>{S.item.mat=matKey(e.target.value);persist()});
@@ -2138,16 +2657,30 @@ $('#rows').addEventListener('input',e=>{const i=e.target.dataset.q;if(i==null)re
 $('#pMode').addEventListener('change',e=>{S.price.mode=e.target.value;renderTotals();persist()});
 $('#pVal').addEventListener('input',e=>{S.price.val=e.target.value;renderTotals();persist()});
 $('#pAlv').addEventListener('change',e=>{S.price.alv=e.target.checked;renderTotals();persist()});
+// нижняя полоса «Заказа»: позиций, штук, листов
+function barOrderHtml(){const tt=totals(),n=S.order.items.length;return`<b>${esc(t('itemsN',{n}))}</b> · ${esc(fmt(tt.q))} ${esc(t('pcsShort'))} · ${tt.unknown?'≥ ':''}${esc(sheetsWord(tt.sheets,S.lang))}`}
 // ==== js/ui/sheet.js ====
 /* Вкладка «Лист заказа»: превью страниц. */
 $('#sLang').addEventListener('change',e=>{S.sheetLang=e.target.value;persist();renderSheet()});
 let sheetRun=0;
 async function renderSheet(){if($('#v-sheet').hidden)return;const run=++sheetRun,box=$('#pages');box.innerHTML=`<p class="note">${esc(t('drawing'))}</p>`;try{const pages=await renderPages();if(run!==sheetRun)return;box.innerHTML='';pages.forEach((c,i)=>{const im=new Image();im.alt=t('pageAlt',{n:i+1});im.src=c.toDataURL('image/png');box.appendChild(im)})}catch(e){box.innerHTML=`<p class="note">${esc(t('drawFail'))}</p>`}}
+// нижняя полоса «Листа заказа»: число страниц (известно после отрисовки превью)
+const LS={pages:0};
+function barSheetHtml(){return`<b>${esc(t('sheetTitle'))}</b>`+(LS.pages?` · ${esc(t('pagesN',{n:LS.pages}))}`:'')}
 // ==== js/ui/actions.js ====
 /* Действия A.* по data-act (один обработчик кликов), сообщения toast / status. */
 function fieldErr(id){const el=$('#'+id);el.closest('label').classList.add('err');el.focus();el.scrollIntoView({block:'center',behavior:'smooth'})}
 let toastT=0;function toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;toastT=setTimeout(()=>el.textContent='',400)},2600)}
 let clearArm=0,clearT=0,pdfArm=0,pdfT=0;
+/* нижние панели (2.0.0): «В заказ» (#bsOrder) и общая (#bsMenu: «⋯», шаблоны, сетка, группа…). Открыта одна;
+   закрывают ✕, «Отмена», тень вокруг и Esc. kind — что сейчас в общей панели (для перерисовки при смене языка) */
+const BS={cur:null,el:null,from:null};
+function openBs(id,title,body,kind){if(BS.el)closeBs(true);const el=$('#'+id);if(id==='bsMenu'){$('#bsMenuT').textContent=title;$('#bsMenuB').innerHTML=body}
+  BS.cur=kind||id;BS.el=el;BS.from=document.activeElement;el.hidden=false;$('#shade').hidden=false;document.body.classList.add('bsopen');el.scrollTop=0}
+function closeBs(quiet){if(!BS.el)return;BS.el.hidden=true;$('#shade').hidden=true;document.body.classList.remove('bsopen');const k=BS.cur;BS.el=null;BS.cur=null;
+  if(k==='gf'&&S.gf&&S.gf.at==='o')S.gf=null;if(!quiet&&BS.from&&document.contains(BS.from))try{BS.from.focus({preventScroll:true})}catch(e){}}
+const menuHtml=items=>`<div class="menu">${items.map(([act,key,x])=>`<button class="btn" data-act="${act}" data-close="1"${x||''}>${esc(t(key))}</button>`).join('')}</div>`;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&BS.el)closeBs()});
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
 // что уже стоит на крайней стороне i (0 — начало, последняя — конец): 'hem' загиб 180°, 'nek' подгиб 165° (полоса ≤ 20 мм)
@@ -2166,16 +2699,30 @@ function edgeBase(p,e){const n=p.segs.length-1,i=e==='s'?0:n;return edgeKind(p,i
 const nekFits=(p,e)=>edgeBase(p,e)>20;
 function edgeToggle(e,kind){const p=S.prof,i=e==='s'?0:p.segs.length-1,cur=edgeKind(p,i);
   if(kind==='nek'&&cur!=='nek'&&!nekFits(p,e)){toast(t('nekShort'));return}
-  push();if(cur)edgeDel(p,i);if(cur!==kind)edgeAdd(p,e,kind);profChanged(true)}
-// стоит на краю — кнопка нажата; подгиб не помещается — бледная (нажатие скажет почему)
-function edgeBtns(){const p=S.prof,n=p.segs.length-1;for(const[a,e,k]of[['hemStart','s','hem'],['hemEnd','e','hem'],['nekStart','s','nek'],['nekEnd','e','nek']]){const b=document.querySelector(`[data-act=${a}]`);if(!b)continue;const on=edgeKind(p,e==='s'?0:n)===k;b.setAttribute('aria-pressed',String(on));b.classList.toggle('dim',k==='nek'&&!on&&!nekFits(p,e))}}
+  push();if(cur)edgeDel(p,i);if(kind&&cur!==kind)edgeAdd(p,e,kind);profChanged(true)}
 const A={
-  addSide(){push();const p=S.prof,last=p.bends[p.segs.length-2];p.bends.splice(p.segs.length-1,0,{a:90,d:last?last.d:1});p.segs.push(50);profChanged(true)},
+  // новая сторона — после последней основной (перед загибом / подгибом на конце), сразу выбрана
+  addSide(){push();const p=S.prof,[,b]=mainRange(p),m=b+1,last=p.bends[Math.max(0,b-1)];p.segs.splice(m,0,50);p.bends.splice(b,0,{a:90,d:last?last.d:1});
+    dimShift(p,(k,ty)=>ty<2?(k>m?k+1:k):ty===2?(k>=m?k+1:k):(k>=b?k+1:k));PS.edge=null;PS.sel=m;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true)},
   hemStart(){edgeToggle('s','hem')},hemEnd(){edgeToggle('e','hem')},
   // nekkaus: подгиб края 10 мм на 165°, берётся из крайней стороны (развёртка та же)
   nekStart(){edgeToggle('s','nek')},nekEnd(){edgeToggle('e','nek')},
-  del(i){push();const p=S.prof;p.segs.splice(i,1);p.bends.splice(Math.min(i,p.bends.length-1),1);p.bends.length=Math.max(0,p.segs.length-1);dimShift(p,(k,ty)=>ty>=2?(k===i?null:k>i?k-1:k):(k>i?k-1:k));profChanged(true)},
-  dir(i){push();S.prof.bends[i].d*=-1;profChanged(true)},
+  del(i){push();const p=S.prof;p.segs.splice(i,1);p.bends.splice(Math.min(i,p.bends.length-1),1);p.bends.length=Math.max(0,p.segs.length-1);dimShift(p,(k,ty)=>ty>=2?(k===i?null:k>i?k-1:k):(k>i?k-1:k));PS.sel=Math.max(0,i-1);profChanged(true)},
+  dir(i){push();keepLong(S.prof,()=>S.prof.bends[i].d*=-1);profChanged(true)},
+  // карточка стороны / края и панели под чертежом
+  pPanel(_,b){PS.panel=b.dataset.p;showPanel()},
+  selSide(i){selSide(i)},selEdge(_,b){selEdge(b.dataset.e)},
+  cPrev(){selSide(PS.sel-1)},cNext(){selSide(PS.sel+1)},cardX(){PS.edge=null;renderChain();renderCard();drawMain()},
+  cAng(_,b){const i=PS.sel,a=+b.dataset.a;if(!S.prof.bends[i])return;push();keepLong(S.prof,()=>S.prof.bends[i].a=a);angUse(a);profChanged(true)},
+  cDir(_,b){const i=PS.sel,d=+b.dataset.d;if(!S.prof.bends[i]||S.prof.bends[i].d===d)return;push();keepLong(S.prof,()=>S.prof.bends[i].d=d);profChanged(true)},
+  edgeSet(_,b){const e=PS.edge;if(!e||edgeAt(S.prof,e).k===b.dataset.k)return;edgeToggle(e,b.dataset.k)},
+  // край на другую сторону: основная часть профиля не поворачивается
+  edgeFlip(){const p=S.prof,e=PS.edge,E=e&&edgeAt(p,e);if(!E||!E.k)return;const bi=e==='s'?0:p.segs.length-2;push();keepLong(p,()=>p.bends[bi].d*=-1);profChanged(true)},
+  pMore(){openBs('bsMenu',t('more'),menuHtml([['mirror','mirror'],['rot','rot'],['paint','flipPaint'],['saveLib','saveLib'],['newp','newp']]),'pmore')},
+  tplOpen(){openBs('bsMenu',t('templates'),tplHtml(),'tpl')},
+  orderOpen(){renderItem();renderTarget();renderRead();$('#bsOrderT').textContent=t('toOrderT',{n:pname(S.prof)||t('untitled')});openBs('bsOrder');
+    if(!(num(S.item.len)>0))setTimeout(()=>{if(BS.cur==='bsOrder')$('#ilen').focus()},80)},
+  bsClose(){closeBs()},
   mirror(){push();S.prof.bends.forEach(b=>b.d*=-1);S.prof.paint*=-1;S.prof.rot=(540-(S.prof.rot||0))%360;profChanged(true)},
   rot(){push();S.prof.rot=((S.prof.rot||0)+45)%360;profChanged(false)},
   level(){push();S.prof.rot=levelRot(S.prof);profChanged(false)},
@@ -2184,22 +2731,24 @@ const A={
   dimAx(i,b){push();S.prof.dims[i].ax=b.dataset.ax;profChanged(true)},
   dimDel(i){push();S.prof.dims.splice(i,1);fixDims(S.prof);S.dhl=-1;profChanged(true)},
   undo(){const s=S.hist.pop();if(s){S.prof=JSON.parse(s);profChanged(true)}},
-  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editIdx=-1;profChanged(true);$('#L0').focus()},
-  preset(i){push();S.prof=preset(i);$('#tplBox').open=false;profChanged(true)},
-  lib(i){push();S.prof=clone(S.lib[i]);$('#tplBox').open=false;profChanged(true)},
+  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editIdx=-1;PS.edge=null;PS.sel=0;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true);const l=$('#L0');if(l)l.focus()},
+  preset(i){push();S.prof=preset(i);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
+  lib(i){push();S.prof=clone(S.lib[i]);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
   saveLib(){const p=clone(S.prof);delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))},
   add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}
     const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const mt=matKey(S.item.mat);if(mt)it.mat=mt;const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
     if(S.order.sample)S.order=newOrder();
-    const g=grpById(S.item.g);if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(g.kind==='open'&&SIDES.includes(S.item.side))it.side=S.item.side}delete S.item.side;
+    const g=grpById(S.item.g),open=!!g&&g.kind==='open';if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(open&&SIDES.includes(S.item.side))it.side=S.item.side}const wasEdit=S.editIdx>=0;
     let msg;if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;msg=t('updated',{n:itemLabel(it)||S.editIdx+1});S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);msg=itemLabel(it)?t(sameSide(it).length>1?'addedPart':'addedL',{l:itemLabel(it)}):t('added',{n:S.order.items.length})}
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same=sameAs(it.prof,it.id);toast(msg+(same?' · '+t('sameHint',{l:same}):''));
-    if(g&&g.kind!=='open')S.item.o=grpNext(g.id);
-    S.item.len='';S.item.qty=1;S.item.note='';S.item.parts='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist()},
-  cancelEdit(){S.editIdx=-1;renderEditor();renderTarget()},
-  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',parts:it.parts||''};S.editIdx=i;S.hist=[];renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
+    if(g&&!open)S.item.o=grpNext(g.id);if(open&&it.side)S.item.side=SIDES[(SIDES.indexOf(it.side)+1)%SIDES.length];
+    S.item.len='';S.item.qty=1;S.item.note='';S.item.parts='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist();
+    if(wasEdit){closeBs();location.hash='order'}else if(open&&BS.cur==='bsOrder')$('#ilen').focus();else closeBs()},
+  pickSide(_,b){S.item.side=b.dataset.s;renderTarget();persist()},
+  cancelEdit(){S.editIdx=-1;renderEditor();renderTarget();renderBar()},
+  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',side:it.side||'',parts:it.parts||''};S.editIdx=i;S.hist=[];PS.edge=null;PS.sel=0;renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
   dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
   rm(i){S.order.items.splice(i,1);if(S.editIdx===i)S.editIdx=-1;else if(S.editIdx>i)S.editIdx--;renderOrder();renderEditor();persist()},
   clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>b.textContent=t('clear'),4000);return}
@@ -2222,7 +2771,8 @@ const A={
 };
 document.addEventListener('click',e=>{
   const lb=e.target.closest('.lang button');if(lb){setLang(lb.dataset.lang);return}
-  const b=e.target.closest('[data-act]');if(!b)return;const fn=A[b.dataset.act];if(fn){e.preventDefault();fn(b.dataset.i!=null?+b.dataset.i:undefined,b)}});
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const fn=A[b.dataset.act];if(fn){e.preventDefault();if(b.dataset.close)closeBs(true);fn(b.dataset.i!=null?+b.dataset.i:undefined,b)}});
+$('#shade').addEventListener('click',()=>closeBs());
 function status(m){$('#status').textContent=m}
 // ==== js/ui/groups.js ====
 /* Группы в интерфейсе: «Добавить в» на вкладке «Профиль» (группа, № проёма, кнопки сторон V/O/Y/A),
@@ -2231,14 +2781,19 @@ function renderTarget(){
   const g=grpById(S.item.g),open=g&&g.kind==='open';if(S.item.g&&!g)S.item.g='';
   const opts=`<option value="">${esc(t('noGroup'))}</option>`+grpList().map(x=>`<option value="${esc(x.id)}"${x.id===S.item.g?' selected':''}>${esc(x.name)}${x.code?' ('+esc(x.code)+')':''}</option>`).join('')+`<option value="__new">${esc(t('newGroup'))}…</option>`;
   if(g&&!(num(S.item.o)>0))S.item.o=open?Math.max(1,grpNext(g.id)-1):grpNext(g.id);
-  $('#tgt').innerHTML=`<h2>${esc(t('tgtTo'))}</h2><label class="fl"><span>${esc(t('gSel'))}</span><select id="igrp">${opts}</select></label>`+
-    (g?`<label class="fl"><span>${esc(t(open?'opNo':'partNo'))}</span><span class="opn"><input id="iop" inputmode="numeric" autocomplete="off" value="${esc(S.item.o)}">${open?`<button class="btn" data-act="opNext">${esc(t('opNext'))}</button>`:''}</span></label>`:'')+
-    (open?`<p class="hint">${esc(t('sideHint'))}</p>`:'');
-  renderSides();
+  if(open&&!SIDES.includes(S.item.side))S.item.side=SIDES[0];
+  const o=Math.max(1,Math.round(num(S.item.o)))||1;
+  $('#tgt').innerHTML=`<label class="fl"><span>${esc(t('whereTo'))}</span><select id="igrp">${opts}</select></label>`+
+    (g?`<div class="opn"><label class="fl"><span>${esc(t(open?'opNo':'partNo'))}</span><input id="iop" inputmode="numeric" autocomplete="off" value="${esc(S.item.o)}"></label>${open?`<button class="btn" data-act="opNext">${esc(t('opNext'))}</button>`:''}</div>`:'')+
+    (open?`<div class="fl"><span id="opSideL">${esc(t('opSide',{n:(g.code||'')+o}))}</span><div class="side4" role="group" aria-labelledby="opSideL">${SIDES.map(x=>`<button class="pill" data-act="pickSide" data-s="${x}" aria-pressed="${S.item.side===x}"><b>${esc(x)}</b><small>${esc(t('side'+x))}</small></button>`).join('')}</div></div>`:'');
+  renderAddBtn();renderBar();
 }
-function renderSides(){const g=grpById(S.item.g),open=!!g&&g.kind==='open',sb=$('#sideBtns'),o=Math.max(1,Math.round(num(S.item.o)))||1;
-  sb.hidden=!open;$('#bAdd').hidden=open;
-  sb.innerHTML=open?SIDES.map(s=>`<button class="btn pri side" data-act="addAt" data-s="${s}"><b>${esc((g.code||'')+o+s)}</b><span>${esc(t('side'+s))}</span></button>`).join(''):''}
+// кнопка панели «В заказ»: «Добавить A12V» для проёма, «Сохранить позицию N» при правке
+function renderAddBtn(){const g=grpById(S.item.g),b=$('#bAdd');if(!b)return;
+  if(S.editIdx>=0)b.textContent=t('saveItem',{n:S.editIdx+1});
+  else if(g&&g.kind==='open')b.textContent=t('addX',{l:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)+(S.item.side||'')});
+  else b.textContent=t('addS')}
+function renderSides(){renderAddBtn();const g=grpById(S.item.g),l=$('#opSideL');if(l&&g)l.textContent=t('opSide',{n:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)});renderBar()}
 function gFormHtml(){const f=S.gf;
   return`<div class="gform panel"><h2>${esc(f.id?t('gEditT',{n:f.name||'…'}):t('gNew'))}</h2>
   <div class="skmode" role="group" aria-label="${esc(t('gKind'))}"><button data-act="gKind" data-k="open" aria-pressed="${f.kind==='open'}">${esc(t('gOpen'))}</button><button data-act="gKind" data-k="plain" aria-pressed="${f.kind!=='open'}">${esc(t('gPlain'))}</button></div>
@@ -2254,7 +2809,7 @@ const realOrder=()=>{if(S.order.sample){S.order=newOrder();S.editIdx=-1}};
 let gDelArm={id:null,t:0};
 Object.assign(A,{
   addAt(i,b){S.item.side=b.dataset.s;A.add()},
-  opNext(){S.item.o=grpNext(S.item.g);renderTarget();persist()},
+  opNext(){S.item.o=grpNext(S.item.g);S.item.side=SIDES[0];renderTarget();persist()},
   gNewO(){gOpenForm('o')},
   gKind(i,b){S.gf.kind=b.dataset.k;renderGForm()},
   gCancel(){const at=S.gf&&S.gf.at;S.gf=null;renderGForm();if(at==='p')renderTarget()},
@@ -2269,8 +2824,8 @@ Object.assign(A,{
     S.order.groups=grpList().filter(g=>g.id!==id);if(S.item.g===id){S.item.g='';S.item.o=''}
     renderOrder();renderTarget();persist();toast(t('gDeleted'))},
   // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером
-  gAdd(i,b){const id=b.dataset.g;S.item.g=id;S.item.o=b.dataset.o||grpNext(id);S.editIdx=-1;renderEditor();renderTarget();persist();location.hash='profile';
-    setTimeout(()=>{const el=$('#tgt');el&&el.scrollIntoView({block:'start',behavior:'smooth'})},50)},
+  // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером (видно в нижней полосе)
+  gAdd(i,b){const id=b.dataset.g;S.item.g=id;S.item.o=b.dataset.o||grpNext(id);if(!b.dataset.o)S.item.side=SIDES[0];S.editIdx=-1;renderEditor();renderTarget();persist();location.hash='profile'},
   opCopy(i,b){const id=b.dataset.g,o=num(b.dataset.o),n=grpNext(id),src=S.order.items.filter(it=>it.g===id&&num(it.o)===o);
     src.forEach(it=>{const c=clone(it);c.id=uid();c.createdAt=now();delete c.updatedAt;c.o=n;S.order.items.push(c)});
     renderOrder();persist();toast(t('opCopied',{a:o,b:n}))}
@@ -2468,10 +3023,23 @@ $('#tplFile').addEventListener('change',async e=>{const f=e.target.files&&e.targ
       const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(j>=0){p.id=p.id||S.lib[j].id;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));n++}
     if(!n)throw 0;renderChips();persist();toast(t('tplImported',{n}))}catch(err){toast(t('tplBad'))}});
 // ==== js/ui/tabs.js ====
-/* Вкладки по location.hash. */
+/* Вкладки по location.hash и нижняя полоса (2.0.0): итог вкладки и главная кнопка —
+   Профиль «В заказ →», Заказ «Лист заказа →», Лист заказа «Отправить PDF» и «⋯», Эскиз «В профиль →». */
 const VIEWS=['profile','order','sheet','draw'];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'profile';VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==v;const tb=$('#t-'+k);if(k===v)tb.setAttribute('aria-current','page');else tb.removeAttribute('aria-current')});if(v==='profile')requestAnimationFrame(drawMain);if(v==='order')renderOrder();if(v==='sheet')renderSheet();if(v==='draw'){skMode();requestAnimationFrame(skFit)}}
+const curView=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'profile';
+function route(){const v=curView();VIEWS.forEach(k=>{$('#v-'+k).hidden=k!==v;const tb=$('#t-'+k);if(k===v)tb.setAttribute('aria-current','page');else tb.removeAttribute('aria-current')});closeBs(true);if(v==='profile')requestAnimationFrame(drawMain);if(v==='order')renderOrder();if(v==='sheet')renderSheet();if(v==='draw'){skMode();requestAnimationFrame(skFit)}renderBar()}
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+// куда уйдёт позиция: «A12V» для проёма, «Kulmat 3» для простой группы
+function tgtLabel(){const g=grpById(S.item.g);if(!g)return'';const o=Math.max(1,Math.round(num(S.item.o)))||1;return g.kind==='open'?(g.code||'')+o+(S.item.side||''):`${g.name} ${o}`}
+function renderBar(){const v=curView(),sh=(id,on)=>{const e=$('#'+id);if(e)e.hidden=!on};
+  sh('bToOrder',v==='profile');sh('bToSheet',v==='order');sh('bLsMore',v==='sheet');sh('bShare',v==='sheet');sh('bTake',v==='draw');
+  let h='';
+  if(v==='profile'){const it=S.item,L=num(it.len),tg=tgtLabel();
+    h=`<b>${S.editIdx>=0?'✎ ':''}${esc(pname(S.prof)||t('untitled'))}</b>`+(L>0?` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(fmt(Math.max(1,num(it.qty,1))))}`:`<br>${esc(t('barNoLen'))}`)+(tg?` · → ${esc(tg)}`:'')}
+  else if(v==='order')h=barOrderHtml();
+  else if(v==='sheet')h=barSheetHtml();
+  else h=barDrawHtml();
+  $('#barSum').innerHTML=h}
 // ==== js/ui/sketch.js ====
 /* Вкладка «Эскиз»: рисование на canvas, режимы «от руки» и «по точкам», загибы, перенос в профиль. */
 // pts — линия от руки; v — вершины режима «по точкам»; hs/he — загиб в начале/конце (0, 1 ↶, -1 ↷);
@@ -2614,6 +3182,8 @@ skc.addEventListener('wheel',e=>{if(S.skMode!=='pts')return;e.preventDefault();c
 $('#skSegs').addEventListener('input',e=>{if(!SK.prof)return;const i=e.target.dataset.sk,j=e.target.dataset.ska;
   if(i!=null){SK.prof.segs[+i]=e.target.value;SK.ed.s[i]=e.target.value}else if(j!=null){SK.prof.bends[+j].a=e.target.value;SK.ed.a[j]=e.target.value}else return;skPrev()});
 new ResizeObserver(()=>{if(!$('#v-draw').hidden)skFit()}).observe(skc);
+// нижняя полоса «Эскиза»: сколько сторон и развёртка, или подсказка
+function barDrawHtml(){const p=SK.prof;return p?`<b>${esc(t('skSidesN',{n:p.segs.length}))}</b> · ${esc(t('blankW'))} ${esc(fmtD(blank(p)))} ${esc(t('mm'))}`:`<b>${esc(t('skEmpty'))}</b><br>${esc(t('skEmptyH'))}`}
 // ==== js/ui/angles.js ====
 /* ---------- частые углы (▼ у поля угла) ----------
    Приложение само считает, какие углы ставятся (S.angFreq), и кладёт 5 самых частых в <datalist id="angs">:
@@ -2627,10 +3197,10 @@ function angUse(v){const a=num(v,-1);if(a<0||a>180)return;const k=String(a);S.an
 document.addEventListener('change',e=>{const tg=e.target;if(tg.dataset&&(tg.dataset.k==='A'||tg.dataset.ska!=null))angUse(tg.value)});
 // ==== js/main.js ====
 /* Запуск: загрузка сохранённого, первая отрисовка, service worker, подсказка установки. */
-function renderAll(){angList();applyLang();renderChips();renderEditor();edgeBtns();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
+function renderAll(){angList();applyLang();renderChips();renderEditor();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
 function start(){
   const d=Store.load();if(d)apply(d);else withIds(S.order);$('#ver').textContent=APP_VERSION;renderAll();route();
-  $('#bShare').hidden=!canShareFiles();
+  $('#bShare0').hidden=!canShareFiles();
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)applyTheme()})}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

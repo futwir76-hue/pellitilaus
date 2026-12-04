@@ -36,3 +36,5 @@ $('#rows').addEventListener('input',e=>{const i=e.target.dataset.q;if(i==null)re
 $('#pMode').addEventListener('change',e=>{S.price.mode=e.target.value;renderTotals();persist()});
 $('#pVal').addEventListener('input',e=>{S.price.val=e.target.value;renderTotals();persist()});
 $('#pAlv').addEventListener('change',e=>{S.price.alv=e.target.checked;renderTotals();persist()});
+// нижняя полоса «Заказа»: позиций, штук, листов
+function barOrderHtml(){const tt=totals(),n=S.order.items.length;return`<b>${esc(t('itemsN',{n}))}</b> · ${esc(fmt(tt.q))} ${esc(t('pcsShort'))} · ${tt.unknown?'≥ ':''}${esc(sheetsWord(tt.sheets,S.lang))}`}

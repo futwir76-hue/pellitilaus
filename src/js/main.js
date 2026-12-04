@@ -1,8 +1,8 @@
 /* Запуск: загрузка сохранённого, первая отрисовка, service worker, подсказка установки. */
-function renderAll(){angList();applyLang();renderChips();renderEditor();edgeBtns();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
+function renderAll(){angList();applyLang();renderChips();renderEditor();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
 function start(){
   const d=Store.load();if(d)apply(d);else withIds(S.order);$('#ver').textContent=APP_VERSION;renderAll();route();
-  $('#bShare').hidden=!canShareFiles();
+  $('#bShare0').hidden=!canShareFiles();
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)applyTheme()})}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

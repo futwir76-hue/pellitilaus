@@ -139,3 +139,5 @@ skc.addEventListener('wheel',e=>{if(S.skMode!=='pts')return;e.preventDefault();c
 $('#skSegs').addEventListener('input',e=>{if(!SK.prof)return;const i=e.target.dataset.sk,j=e.target.dataset.ska;
   if(i!=null){SK.prof.segs[+i]=e.target.value;SK.ed.s[i]=e.target.value}else if(j!=null){SK.prof.bends[+j].a=e.target.value;SK.ed.a[j]=e.target.value}else return;skPrev()});
 new ResizeObserver(()=>{if(!$('#v-draw').hidden)skFit()}).observe(skc);
+// нижняя полоса «Эскиза»: сколько сторон и развёртка, или подсказка
+function barDrawHtml(){const p=SK.prof;return p?`<b>${esc(t('skSidesN',{n:p.segs.length}))}</b> · ${esc(t('blankW'))} ${esc(fmtD(blank(p)))} ${esc(t('mm'))}`:`<b>${esc(t('skEmpty'))}</b><br>${esc(t('skEmptyH'))}`}

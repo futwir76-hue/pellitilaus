@@ -4,14 +4,19 @@ function renderTarget(){
   const g=grpById(S.item.g),open=g&&g.kind==='open';if(S.item.g&&!g)S.item.g='';
   const opts=`<option value="">${esc(t('noGroup'))}</option>`+grpList().map(x=>`<option value="${esc(x.id)}"${x.id===S.item.g?' selected':''}>${esc(x.name)}${x.code?' ('+esc(x.code)+')':''}</option>`).join('')+`<option value="__new">${esc(t('newGroup'))}…</option>`;
   if(g&&!(num(S.item.o)>0))S.item.o=open?Math.max(1,grpNext(g.id)-1):grpNext(g.id);
-  $('#tgt').innerHTML=`<h2>${esc(t('tgtTo'))}</h2><label class="fl"><span>${esc(t('gSel'))}</span><select id="igrp">${opts}</select></label>`+
-    (g?`<label class="fl"><span>${esc(t(open?'opNo':'partNo'))}</span><span class="opn"><input id="iop" inputmode="numeric" autocomplete="off" value="${esc(S.item.o)}">${open?`<button class="btn" data-act="opNext">${esc(t('opNext'))}</button>`:''}</span></label>`:'')+
-    (open?`<p class="hint">${esc(t('sideHint'))}</p>`:'');
-  renderSides();
+  if(open&&!SIDES.includes(S.item.side))S.item.side=SIDES[0];
+  const o=Math.max(1,Math.round(num(S.item.o)))||1;
+  $('#tgt').innerHTML=`<label class="fl"><span>${esc(t('whereTo'))}</span><select id="igrp">${opts}</select></label>`+
+    (g?`<div class="opn"><label class="fl"><span>${esc(t(open?'opNo':'partNo'))}</span><input id="iop" inputmode="numeric" autocomplete="off" value="${esc(S.item.o)}"></label>${open?`<button class="btn" data-act="opNext">${esc(t('opNext'))}</button>`:''}</div>`:'')+
+    (open?`<div class="fl"><span id="opSideL">${esc(t('opSide',{n:(g.code||'')+o}))}</span><div class="side4" role="group" aria-labelledby="opSideL">${SIDES.map(x=>`<button class="pill" data-act="pickSide" data-s="${x}" aria-pressed="${S.item.side===x}"><b>${esc(x)}</b><small>${esc(t('side'+x))}</small></button>`).join('')}</div></div>`:'');
+  renderAddBtn();renderBar();
 }
-function renderSides(){const g=grpById(S.item.g),open=!!g&&g.kind==='open',sb=$('#sideBtns'),o=Math.max(1,Math.round(num(S.item.o)))||1;
-  sb.hidden=!open;$('#bAdd').hidden=open;
-  sb.innerHTML=open?SIDES.map(s=>`<button class="btn pri side" data-act="addAt" data-s="${s}"><b>${esc((g.code||'')+o+s)}</b><span>${esc(t('side'+s))}</span></button>`).join(''):''}
+// кнопка панели «В заказ»: «Добавить A12V» для проёма, «Сохранить позицию N» при правке
+function renderAddBtn(){const g=grpById(S.item.g),b=$('#bAdd');if(!b)return;
+  if(S.editIdx>=0)b.textContent=t('saveItem',{n:S.editIdx+1});
+  else if(g&&g.kind==='open')b.textContent=t('addX',{l:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)+(S.item.side||'')});
+  else b.textContent=t('addS')}
+function renderSides(){renderAddBtn();const g=grpById(S.item.g),l=$('#opSideL');if(l&&g)l.textContent=t('opSide',{n:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)});renderBar()}
 function gFormHtml(){const f=S.gf;
   return`<div class="gform panel"><h2>${esc(f.id?t('gEditT',{n:f.name||'…'}):t('gNew'))}</h2>
   <div class="skmode" role="group" aria-label="${esc(t('gKind'))}"><button data-act="gKind" data-k="open" aria-pressed="${f.kind==='open'}">${esc(t('gOpen'))}</button><button data-act="gKind" data-k="plain" aria-pressed="${f.kind!=='open'}">${esc(t('gPlain'))}</button></div>
@@ -27,7 +32,7 @@ const realOrder=()=>{if(S.order.sample){S.order=newOrder();S.editIdx=-1}};
 let gDelArm={id:null,t:0};
 Object.assign(A,{
   addAt(i,b){S.item.side=b.dataset.s;A.add()},
-  opNext(){S.item.o=grpNext(S.item.g);renderTarget();persist()},
+  opNext(){S.item.o=grpNext(S.item.g);S.item.side=SIDES[0];renderTarget();persist()},
   gNewO(){gOpenForm('o')},
   gKind(i,b){S.gf.kind=b.dataset.k;renderGForm()},
   gCancel(){const at=S.gf&&S.gf.at;S.gf=null;renderGForm();if(at==='p')renderTarget()},
@@ -42,8 +47,8 @@ Object.assign(A,{
     S.order.groups=grpList().filter(g=>g.id!==id);if(S.item.g===id){S.item.g='';S.item.o=''}
     renderOrder();renderTarget();persist();toast(t('gDeleted'))},
   // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером
-  gAdd(i,b){const id=b.dataset.g;S.item.g=id;S.item.o=b.dataset.o||grpNext(id);S.editIdx=-1;renderEditor();renderTarget();persist();location.hash='profile';
-    setTimeout(()=>{const el=$('#tgt');el&&el.scrollIntoView({block:'start',behavior:'smooth'})},50)},
+  // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером (видно в нижней полосе)
+  gAdd(i,b){const id=b.dataset.g;S.item.g=id;S.item.o=b.dataset.o||grpNext(id);if(!b.dataset.o)S.item.side=SIDES[0];S.editIdx=-1;renderEditor();renderTarget();persist();location.hash='profile'},
   opCopy(i,b){const id=b.dataset.g,o=num(b.dataset.o),n=grpNext(id),src=S.order.items.filter(it=>it.g===id&&num(it.o)===o);
     src.forEach(it=>{const c=clone(it);c.id=uid();c.createdAt=now();delete c.updatedAt;c.o=n;S.order.items.push(c)});
     renderOrder();persist();toast(t('opCopied',{a:o,b:n}))}

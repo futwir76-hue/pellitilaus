@@ -38,63 +38,45 @@
 <div class="instbar" id="instBar" hidden><span id="instTxt"></span><button class="btn sm" id="bInstall" hidden data-t="install"></button><button class="btn sm" id="bInstX" data-t="gotIt"></button></div>
 <section class="view" id="v-profile" aria-labelledby="t-profile">
   <div class="pgrid">
-    <div class="sheet">
-      <div class="fig" id="fig" role="img" data-ta="figLabel"></div>
-      <div class="read">
-        <div><span class="k" data-t="blankW"></span><span class="big" id="rBlank">0</span> <span data-t="mm"></span></div>
-        <div><span class="k" id="rCoil"></span><b id="rStrips">—</b><br><span class="k" id="rWaste"></span></div>
-        <div><span class="k" data-t="onePiece"></span><b id="rPiece">—</b></div>
-      </div>
-      <p class="leg"><span class="li"><i></i><span data-t="legPaint"></span></span> <span class="li"><i class="d"></i> <span data-t="legStart"></span></span></p>
-    </div>
-    <div class="panel">
+    <div class="pfig">
       <div class="editing" id="editing" hidden><span id="eTxt"></span><button class="btn sm" data-act="cancelEdit" data-t="cancel"></button></div>
-      <details class="tplbox" id="tplBox"><summary><span class="tplh" data-t="templates"></span><span class="tplv" aria-hidden="true">▾</span></summary>
-      <div class="chips" id="chips"></div>
-      <div class="tplio"><button class="btn xs" data-act="tplImport" data-ta="tplImport"><span aria-hidden="true">⤓ </span><span data-t="tplImpS"></span></button><button class="btn xs" data-act="tplExport" data-ta="tplExport"><span aria-hidden="true">⤒ </span><span data-t="tplExpS"></span></button><input type="file" id="tplFile" accept=".json,application/json" hidden></div>
-      </details>
-      <h2><span data-t="sides"></span> <span class="hint" data-t="sidesHint"></span></h2>
-      <label class="fl"><span data-t="pname"></span><input id="pname" autocomplete="off"></label>
-      <div id="segs"></div>
-      <p class="marks"><span class="k" data-t="marks"></span><b id="rMarks">—</b><span class="hint" data-t="marksLeg"></span></p>
-      <div class="tools">
-        <button class="btn" data-act="addSide" data-t="addSide"></button>
-        <button class="btn" data-act="hemStart" data-t="hemStart"></button>
-        <button class="btn" data-act="hemEnd" data-t="hemEnd"></button>
-        <button class="btn" data-act="nekStart" data-t="nekStart"></button>
-        <button class="btn" data-act="nekEnd" data-t="nekEnd"></button>
-        <button class="btn" data-act="mirror" data-t="mirror"></button>
-        <button class="btn" data-act="rot" data-t="rot"></button>
-        <button class="btn" data-act="level" data-t="level"></button>
-        <button class="btn" data-act="paint" data-t="flipPaint"></button>
-        <button class="btn" data-act="undo" id="bUndo" data-t="undo"></button>
-        <button class="btn" data-act="newp" data-t="newp"></button>
+      <div class="prow"><input id="pname" autocomplete="off" data-ta="pname"><button class="btn" data-act="tplOpen" id="bTpl"><span data-t="templates"></span>&nbsp;▾</button></div>
+      <div class="stick">
+        <div class="figbox"><div class="fig" id="fig" role="img" data-ta="figLabel"></div>
+          <div class="mapb"><button class="rb" data-act="level" id="bLevel" data-ta="level" aria-describedby="fig">⊾</button></div></div>
+        <p class="rd"><span><span data-t="blankW"></span> <b id="rBlank">0</b> <span data-t="mm"></span></span><span id="rInfo"></span></p>
       </div>
-      <h2><span data-t="dims"></span> <span class="hint" data-t="dimsHint"></span></h2>
-      <div id="dims"></div>
-      <div class="tools"><button class="btn" data-act="dimAdd" id="bDim" data-t="addDim"></button></div>
-      <p class="status" id="dimMsg" aria-live="polite"></p>
-      <h2 data-t="orderItem"></h2>
-      <div class="g2">
-        <label class="fl"><span data-t="len"></span><input id="ilen" inputmode="numeric" autocomplete="off" required aria-required="true"></label>
-        <label class="fl"><span data-t="qty"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
-        <label class="fl"><span data-t="color"></span><input id="icol" list="cols" autocomplete="off"></label>
-        <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option><option value="1.2"></option><option value="1.5"></option><option value="2"></option><option value="3"></option></select></label>
+    </div>
+    <div class="pside">
+      <div class="seg3" role="group" data-ta="pnG">
+        <button data-act="pPanel" data-p="sides" aria-pressed="true"><span data-t="pnSides"></span><small id="pnSn"></small></button><button data-act="pPanel" data-p="dims" id="pnD" aria-pressed="false"><span data-t="pnDims"></span><small id="pnDn"></small></button><button data-act="pPanel" data-p="ends" aria-pressed="false"><span data-t="pnEnds"></span><small data-t="soon"></small></button>
       </div>
-      <label class="fl"><span data-t="mat"></span><input id="imat" list="mats" autocomplete="off"></label>
-      <label class="fl"><span data-t="inote"></span><input id="inote" autocomplete="off" data-tp="inotePh"></label>
-      <div class="g2">
-        <label class="fl"><span data-t="sheetW"></span><input id="shW" inputmode="numeric" autocomplete="off"></label>
-        <label class="fl"><span data-t="sheetL"></span><input id="shL" inputmode="numeric" autocomplete="off"></label>
-      </div>
-      <div class="g2">
-        <label class="fl"><span data-t="parts"></span><select id="iparts"><option value="" data-t="partsAuto"></option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
-        <label class="fl"><span data-t="shOv"></span><input id="shOv" inputmode="numeric" autocomplete="off"></label>
-      </div>
-      <div class="tgt" id="tgt"></div>
-      <div id="gfP"></div>
-      <div class="sides" id="sideBtns" hidden></div>
-      <div class="acts"><button class="btn pri" data-act="add" id="bAdd"></button><button class="btn" data-act="saveLib" data-t="saveLib"></button></div>
+      <section class="panel" id="pSides">
+        <div class="chain" id="chain"></div>
+        <div class="card" id="card"></div>
+        <div class="tools3"><button class="btn" data-act="addSide" data-t="addSide"></button><button class="btn" data-act="undo" id="bUndo" data-t="undoS"></button><button class="btn more" data-act="pMore" data-ta="moreA">⋯</button></div>
+        <p class="marks"><span class="k" data-t="marks"></span><b id="rMarks">—</b><span class="hint" data-t="marksLeg"></span></p>
+        <p class="hint" data-t="tapHint"></p>
+        <p class="leg"><span class="li"><i></i><span data-t="legPaint"></span></span> <span class="li"><i class="d"></i> <span data-t="legStart"></span></span></p>
+      </section>
+      <section class="panel" id="pDims" hidden>
+        <div id="dims"></div>
+        <div class="tools"><button class="btn" data-act="dimAdd" id="bDim" data-t="addDim"></button></div>
+        <p class="status" id="dimMsg" aria-live="polite"></p>
+      </section>
+      <section class="panel" id="pEnds" hidden>
+        <p class="wip" data-t="endsWip"></p>
+        <div class="card off" aria-disabled="true">
+          <div class="f"><span data-t="enWhere"></span><div class="pills"><button class="pill" disabled data-t="edgeNo"></button><button class="pill" disabled aria-pressed="true" data-t="enLeft"></button><button class="pill" disabled data-t="enRight"></button><button class="pill" disabled data-t="enBoth"></button></div></div>
+          <div class="f"><span data-t="enSides"></span><div class="pills" id="enSides"></div></div>
+          <div class="f"><span data-t="enH"></span><div class="in"><input value="20" disabled inputmode="numeric" data-ta="enH"><span data-t="mm"></span></div></div>
+          <div class="f"><span data-t="enDir"></span><div class="pills"><button class="pill" disabled aria-pressed="true" data-t="enIn"></button><button class="pill" disabled data-t="enOut"></button></div></div>
+        </div>
+        <div class="iso"><svg id="enIso" aria-hidden="true"></svg></div>
+        <p class="cap" data-t="enIso"></p>
+        <div class="iso"><svg id="enFlat" aria-hidden="true"></svg></div>
+        <p class="cap" data-t="enFlat"></p>
+      </section>
     </div>
   </div>
 </section>
@@ -163,7 +145,7 @@
     <label class="fl sl"><span data-t="sheetLang"></span><select id="sLang"><option value="fi">Suomi</option><option value="en">English</option><option value="ru">Русский</option></select></label>
     <p class="note" data-t="sheetNote"></p>
     <div class="acts">
-      <button class="btn pri" data-act="sharePdf" id="bShare" data-t="sharePdf" hidden></button>
+      <button class="btn pri" data-act="sharePdf" id="bShare0" data-t="sharePdf" hidden></button>
       <button class="btn" data-act="pdf" id="bPdf" data-t="dlPdf"></button>
       <button class="btn" data-act="png" data-t="dlPng"></button>
       <button class="btn" data-act="copy" data-t="copy"></button>
@@ -174,6 +156,43 @@
 </section>
 </main>
 <p class="foot"><span data-t="localOnly"></span> · v<span id="ver"></span><span id="oldWrap" hidden> · <a id="oldVer" href="#"></a></span></p>
+<div class="bar" id="bar"><div class="barin"><div class="bsum" id="barSum"></div>
+  <button class="btn pri" data-act="orderOpen" id="bToOrder" data-t="toOrder" hidden></button>
+  <a class="btn pri" href="#sheet" id="bToSheet" data-t="toSheet" hidden></a>
+  <button class="btn more" data-act="lsMore" id="bLsMore" data-ta="moreA" hidden>⋯</button>
+  <button class="btn pri" data-act="sendPdf" id="bShare" hidden></button>
+  <button class="btn pri" data-act="skUse" id="bTake" data-t="toProf" hidden></button>
+</div></div>
+<div class="shade" id="shade" hidden></div>
+<div class="bs" id="bsOrder" role="dialog" aria-modal="true" aria-labelledby="bsOrderT" hidden><div class="bsin">
+  <div class="bsh"><h2 id="bsOrderT"></h2><button class="btn x" data-act="bsClose" data-ta="close">✕</button></div>
+  <div class="g3">
+    <label class="fl"><span data-t="lenS"></span><input id="ilen" inputmode="numeric" autocomplete="off" required aria-required="true"></label>
+    <label class="fl"><span data-t="qtyS"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
+    <label class="fl"><span data-t="colorS"></span><input id="icol" list="cols" autocomplete="off"></label>
+  </div>
+  <p class="iread"><span id="rCoil"></span>: <b id="rStrips">—</b> <span id="rWaste"></span><br><span data-t="onePiece"></span>: <b id="rPiece">—</b></p>
+  <div class="tgt" id="tgt"></div>
+  <div id="gfP"></div>
+  <details class="imore" id="iMore"><summary><span data-t="moreItem"></span><span class="tplv" aria-hidden="true">▾</span></summary>
+    <div class="g2">
+      <label class="fl"><span data-t="thick"></span><select id="ithk"><option value="0.5"></option><option value="0.6"></option><option value="0.7"></option><option value="1"></option><option value="1.2"></option><option value="1.5"></option><option value="2"></option><option value="3"></option></select></label>
+      <label class="fl"><span data-t="mat"></span><input id="imat" list="mats" autocomplete="off"></label>
+      <label class="fl"><span data-t="sheetW"></span><input id="shW" inputmode="numeric" autocomplete="off"></label>
+      <label class="fl"><span data-t="sheetL"></span><input id="shL" inputmode="numeric" autocomplete="off"></label>
+      <label class="fl"><span data-t="parts"></span><select id="iparts"><option value="" data-t="partsAuto"></option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+      <label class="fl"><span data-t="shOv"></span><input id="shOv" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <label class="fl"><span data-t="inote"></span><input id="inote" autocomplete="off" data-tp="inotePh"></label>
+    <p class="hint" data-t="moreItemH"></p>
+  </details>
+  <div class="tools2"><button class="btn" data-act="bsClose" data-t="cancel"></button><button class="btn pri" data-act="add" id="bAdd"></button></div>
+</div></div>
+<div class="bs" id="bsMenu" role="dialog" aria-modal="true" aria-labelledby="bsMenuT" hidden><div class="bsin">
+  <div class="bsh"><h2 id="bsMenuT"></h2><button class="btn x" data-act="bsClose" data-ta="close">✕</button></div>
+  <div id="bsMenuB"></div>
+</div></div>
+<input type="file" id="tplFile" accept=".json,application/json" hidden>
 <datalist id="angs"></datalist>
 <datalist id="gnames"><option value="Ovet"><option value="Ikkunat"><option value="Kulmat"><option value="Sokkeli"><option value="Räystäs"></datalist>
 <datalist id="mats"></datalist>
