@@ -363,3 +363,4 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 @media(prefers-reduced-motion:reduce){.bs{animation:none}.seg3 button.flash{animation:none}}
 body.bsopen{overflow:hidden}
 .dside[hidden],.sktools[hidden]{display:none}
+.iw:not(:empty)::before{content:" · "}
