@@ -142,22 +142,14 @@
 </section>
 
 <section class="view" id="v-sheet" aria-labelledby="t-sheet" hidden>
-  <div class="panel">
-    <h2 data-t="sheetTitle"></h2>
-    <label class="fl sl"><span data-t="sheetLang"></span><select id="sLang"><option value="fi">Suomi</option><option value="en">English</option><option value="ru">Русский</option></select></label>
-    <p class="note" data-t="sheetNote"></p>
-    <div class="acts">
-      <button class="btn pri" data-act="sharePdf" id="bShare0" data-t="sharePdf" hidden></button>
-      <button class="btn" data-act="pdf" id="bPdf" data-t="dlPdf"></button>
-      <button class="btn" data-act="png" data-t="dlPng"></button>
-      <button class="btn" data-act="copy" data-t="copy"></button>
-    </div>
-    <p class="status" id="status" aria-live="polite"></p>
-  </div>
+  <div class="lsrow"><button class="btn" data-act="lsLang" id="bLsLang" data-ta="sheetLang"></button><span class="lsinfo" id="lsInfo"></span><button class="btn rb" data-act="lsHelp" id="bLsHelp" data-ta="help" aria-expanded="false">?</button></div>
+  <p class="note lshelp" id="lsHelp" data-t="sheetNote" hidden></p>
+  <p class="status" id="status" aria-live="polite"></p>
   <div class="pages" id="pages"></div>
 </section>
 </main>
 <p class="foot"><span data-t="localOnly"></span> · v<span id="ver"></span><span id="oldWrap" hidden> · <a id="oldVer" href="#"></a></span></p>
+<div class="pgfull" id="pgFull" hidden><img alt=""><p data-t="pageClose"></p></div>
 <div class="bar" id="bar"><div class="barin"><div class="bsum" id="barSum"></div>
   <button class="btn pri" data-act="orderOpen" id="bToOrder" data-t="toOrder" hidden></button>
   <a class="btn pri" href="#sheet" id="bToSheet" data-t="toSheet" hidden></a>

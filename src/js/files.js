@@ -8,8 +8,8 @@ async function shareBlob(blob,name,type){const f=new File([blob],name,{type});if
 async function exportFile(kind,share){
   status(t('preparing'));
   try{const blob=await buildFile(kind),name=fname(kind);
-    if(share&&await shareBlob(blob,name,kind==='pdf'?'application/pdf':'image/png')){status(t('shareDone'));return}
-    saveBlob(blob,name);status(t('downloading'))}
+    if(share&&await shareBlob(blob,name,kind==='pdf'?'application/pdf':'image/png')){status(t('sentTo',{f:name}));return}
+    saveBlob(blob,name);status(t('savedTo',{f:name}))}
   catch(e){status(t('saveFail')+(kind==='pdf'&&!window.jspdf?t('pdfLib'):''))}
 }
 async function tplExport(){

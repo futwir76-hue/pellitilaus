@@ -132,10 +132,26 @@ async def run(url):
         await ev("location.hash='sheet'")
         await page.wait_for_timeout(1500)
         async with page.expect_download() as dl:
-            await page.click('#bPdf')
+            await page.click('#bLsMore'); await page.click('#bPdf')
         pdf_path = await (await dl.value).path()
         fn = (await dl.value).suggested_filename
         check(re.fullmatch(r'[\w-]+-\d{4}-\d\d-\d\d-\d{6}\.pdf', fn) is not None, 'имя PDF: дата и время до секунды', fn)
+        await page.wait_for_timeout(200)
+        check(fn in await ev("document.querySelector('#status').textContent"), 'лист: строка «Сохранено: файл → Загрузки»', await ev("document.querySelector('#status').textContent"))
+        # язык листа — по кругу FI → EN → RU → FI; «?» раскрывает пояснение; страница — во весь экран и обратно
+        l0 = await ev("JSON.parse(localStorage.getItem('pellitilaus.v1')).sheetLang")
+        langs = []
+        for _ in range(3):
+            await page.click('#bLsLang'); langs.append(await ev("JSON.parse(localStorage.getItem('pellitilaus.v1')).sheetLang"))
+        check(langs[-1] == l0 and len(set(langs)) == 3, 'лист: язык листа по кругу', ','.join([l0] + langs))
+        await page.click('#bLsHelp')
+        check(not await ev("document.querySelector('#lsHelp').hidden"), 'лист: «?» показывает пояснение')
+        await page.click('#bLsHelp')
+        await page.wait_for_timeout(1500)
+        await page.click('#pages img')
+        full = not await ev("document.querySelector('#pgFull').hidden")
+        await page.click('#pgFull')
+        check(full and await ev("document.querySelector('#pgFull').hidden"), 'лист: страница во весь экран, касание закрывает')
         raw = open(pdf_path, 'rb').read().decode('latin1')
         check(raw.startswith('%PDF') and re.search(r'pellitilaus-data:v\d+:[A-Za-z0-9_-]+', raw) is not None,
               'PDF содержит данные заказа')
@@ -351,7 +367,7 @@ async def run(url):
         await ev("location.hash='sheet'")
         await page.wait_for_timeout(1500)
         async with page.expect_download() as dl:
-            await page.click('#bPdf')
+            await page.click('#bLsMore'); await page.click('#bPdf')
         pdf2 = await (await dl.value).path()
         await ev("location.hash='order'")
         await page.wait_for_timeout(200)
@@ -408,7 +424,7 @@ async def run(url):
         await ev("location.hash='sheet'")
         await page.wait_for_timeout(1500)
         async with page.expect_download() as dl:
-            await page.click('#bPdf')
+            await page.click('#bLsMore'); await page.click('#bPdf')
         pdf3 = await (await dl.value).path()
         await ev("location.hash='order'")
         await page.wait_for_timeout(200)

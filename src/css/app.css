@@ -352,6 +352,23 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 .qty input{width:2.8em;border:0;border-radius:0;text-align:center;min-height:44px;padding:0 2px;font-weight:700;background:none}
 .oacts{grid-template-columns:minmax(0,1fr) auto;margin-top:0}
 .oacts .btn.pri{text-decoration:none}
+/* «Лист заказа» 2.0.0 */
+#v-sheet{max-width:820px;margin:0 auto}
+.lsrow{display:flex;align-items:center;gap:10px}
+.lsrow>.btn:first-child{flex:none;white-space:nowrap}
+.lsinfo{flex:1;min-width:0;color:var(--mute);font-size:14px;line-height:1.3}
+.lsrow .rb{flex:none;font-weight:700;font-family:"Fira Sans",Arial,sans-serif;font-size:18px;box-shadow:none}
+.lsrow .rb[aria-expanded=true]{background:var(--ink);color:var(--sheet)}
+.lshelp{background:var(--sheet);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0;color:var(--ink)}
+#v-sheet .status{margin:8px 0 0;font-size:14px;min-height:0}
+#v-sheet .status:empty{display:none}
+#v-sheet .pages{margin-top:12px}
+.pages img{cursor:zoom-in}
+.pgfull{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);overflow:auto;cursor:zoom-out;padding:10px 0 40px}
+.pgfull img{display:block;width:min(1400px,200vw);max-width:none;margin:0 auto;background:#fff}
+@media(min-width:900px){.pgfull img{width:min(1400px,96vw)}}
+.pgfull p{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px;text-align:center;color:#fff;background:rgba(0,0,0,.6);font-size:14px}
 @media(max-height:700px){.fig{height:clamp(150px,30vh,210px)}.rd{padding:2px 2px 4px}.rd b{font-size:19px}}
 @media(max-width:360px){.ohit{grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding:8px 10px}.f{grid-template-columns:5.6em minmax(0,1fr)}.pill{padding:0 8px}.bar .btn{padding:0 12px;font-size:16px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g3 .fl:last-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.bs{animation:none}.seg3 button.flash{animation:none}}
+body.bsopen{overflow:hidden}

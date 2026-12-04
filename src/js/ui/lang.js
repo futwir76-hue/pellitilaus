@@ -13,7 +13,7 @@ function applyLang(){
   const th=$('#ithk');[...th.options].forEach(o=>o.textContent=`${fmt(num(o.value),1)} ${t('mm')}`);
   // материалы: подсказки и поле — на языке экрана (в позиции хранится ключ)
   $('#mats').innerHTML=Object.keys(MATS).map(k=>`<option value="${esc(MATS[k][S.lang])}">`).join('');if(document.activeElement!==$('#imat'))$('#imat').value=matName(S.item.mat);
-  $('#sLang').value=S.sheetLang;
+  renderLsTop();
   if(PREV&&!PREV.startsWith('__')){$('#oldWrap').hidden=false;$('#oldVer').href='v/'+PREV+'/';$('#oldVer').textContent=t('oldVer',{v:PREV})}
 }
 function setLang(l){if(!LANGS.includes(l)||l===S.lang)return;S.lang=l;applyLang();const ib=$('#instBar');if(!ib.hidden&&ib.dataset.k)$('#instTxt').textContent=t(ib.dataset.k);renderChips();renderEditor();renderTarget();renderGForm();renderRead();renderOrder();drawMain();skMode();if(SK.prof||SK.pts.length)skShow();status('');persist()}
