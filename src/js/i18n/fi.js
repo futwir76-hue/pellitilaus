@@ -283,7 +283,8 @@ const UI_FI={
  tooLong:'levyä pidempi, tarvitaan jatkos',
  sheetsTot:'Levyjä {w}×{l}',
  marks:'Taivutukset reunasta, mm',
- marksLeg:'↑ maalipinnan puolelle, ↓ toiselle puolelle, sisäkulma',
+ marksLeg:'taivutus = taivutuskulma koneella · ↑ maalipinnan puolelle, ↓ toiselle puolelle',
+ bendW:'taivutus',
  needLen:'Syötä kappaleen pituus',
  needQty:'Syötä määrä',
  noLen:'pituus puuttuu',
@@ -332,7 +333,7 @@ const UI_FI={
  wasteTot:'Levyhukka'
 };
 const SH_FI={mat:'Materiaali',cut:'Leikkauskaava',cutNote:'Levyt leikataan ensin kaistoiksi, sitten kaistat osiksi. Mitat mm, ei reunavaraa.',sheetNo:'Levy',waste:'hukka',strip:'kaista',sheetNos:'nro',cutRef:'ks. leikkauskaava',moreParts:n=>`+ ${n} muuta – ks. yhteenveto`,ovShort:'limitys',shape:'Muoto',partsT:'Osat',summary:'Yhteenveto',colLabel:'Merkintä',joint:'Jatkos',jointV:(n,l,o)=>`${n} osaa × ${l} mm, limitys ${o} mm`,sideV:'vasen',sideO:'oikea',sideY:'ylä',sideA:'ala',opening:'aukko',noGroup:'Ei ryhmää',labelsNote:'Merkintä: ryhmän tunnus + aukon nro + puoli (V vasen, O oikea, Y ylä, A ala)',title:'PELTILISTATILAUS',dims:'Kokonaismitat',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
- foot:['Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.','Taivutukset: etäisyys reunasta, ↑ taivutus maalipinnan puolelle, ↓ toiselle puolelle; kulma = sisäkulma.'],bends:'Taivutukset reunasta',sheets:'Levyt',perSheet:'kpl/levy',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsWord:n=>sheetsWord(n,'fi'),att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'};
+ foot:['Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.','Taivutus = taivutuskulma koneella, suluissa sisäkulma. ↑ maalipinnan puolelle, ↓ toiselle puolelle.'],bendW:'taivutus',bends:'Taivutukset reunasta',sheets:'Levyt',perSheet:'kpl/levy',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsWord:n=>sheetsWord(n,'fi'),att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'};
 const NAMES_FI={
  angle:'Kulmalista 50×50',
  corner:'Ulkonurkkalista taitteilla',

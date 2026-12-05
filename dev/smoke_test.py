@@ -118,7 +118,9 @@ async def run(url):
         strips = await ev("document.querySelector('#rStrips').textContent")
         check(strips.startswith('11'), 'деталей из листа 1250×2500 (отлив 220 × 1000 → 11)', strips)
         marks = await ev("document.querySelector('#rMarks').textContent")
-        check('30 ↑95°' in marks and '180 ↓75°' in marks, 'гибы от края', marks)
+        mk = marks.replace('\u00a0', ' ')  # внутри гиба — неразрывные пробелы
+        check('30 ↑ taivutus 85° (95°)' in mk and '180 ↓ taivutus 105° (75°)' in mk and '210 ↓ taite' in mk and '\u00a0' in marks,
+              'гибы от края: угол гиба, внутренний в скобках', mk)
         await page.click('#bAdd')
         check(await ev("document.querySelector('#ilen').value") == '' and await ev("document.querySelector('#bsOrder').hidden"),
               'длина сброшена после добавления, панель «В заказ» закрыта')

@@ -7,7 +7,7 @@ function orderText(){
   // 1) формы: одна форма — один раз, под ней все детали этой формы
   shapes.forEach(sh=>{const it=sh.it,c=sh.items[0].c,q=sh.items.reduce((a,e)=>a+e.c.q,0);sh.items.forEach(e=>SN.set(e.it,sh.no));
     out.push(`${s.shape} ${sh.no}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${matOr(it,L)}${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm} — ${fmt(q,0,L)} ${s.pcs}`);
-    out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);
+    out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L,s.bendW)}`);
     if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);
     out.push(`   ${s.partsT}: ${sh.items.map(e=>partEntry(e,L)).join('  ·  ')}`);
     out.push(`   ${s.sheets} ${shW()}×${shL()}: ${shapeNos(sh,ns,s)}`)});
@@ -79,7 +79,7 @@ async function renderPages(){
       [s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${fmt(q,0,L)} ${s.pcs}`,true,1],
       [it.mat?s.mat:s.color,[it.mat?matName(it.mat,L):'',it.color||(it.mat?'':'—'),`${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`].filter(Boolean).join('   ·   '),false,2],
       [s.sides,`${sidesText(it.prof,L)} ${s.mm}`,false,2],
-      [s.bends,marksText(it.prof,s.hem,L),true,3],
+      [s.bends,marksText(it.prof,s.hem,L,s.bendW),true,5],
       [`${s.sheets} ${shW()}×${shL()}`,shapeNos(sh,ns,s),false,1],
       [s.partsT,sh.items.map(e=>partEntry(e,L)),true,4]
     ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:Array.isArray(v)?listLines(x,v,cw-32-kw,mx,s):wrapT(x,v,cw-32-kw,mx)}})});

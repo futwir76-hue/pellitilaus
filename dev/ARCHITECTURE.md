@@ -31,7 +31,7 @@
 | `state.js` | состояние `S` |
 | `geometry.js` | `geom`, `vtx`, симметрия и «Выровнять» (`isSym`, `needLevel`, `levelRot`), «длинная сторона на месте» (`dirOf`, `longIdx`, `keepLong`), чертёж `svgProfile`, цвета `pageSvg` (лист) и `scrSvg` (экран) |
 | `dims.js` | габаритные размеры: `fixDims`, `dimVal`, `dimSolve` (с `sideRaw`, `withAng`, `roots`, `dimPair`), `dimShift` |
-| `calc.js` | `blank`, `perSheet`, `itemCalc`, `totals`, `bendMarks`, `marksText`, `sidesText`, `angText`, размер листа `shW`/`shL` |
+| `calc.js` | `blank`, `perSheet`, `itemCalc`, `totals`, `bendMarks`, `marksText` (подпись «70 ↑ гиб 60° (120°)», решение 33), `sidesText`, `angText`, размер листа `shW`/`shL` |
 | `groups.js` | группы деталей: `SIDES`, `grpList`, `grpById`, `grpNext`, метка `itemLabel`, порядок `orderedItems`, одинаковая форма `sameProf` / `sameAs`, `sanitizeGroups`, `itemGroupFields` |
 | `nest.js` | раскрой листа для всего заказа (решение 26): `nestPieces`, `nestPack` (полосы, FFDH), `nestOrder` (кэш, `byItem`), `nosText` |
 | `sketch.js` | распознавание наброска: `rdp`, `sketchRecognize` |

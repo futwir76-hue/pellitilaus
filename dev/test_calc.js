@@ -77,14 +77,18 @@ S.sheet = { w: 1250, l: 2500 };
 
 section('гибы от края');
 ok(eq(M.bendMarks(P('sill')), [{ pos: 30, A: 95, up: true }, { pos: 180, A: 75, up: false }, { pos: 210, A: 0, up: false }]), 'отлив: места, углы, направление', M.bendMarks(P('sill')));
-ok(M.marksText(P('sill'), 'taite', 'fi') === '30 ↑95°  ·  180 ↓75°  ·  210 ↓taite', 'отлив: текст (fi)', M.marksText(P('sill'), 'taite', 'fi'));
-ok(M.marksText(P('angle'), 'hem', 'en') === '50 ↓90°', 'уголок: окраска снаружи → ↓', M.marksText(P('angle'), 'hem', 'en'));
+ok(M.marksText(P('sill'), 'taite', 'fi', 'taivutus') === '30 ↑ taivutus 85° (95°)  ·  180 ↓ taivutus 105° (75°)  ·  210 ↓ taite', 'отлив: гиб на станке, внутренний в скобках, загиб через пробел (fi)', M.marksText(P('sill'), 'taite', 'fi', 'taivutus'));
+ok(M.marksText(P('angle'), 'hem', 'en', 'bend') === '50 ↓ bend 90°', 'уголок: окраска снаружи → ↓', M.marksText(P('angle'), 'hem', 'en', 'bend'));
 ok(eq(M.bendMarks(P('stepDrip')).map(m => [m.pos, m.A, m.up]), [[10, 0, false], [30, 150, true], [40, 150, false], [160, 90, false], [290, 90, true], [310, 150, false]]),
   'Г-отлив: шесть гибов', M.bendMarks(P('stepDrip')));
 ok(eq(M.bendMarks(P('hat')).map(m => m.pos), [30, 70, 120, 160]), 'шляпа: 30 / 70 / 120 / 160');
 ok(eq(M.bendMarks({ segs: [50, 50, 50], bends: [{ a: 180, d: 1 }, { a: 90, d: 1 }], paint: 1 }).map(m => m.pos), [100]), 'угол 180° — не гиб');
-ok(M.marksText({ segs: [80], bends: [], paint: 1 }, 'hem', 'en') === '—', 'без гибов — прочерк');
-ok(M.marksText({ segs: [12.5, 40], bends: [{ a: 90, d: 1 }], paint: 1 }, 'hem', 'ru') === '12,5 ↑90°', 'дробные мм с запятой (ru)');
+ok(M.marksText({ segs: [80], bends: [], paint: 1 }, 'hem', 'en', 'bend') === '—', 'без гибов — прочерк');
+ok(M.marksText({ segs: [12.5, 40], bends: [{ a: 90, d: 1 }], paint: 1 }, 'hem', 'ru', 'гиб') === '12,5 ↑ гиб 90°', 'дробные мм с запятой, 90° без скобок (ru)');
+{ const t = M.marksText({ segs: [70, 50, 40, 30, 10], bends: [{ a: 120, d: 1 }, { a: 90, d: 1 }, { a: 45, d: -1 }, { a: 0, d: 1 }], paint: 1 }, 'загиб', 'ru', 'гиб');
+  ok(t === '70 ↑ гиб 60° (120°)  ·  120 ↑ гиб 90°  ·  160 ↓ гиб 135° (45°)  ·  190 ↑ загиб', '120° / 90° / 45° / загиб', t); }
+{ const t = M.marksText({ segs: [10, 60, 10], bends: [{ a: 165, d: 1 }, { a: 165, d: -1 }], paint: 1 }, 'hem', 'en', 'bend');
+  ok(t === '10 ↑ bend 15° (165°)  ·  70 ↓ bend 15° (165°)', 'подгиб 165° — гиб 15°, внутренний в скобках', t); }
 
 section('геометрия и чертёж');
 const V = M.vtx(P('angle'));

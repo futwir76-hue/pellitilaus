@@ -28,7 +28,7 @@ function renderRead(){
   else if(L>Math.max(W,Lg)||num(S.item.parts)>=2&&splitLen(L,S.item.parts).n>1){const sp=splitLen(L,S.item.parts);if(!sp){st.className='warn';st.textContent=t('tooLong');wt.textContent=''}
     else{const pp=perSheet(b,sp.pl);st.className='';st.textContent=t('splitV',{n:sp.n,l:mmL(sp.pl)});wt.textContent=t('jointV',{o:mmL(sp.ov)})+' · '+t('sheetsFor',{q:fmt(q*sp.n),s:pp>0?sheetsWord(Math.ceil(q*sp.n/pp),S.lang):'—'})}}
   else{st.className='';st.textContent=t('perSheetV',{n:per});wt.textContent=t('sheetsFor',{q:fmt(q),s:sheetsWord(Math.ceil(q/per),S.lang)})}
-  $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang);
+  $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang,t('bendW')).split('  ·  ').map(m=>m.replace(/ /g,'\u00a0')).join('  ·  '); // гиб не рвётся при переносе
   $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,.5)*7.85,1)} ${t('kg')}`:'—';
   renderBar();
 }

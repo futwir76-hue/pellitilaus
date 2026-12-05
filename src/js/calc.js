@@ -22,6 +22,11 @@ function totals(){const a={q:0,jm:0,m2:0,kg:0,sheets:0,waste:0,unknown:false};
   S.order.items.forEach(it=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null)a.unknown=true});
   const ns=nestOrder();a.sheets=ns.sheets.length;a.waste=ns.waste;return a}
 const shapeSheets=sh=>Math.ceil(sh.items.reduce((a,e)=>a+(e.c.per>0?e.c.q*e.c.n/e.c.per:0),0)-1e-9);
-/* bend lines measured from the start edge (the dot), with direction relative to the painted side */
+/* bend lines measured from the start edge (the dot), with direction relative to the painted side;
+   A — внутренний угол (как на чертеже) */
 function bendMarks(p){const out=[];let pos=0;const n=p.segs.length,ps=p.paint<0?-1:1;for(let i=0;i<n-1;i++){pos+=Math.max(0,num(p.segs[i]));const b=p.bends[i];if(!b)continue;const A=Math.min(180,Math.max(0,num(b.a,90)));if(A>179.5)continue;out.push({pos,A,up:(b.d<0?-1:1)===ps})}return out}
-const marksText=(p,hem,lang)=>bendMarks(p).map(m=>`${fmtD(m.pos,lang)} ${m.up?'↑':'↓'}${m.A<1?hem:fmtD(m.A,lang)+'°'}`).join('  ·  ')||'—';
+/* «Гибы от края» (решение 33): главное число — угол гиба на станке 180 − A, внутренний в скобках (при 90° без скобок).
+   Подгиб 165° — тоже «гиб 15° (165°)»: шкалы 165 на станке нет. Загиб (A = 0) — «↓ загиб».
+   bw — слово «гиб» на языке экрана или листа. */
+const markText=(m,hem,lang,bw)=>m.A<1?hem:`${bw} ${fmtD(180-m.A,lang)}°${m.A===90?'':` (${fmtD(m.A,lang)}°)`}`;
+const marksText=(p,hem,lang,bw)=>bendMarks(p).map(m=>`${fmtD(m.pos,lang)} ${m.up?'↑':'↓'} ${markText(m,hem,lang,bw)}`).join('  ·  ')||'—';
