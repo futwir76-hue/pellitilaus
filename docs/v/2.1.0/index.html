@@ -156,7 +156,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .tplio{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .marks{margin:12px 0 0;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;font-size:15px}
 .marks b{font-variant-numeric:tabular-nums;word-spacing:2px}
-.marks .hint{display:block}
+.marks .hint,.pside .marks .hint{display:block;margin:2px 0 6px}
 .dim{padding:6px 0 10px;border-top:1px solid var(--line)}
 .dim.on .lab{color:var(--ink);font-weight:600}
 .dh{display:flex;align-items:center;gap:8px;justify-content:space-between}
@@ -387,7 +387,7 @@ body.bsopen{overflow:hidden}
 .iw:not(:empty)::before{content:" · "}
 </style>
 </head>
-<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v2.0.0 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.0</a></div>
+<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v2.1.0 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.1</a></div>
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -427,7 +427,7 @@ body.bsopen{overflow:hidden}
         <div class="chain" id="chain"></div>
         <div class="card" id="card"></div>
         <div class="tools3"><button class="btn" data-act="addSide" data-t="addSide"></button><button class="btn" data-act="undo" id="bUndo" data-t="undoS"></button><button class="btn more" data-act="pMore" data-ta="moreA">⋯</button></div>
-        <p class="marks"><span class="k" data-t="marks"></span><b id="rMarks">—</b><span class="hint" data-t="marksLeg"></span></p>
+        <p class="marks"><span class="k" data-t="marks"></span><span class="hint" data-t="marksLeg"></span><b id="rMarks">—</b></p>
         <p class="hint" data-t="tapHint"></p>
         <p class="leg"><span class="li"><i></i><span data-t="legPaint"></span></span> <span class="li"><i class="d"></i> <span data-t="legStart"></span></span></p>
       </section>
@@ -946,8 +946,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const PREV='1.19.1',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.0.0',DATA_V=2;
+const PREV='2.0.0',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.0',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
@@ -1242,7 +1242,8 @@ const UI_RU={
  tooLong:'длиннее листа, нужен стык',
  sheetsTot:'Листов {w}×{l}',
  marks:'Гибы от края, мм',
- marksLeg:'↑ к окрашенной стороне, ↓ от неё, угол внутренний',
+ marksLeg:'гиб — на сколько повернуть на станке · ↑ к окрашенной стороне, ↓ от неё',
+ bendW:'гиб',
  needLen:'Впиши длину детали',
  needQty:'Укажи количество',
  noLen:'нет длины',
@@ -1291,7 +1292,7 @@ const UI_RU={
  wasteTot:'Отход листа'
 };
 const SH_RU={mat:'Материал',cut:'Раскрой листов',cutNote:'Сначала листы режутся на полосы, потом полосы на детали. Размеры в мм, припуска на край нет.',sheetNo:'Лист',waste:'отход',strip:'полоса',sheetNos:'№',cutRef:'см. раскрой',moreParts:n=>`+ ещё ${n} — см. сводку`,ovShort:'нахл.',shape:'Форма',partsT:'Детали',summary:'Сводка заказа',colLabel:'Метка',joint:'Стык',jointV:(n,l,o)=>`${n} части × ${l} мм, нахлёст ${o} мм`,sideV:'лев.',sideO:'прав.',sideY:'верх',sideA:'низ',opening:'проём',noGroup:'Без группы',labelsNote:'Метка: код группы + № проёма + сторона (V лев., O прав., Y верх, A низ)',title:'ЗАКАЗ ЖЕСТЯНКИ',dims:'Габариты',page:'Стр.',site:'Объект',delivery:'Доставка',client:'Заказчик',contact:'Контакт',phone:'Телефон',total:'Итого',notes:'Примечание',pcs:'шт',jm:'пог. м',mm:'мм',m2:'м²',blank:'Развёртка',length:'Длина',color:'Цвет',thick:'Толщина',sides:'Размеры',angles:'Углы',note:'Прим.',hem:'загиб',profile:'Профиль',noColor:'цвет ?',
- foot:['Наружные размеры в мм, отсчёт от точки. Красная линия — окрашенная сторона. Загиб — 180°.','Гибы: расстояние от края, ↑ к окрашенной стороне, ↓ от неё; угол внутренний.'],bends:'Гибы от края',sheets:'Листы',perSheet:'шт/лист',tooLong:'длиннее листа, нужен стык',sheetsWord:n=>sheetsWord(n,'ru'),att:'Размеры наружные. Чертежи профилей в приложенном PDF.',file:'zakaz-zhestyanki'};
+ foot:['Наружные размеры в мм, отсчёт от точки. Красная линия — окрашенная сторона. Загиб — 180°.','Гиб — на сколько повернуть на станке, в скобках внутренний угол. ↑ к окрашенной стороне, ↓ от неё.'],bendW:'гиб',bends:'Гибы от края',sheets:'Листы',perSheet:'шт/лист',tooLong:'длиннее листа, нужен стык',sheetsWord:n=>sheetsWord(n,'ru'),att:'Размеры наружные. Чертежи профилей в приложенном PDF.',file:'zakaz-zhestyanki'};
 const NAMES_RU={
  angle:'Уголок 50×50',
  corner:'Наружный угол с загибами',
@@ -1599,7 +1600,8 @@ const UI_EN={
  tooLong:'longer than the sheet, needs a joint',
  sheetsTot:'Sheets {w}×{l}',
  marks:'Bends from the edge, mm',
- marksLeg:'↑ towards the painted side, ↓ away from it, inside angle',
+ marksLeg:'bend — how far to turn on the brake · ↑ towards the painted side, ↓ away from it',
+ bendW:'bend',
  needLen:'Enter the piece length',
  needQty:'Enter the quantity',
  noLen:'no length',
@@ -1648,7 +1650,7 @@ const UI_EN={
  wasteTot:'Sheet waste'
 };
 const SH_EN={mat:'Material',cut:'Cutting plan',cutNote:'Sheets are first cut into strips, then strips into parts. Sizes in mm, no edge allowance.',sheetNo:'Sheet',waste:'waste',strip:'strip',sheetNos:'no.',cutRef:'see cutting plan',moreParts:n=>`+ ${n} more — see summary`,ovShort:'overlap',shape:'Shape',partsT:'Parts',summary:'Order summary',colLabel:'Label',joint:'Joint',jointV:(n,l,o)=>`${n} pieces × ${l} mm, overlap ${o} mm`,sideV:'left',sideO:'right',sideY:'top',sideA:'bottom',opening:'opening',noGroup:'No group',labelsNote:'Label: group code + opening no. + side (V left, O right, Y top, A bottom)',title:'FLASHING ORDER',dims:'Overall dimensions',page:'Page',site:'Site',delivery:'Delivery',client:'Customer',contact:'Contact',phone:'Phone',total:'Total',notes:'Notes',pcs:'pcs',jm:'m',mm:'mm',m2:'m²',blank:'Blank width',length:'Length',color:'Colour',thick:'Thickness',sides:'Sides',angles:'Angles',note:'Note',hem:'hem',profile:'Profile',noColor:'colour ?',
- foot:['Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.','Bends: distance from the edge, ↑ towards the painted side, ↓ away from it; angle = inside angle.'],bends:'Bends from edge',sheets:'Sheets',perSheet:'pcs/sheet',tooLong:'longer than the sheet, needs a joint',sheetsWord:n=>sheetsWord(n,'en'),att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'};
+ foot:['Outside dimensions in mm, counted from the dot. Red line = painted side. Hem = 180° fold.','Bend = how far to turn on the brake, inside angle in brackets. ↑ towards the painted side, ↓ away from it.'],bendW:'bend',bends:'Bends from edge',sheets:'Sheets',perSheet:'pcs/sheet',tooLong:'longer than the sheet, needs a joint',sheetsWord:n=>sheetsWord(n,'en'),att:'Outside dimensions. Profile drawings in the attached PDF.',file:'flashing-order'};
 const NAMES_EN={
  angle:'Angle 50×50',
  corner:'Outside corner, hemmed',
@@ -1956,7 +1958,8 @@ const UI_FI={
  tooLong:'levyä pidempi, tarvitaan jatkos',
  sheetsTot:'Levyjä {w}×{l}',
  marks:'Taivutukset reunasta, mm',
- marksLeg:'↑ maalipinnan puolelle, ↓ toiselle puolelle, sisäkulma',
+ marksLeg:'taivutus = taivutuskulma koneella · ↑ maalipinnan puolelle, ↓ toiselle puolelle',
+ bendW:'taivutus',
  needLen:'Syötä kappaleen pituus',
  needQty:'Syötä määrä',
  noLen:'pituus puuttuu',
@@ -2005,7 +2008,7 @@ const UI_FI={
  wasteTot:'Levyhukka'
 };
 const SH_FI={mat:'Materiaali',cut:'Leikkauskaava',cutNote:'Levyt leikataan ensin kaistoiksi, sitten kaistat osiksi. Mitat mm, ei reunavaraa.',sheetNo:'Levy',waste:'hukka',strip:'kaista',sheetNos:'nro',cutRef:'ks. leikkauskaava',moreParts:n=>`+ ${n} muuta – ks. yhteenveto`,ovShort:'limitys',shape:'Muoto',partsT:'Osat',summary:'Yhteenveto',colLabel:'Merkintä',joint:'Jatkos',jointV:(n,l,o)=>`${n} osaa × ${l} mm, limitys ${o} mm`,sideV:'vasen',sideO:'oikea',sideY:'ylä',sideA:'ala',opening:'aukko',noGroup:'Ei ryhmää',labelsNote:'Merkintä: ryhmän tunnus + aukon nro + puoli (V vasen, O oikea, Y ylä, A ala)',title:'PELTILISTATILAUS',dims:'Kokonaismitat',page:'Sivu',site:'Työmaa',delivery:'Toimitus',client:'Tilaaja',contact:'Yhteyshenkilö',phone:'Puhelin',total:'Yhteensä',notes:'Lisätiedot',pcs:'kpl',jm:'jm',mm:'mm',m2:'m²',blank:'Levennys',length:'Pituus',color:'Väri',thick:'Paksuus',sides:'Mitat',angles:'Kulmat',note:'Huom.',hem:'taite',profile:'Profiili',noColor:'väri ?',
- foot:['Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.','Taivutukset: etäisyys reunasta, ↑ taivutus maalipinnan puolelle, ↓ toiselle puolelle; kulma = sisäkulma.'],bends:'Taivutukset reunasta',sheets:'Levyt',perSheet:'kpl/levy',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsWord:n=>sheetsWord(n,'fi'),att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'};
+ foot:['Mitat ovat ulkomittoja (mm), luettuna pisteestä alkaen. Punainen viiva = maalipinta. Taite = 180° kääntö.','Taivutus = taivutuskulma koneella, suluissa sisäkulma. ↑ maalipinnan puolelle, ↓ toiselle puolelle.'],bendW:'taivutus',bends:'Taivutukset reunasta',sheets:'Levyt',perSheet:'kpl/levy',tooLong:'levyä pidempi, tarvitaan jatkos',sheetsWord:n=>sheetsWord(n,'fi'),att:'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',file:'pellitilaus'};
 const NAMES_FI={
  angle:'Kulmalista 50×50',
  corner:'Ulkonurkkalista taitteilla',
@@ -2278,9 +2281,14 @@ function totals(){const a={q:0,jm:0,m2:0,kg:0,sheets:0,waste:0,unknown:false};
   S.order.items.forEach(it=>{const c=itemCalc(it);a.q+=c.q;a.jm+=c.jm;a.m2+=c.m2;a.kg+=c.kg;if(c.sheets==null)a.unknown=true});
   const ns=nestOrder();a.sheets=ns.sheets.length;a.waste=ns.waste;return a}
 const shapeSheets=sh=>Math.ceil(sh.items.reduce((a,e)=>a+(e.c.per>0?e.c.q*e.c.n/e.c.per:0),0)-1e-9);
-/* bend lines measured from the start edge (the dot), with direction relative to the painted side */
+/* bend lines measured from the start edge (the dot), with direction relative to the painted side;
+   A — внутренний угол (как на чертеже) */
 function bendMarks(p){const out=[];let pos=0;const n=p.segs.length,ps=p.paint<0?-1:1;for(let i=0;i<n-1;i++){pos+=Math.max(0,num(p.segs[i]));const b=p.bends[i];if(!b)continue;const A=Math.min(180,Math.max(0,num(b.a,90)));if(A>179.5)continue;out.push({pos,A,up:(b.d<0?-1:1)===ps})}return out}
-const marksText=(p,hem,lang)=>bendMarks(p).map(m=>`${fmtD(m.pos,lang)} ${m.up?'↑':'↓'}${m.A<1?hem:fmtD(m.A,lang)+'°'}`).join('  ·  ')||'—';
+/* «Гибы от края» (решение 33): главное число — угол гиба на станке 180 − A, внутренний в скобках (при 90° без скобок).
+   Подгиб 165° — тоже «гиб 15° (165°)»: шкалы 165 на станке нет. Загиб (A = 0) — «↓ загиб».
+   bw — слово «гиб» на языке экрана или листа. */
+const markText=(m,hem,lang,bw)=>m.A<1?hem:`${bw} ${fmtD(180-m.A,lang)}°${m.A===90?'':` (${fmtD(m.A,lang)}°)`}`;
+const marksText=(p,hem,lang,bw)=>bendMarks(p).map(m=>`${fmtD(m.pos,lang)} ${m.up?'↑':'↓'} ${markText(m,hem,lang,bw)}`).join('  ·  ')||'—';
 // ==== js/groups.js ====
 /* Группы деталей в заказе (без DOM): группа «Проёмы» (двери, окна: проём → детали по сторонам V/O/Y/A)
    или простая группа (детали по номерам). Хранение — необязательные поля: order.groups и у позиции g / o / side.
@@ -2487,7 +2495,7 @@ function renderRead(){
   else if(L>Math.max(W,Lg)||num(S.item.parts)>=2&&splitLen(L,S.item.parts).n>1){const sp=splitLen(L,S.item.parts);if(!sp){st.className='warn';st.textContent=t('tooLong');wt.textContent=''}
     else{const pp=perSheet(b,sp.pl);st.className='';st.textContent=t('splitV',{n:sp.n,l:mmL(sp.pl)});wt.textContent=t('jointV',{o:mmL(sp.ov)})+' · '+t('sheetsFor',{q:fmt(q*sp.n),s:pp>0?sheetsWord(Math.ceil(q*sp.n/pp),S.lang):'—'})}}
   else{st.className='';st.textContent=t('perSheetV',{n:per});wt.textContent=t('sheetsFor',{q:fmt(q),s:sheetsWord(Math.ceil(q/per),S.lang)})}
-  $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang);
+  $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang,t('bendW')).split('  ·  ').map(m=>m.replace(/ /g,'\u00a0')).join('  ·  '); // гиб не рвётся при переносе
   $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,.5)*7.85,1)} ${t('kg')}`:'—';
   renderBar();
 }
@@ -2890,7 +2898,7 @@ function orderText(){
   // 1) формы: одна форма — один раз, под ней все детали этой формы
   shapes.forEach(sh=>{const it=sh.it,c=sh.items[0].c,q=sh.items.reduce((a,e)=>a+e.c.q,0);sh.items.forEach(e=>SN.set(e.it,sh.no));
     out.push(`${s.shape} ${sh.no}. ${pname(it.prof,L)||s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b,L)} ${s.mm}, ${matOr(it,L)}${it.color||s.noColor}, ${fmt(num(it.t,.5),1,L)} ${s.mm} — ${fmt(q,0,L)} ${s.pcs}`);
-    out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L)}`);
+    out.push(`   ${s.sides} ${sidesText(it.prof,L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof,s.hem,L)}`);out.push(`   ${s.bends}: ${marksText(it.prof,s.hem,L,s.bendW)}`);
     if(it.prof.dims)out.push(`   ${s.dims}: ${it.prof.dims.map(d=>`${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof,d)*10)/10,L)} ${s.mm} (${d.a+1}–${d.b+1})`).join(', ')}`);
     out.push(`   ${s.partsT}: ${sh.items.map(e=>partEntry(e,L)).join('  ·  ')}`);
     out.push(`   ${s.sheets} ${shW()}×${shL()}: ${shapeNos(sh,ns,s)}`)});
@@ -2962,7 +2970,7 @@ async function renderPages(){
       [s.blank,`${fmtD(c.b,L)} ${s.mm}   ·   ${fmt(q,0,L)} ${s.pcs}`,true,1],
       [it.mat?s.mat:s.color,[it.mat?matName(it.mat,L):'',it.color||(it.mat?'':'—'),`${s.thick} ${fmt(num(it.t,.5),1,L)} ${s.mm}`].filter(Boolean).join('   ·   '),false,2],
       [s.sides,`${sidesText(it.prof,L)} ${s.mm}`,false,2],
-      [s.bends,marksText(it.prof,s.hem,L),true,3],
+      [s.bends,marksText(it.prof,s.hem,L,s.bendW),true,5],
       [`${s.sheets} ${shW()}×${shL()}`,shapeNos(sh,ns,s),false,1],
       [s.partsT,sh.items.map(e=>partEntry(e,L)),true,4]
     ].map(([k,v,b,mx])=>{x.font=`400 19px ${FT}`;const kw=x.measureText(k+' ').width;x.font=`${b?700:500} 21px ${FT}`;return{k,kw,b,ls:Array.isArray(v)?listLines(x,v,cw-32-kw,mx,s):wrapT(x,v,cw-32-kw,mx)}})});
