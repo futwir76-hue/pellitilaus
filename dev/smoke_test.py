@@ -113,6 +113,9 @@ async def run(url):
         await page.click('#bAdd')
         check(await ev("document.querySelector('#ilen').closest('label').classList.contains('err')"),
               'без длины позиция не добавляется')
+        await page.fill('#ilen', '40000'); await page.click('#bAdd')
+        check(await ev("document.querySelector('#ilen').value") == '40000' and '30' in await ev("document.querySelector('#toast').textContent"),
+              'длина больше 30 м не добавляется, подсказка с пределом')
         await page.fill('#ilen', '1000')
         await page.fill('#iqty', '12')
         strips = await ev("document.querySelector('#rStrips').textContent")

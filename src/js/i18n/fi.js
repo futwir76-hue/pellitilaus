@@ -287,6 +287,8 @@ const UI_FI={
  bendW:'taivutus',
  needLen:'Syötä kappaleen pituus',
  needQty:'Syötä määrä',
+ maxLen:'Kappaleen pituus enintään {n} mm',
+ maxQty:'Enintään {n} kpl',
  noLen:'pituus puuttuu',
  pdfOpen:'Avaa PDF:stä',
  pdfReplace:'Korvataanko nykyinen tilaus?',

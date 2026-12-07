@@ -1,6 +1,8 @@
 /* Утилиты и константы: короткие помощники, id, время, числа и форматирование. Без DOM, кроме $. */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// пределы чисел (dev/SECURITY.md, раздел 0): защита от зависания на огромных числах из PDF или с клавиатуры
+const LIM={len:30000,qty:999,seg:3000,t0:.3,t1:5};
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const PREV='__PREV__',OLD1='__OLD1__';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается

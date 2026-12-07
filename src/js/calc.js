@@ -9,7 +9,7 @@ function perSheet(b,len){if(!(b>0&&len>0))return 0;const W=shW(),Lg=shL();return
    длина части = (L + (n − 1)·нахлёст) / n, n — наименьшее, при котором часть влезает в лист. 3400 → 2 × 1800 */
 const shOv=()=>{const v=num(S.sheet.ov,200);return v>=0?v:200};
 // parts — «Частей» у позиции: 2…9 вручную (даже если влезает в лист), иначе авто; меньше нужного не бывает
-function splitLen(L,parts){const M=Math.max(shW(),shL()),ov=shOv(),k=Math.round(num(parts));
+function splitLen(L,parts){if(L>LIM.len)return null;const M=Math.max(shW(),shL()),ov=shOv(),k=Math.round(num(parts));
   if(!(L>M)){if(k>=2&&L>0){const pl=Math.ceil((L+(k-1)*ov)/k);if(pl>ov)return{n:k,pl,ov}}return{n:1,pl:L,ov:0}}
   if(ov>=M/2)return null;const n=Math.max(Math.ceil((L-ov)/(M-ov)),k>=2?k:1);return{n,pl:Math.ceil((L+(n-1)*ov)/n),ov}}
 function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),sp=splitLen(L,it.parts)||{n:1,pl:L,ov:0},n=sp.n,pl=sp.pl,m2=b*pl*n*q/1e6,per=perSheet(b,pl);

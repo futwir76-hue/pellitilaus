@@ -303,5 +303,14 @@ section('2.0.0: чертёж на экране — выделение, тонк�
   ok(s3.includes('stroke:var(--hv);stroke-width:12') && !s3.includes('--sel'), 'без selc — прежний вид (лист заказа не меняется)');
 }
 
+// пределы чисел (dev/SECURITY.md): огромные числа из PDF не подвешивают приложение
+{
+  const big = M.sanitizeItem({ prof: { segs: [1e9, 50], bends: [{ a: 90, d: 1 }] }, len: 1e15, qty: 1e9, t: 99 });
+  ok(big.len === 30000 && big.qty === 999 && big.t === 5 && big.prof.segs[0] === 3000, 'sanitizeItem: пределы длины, шт, толщины, стороны');
+  ok(M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1, t: 0 }).t === 0.5, 'толщина 0 → 0,5');
+  ok(M.splitLen(40000) === null && M.splitLen(30000) !== null, 'splitLen: длиннее 30 м — не считается');
+  const t0 = Date.now(); M.itemCalc && M.itemCalc({ prof: P('angle'), len: 1e15, qty: 1 }); ok(Date.now() - t0 < 200, 'itemCalc с огромной длиной не зависает');
+}
+
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
 process.exit(fails ? 1 : 0);

@@ -69,7 +69,7 @@ const A={
   lib(i){push();S.prof=clone(S.lib[i]);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
   saveLib(){libSave(clone(S.prof))},
-  add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}
+  add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}if(Lv>LIM.len){fieldErr('ilen');toast(t('maxLen',{n:fmt(LIM.len,0)}));return}if(Qv>LIM.qty){fieldErr('iqty');toast(t('maxQty',{n:LIM.qty}));return}
     const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const mt=matKey(S.item.mat);if(mt)it.mat=mt;const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
     if(S.order.sample)S.order=newOrder();
     const g=grpById(S.item.g),open=!!g&&g.kind==='open';if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(open&&SIDES.includes(S.item.side))it.side=S.item.side}const wasEdit=S.editIdx>=0;

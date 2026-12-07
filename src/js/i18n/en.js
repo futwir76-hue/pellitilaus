@@ -287,6 +287,8 @@ const UI_EN={
  bendW:'bend',
  needLen:'Enter the piece length',
  needQty:'Enter the quantity',
+ maxLen:'Piece length — at most {n} mm',
+ maxQty:'At most {n} pcs',
  noLen:'no length',
  pdfOpen:'Open from PDF',
  pdfReplace:'Replace the current order?',
