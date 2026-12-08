@@ -28,7 +28,8 @@ function edgeAdd(p,e,kind){const d=-p.paint,n=p.segs.length-1,nek=kind==='nek',a
   else{if(nek)p.segs[n]=num(p.segs[n])-10;p.bends.splice(n,0,{a,d});p.segs.push(10)}}
 // крайняя сторона, из которой берётся подгиб (если на краю уже загиб/подгиб — сторона за ним)
 function edgeBase(p,e){const n=p.segs.length-1,i=e==='s'?0:n;return edgeKind(p,i)?num(p.segs[e==='s'?1:n-1])+(edgeKind(p,i)==='nek'?10:0):num(p.segs[i])}
-const nekFits=(p,e)=>edgeBase(p,e)>20;
+// подгиб ставится, если крайняя сторона ≥ 20 мм (останется ≥ 10 мм); 19 и меньше — нельзя
+const nekFits=(p,e)=>edgeBase(p,e)>=20;
 function edgeToggle(e,kind){const p=S.prof,i=e==='s'?0:p.segs.length-1,cur=edgeKind(p,i);
   if(kind==='nek'&&cur!=='nek'&&!nekFits(p,e)){toast(t('nekShort'));return}
   push();if(cur)edgeDel(p,i);if(kind&&cur!==kind)edgeAdd(p,e,kind);profChanged(true)}

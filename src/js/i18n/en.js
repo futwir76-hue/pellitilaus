@@ -22,7 +22,7 @@ const UI_EN={
  edgeAng:'Angle',
  edgeHNone:'An edge has either a hem or a kink — choosing one removes the other.',
  edgeHHem:'Hem 180° — a separate strip (usually 10 mm), added to the blank width.',
- edgeHNek:'Kink 165°: 10 mm is taken from the edge side, the blank width stays the same. Edge side ≤ 20 mm — not possible.',
+ edgeHNek:'Kink 165°: 10 mm is taken from the edge side, the blank width stays the same. Edge side under 20 mm — not possible.',
  cLen:'Length',
  cBend:'Bend {i}–{j}',
  cDir:'Bend direction',
@@ -184,7 +184,7 @@ const UI_EN={
  addSide:'+ Side',
  
  
- nekShort:'Edge side too short: a 10 mm kink needs more than 20 mm',
+ nekShort:'Edge side too short: a 10 mm kink needs at least 20 mm',
  mirror:'Mirror',
  rot:'Rotate view',
  level:'Level view',

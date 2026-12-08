@@ -425,6 +425,29 @@ async def run(url):
               and p3['bends'][0]['a'] == 165 and p3['bends'][-1]['a'] == 165, 'nekkaus: в начале и в конце, развёртка та же', str(sg3))
         pr = "[...document.querySelectorAll('#chain .ch.end')].map(b=>b.getAttribute('aria-label')).join('|')"
         check(await ev(pr) == 'Начало профиля: подгиб|Конец профиля: подгиб', 'nekkaus: фишки краёв в цепочке', await ev(pr))
+        # граница: крайняя сторона 20 мм — подгиб можно, 19 мм — нельзя
+        await edge('s', '')
+        await edge('e', '')
+        async def nek_at(mm):
+            await page.click('#chain [data-act=selSide][data-i="0"]')
+            await page.fill('#L0', str(mm))
+            await page.dispatch_event('#L0', 'change')
+            await ev("document.activeElement.blur()")
+            await edge('s', 'nek')
+            pp = await sv()
+            ok = pp['bends'][0]['a'] == 165 and float(pp['segs'][0]) == 10
+            if ok:
+                await edge('s', '')
+            return ok, float((await sv())['segs'][0])
+        n20, n19 = await nek_at(20), await nek_at(19)
+        check(n20 == (True, 20) and n19 == (False, 19), 'nekkaus: 20 мм можно, 19 мм нельзя', f'{n20} / {n19}')
+        await page.click('#chain [data-act=selSide][data-i="0"]')
+        await page.fill('#L0', str(sg0[0]).rstrip('0').rstrip('.'))
+        await page.dispatch_event('#L0', 'change')
+        await ev("document.activeElement.blur()")
+        check((await sv())['segs'] == p0['segs'], 'nekkaus: профиль после проверки границы как был')
+        await edge('s', 'nek')
+        await edge('e', 'nek')
         # «нет» в карточке края снимает подгиб, развёртка и вид как были
         await edge('s', '')
         await edge('e', '')

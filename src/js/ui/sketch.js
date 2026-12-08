@@ -74,9 +74,9 @@ function skFromPts(){const V=SK.v.map(([x,y])=>[x,-y]);if(V.length<2)return null
   return{key:'',name:'',segs,bends,paint:-1,rot:((Math.round(G[0].h/RAD/st)*st)%360+360)%360,_h:G.map(g=>g.h/RAD)}}
 // лицевая (окрашенная) сторона — та, что смотрит вверх: сумма длин × «вверх-составляющая» левой нормали
 function skUpPaint(b){const g=geom({...b,segs:b.segs.map(v=>num(v)),bends:b.bends});let up=0;g.G.forEach(s=>up+=s.L*Math.cos(s.h));return up>=0?1:-1}
-// подгиб 165° берёт 10 мм из крайней стороны (развёртка та же), ставится, только если сторона длиннее 20 мм
-// подгиб берёт свою полосу из крайней стороны (размер снаружи не меняется); сторона должна остаться длиннее 10 мм
-const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>(SK.el[i]!=null?SK.el[i]:10)+10;
+// подгиб 165° берёт 10 мм из крайней стороны (развёртка та же), ставится, если сторона не короче 20 мм (19 — нельзя)
+// подгиб берёт свою полосу из крайней стороны (размер снаружи не меняется); сторона должна остаться не короче 10 мм
+const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>(SK.el[i]!=null?SK.el[i]:10)+10-1e-9;
 // полоса (SK.el) и угол (SK.ea) края правятся в карточке края, как поля стороны в 1.19; по умолчанию 10 мм и 0° / 165°
 function skHems(b){const p=clone(b),L=e=>SK.el[e]!=null?SK.el[e]:10,A=(e,a)=>SK.ea[e]!=null?SK.ea[e]:a;
   if(SK.hs){p.segs.unshift(L('s'));p.bends.unshift({a:A('s',0),d:SK.hs});p.rot=(p.rot+180)%360}
@@ -122,7 +122,7 @@ function skSetGrid(n){if(!SK_GRIDS.includes(n)||n===S.skGrid)return;const o=S.sk
   skBuild()}
 // края: e — 's' начало / 'e' конец, k — '' нет / 'hem' загиб / 'nek' подгиб; новый край — на изнанку
 function skEdgeSet(e,k){const H='h'+e,N='n'+e,was=skShiftS(),d=SK[H]||SK[N]||(SK.base?-SK.base.paint:1);
-  if(k==='nek'&&!SK[N]&&SK.base&&num(SK.base.segs[e==='e'?SK.base.segs.length-1:0])<=20){toast(t('nekShort'));return}
+  if(k==='nek'&&!SK[N]&&SK.base&&num(SK.base.segs[e==='e'?SK.base.segs.length-1:0])<20){toast(t('nekShort'));return}
   SK[H]=SK[N]=0;delete SK.el[e];delete SK.ea[e];if(k==='hem')SK[H]=d;else if(k==='nek')SK[N]=d;
   if(e==='s')SK.sel+=skShiftS()-was;skBuild()}
 const skEdgeK=e=>SK['h'+e]?'hem':SK['n'+e]&&skNekFits(SK.base,e)?'nek':'';
