@@ -6,9 +6,9 @@
 <title>Pellitilaus</title>
 <meta name="theme-color" content="#1c2125">
 <meta name="description" content="Flashing order tool: draw sheet-metal profiles, build an order, export a PDF. Works offline.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pellitilaus">
@@ -387,7 +387,7 @@ body.bsopen{overflow:hidden}
 .iw:not(:empty)::before{content:" · "}
 </style>
 </head>
-<body>
+<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v2.1.1 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.2</a></div>
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -944,10 +944,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 /* Утилиты и константы: короткие помощники, id, время, числа и форматирование. Без DOM, кроме $. */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// пределы чисел (dev/SECURITY.md, раздел 0): защита от зависания на огромных числах из PDF или с клавиатуры
+const LIM={len:30000,qty:999,seg:3000,t0:.3,t1:5};
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const PREV='2.0.0',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.0',DATA_V=2;
+const PREV='2.1.0',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.1',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
@@ -1246,6 +1248,8 @@ const UI_RU={
  bendW:'гиб',
  needLen:'Впиши длину детали',
  needQty:'Укажи количество',
+ maxLen:'Длина детали — не больше {n} мм',
+ maxQty:'Не больше {n} шт',
  noLen:'нет длины',
  pdfOpen:'Открыть из PDF',
  pdfReplace:'Заменить текущий заказ?',
@@ -1604,6 +1608,8 @@ const UI_EN={
  bendW:'bend',
  needLen:'Enter the piece length',
  needQty:'Enter the quantity',
+ maxLen:'Piece length — at most {n} mm',
+ maxQty:'At most {n} pcs',
  noLen:'no length',
  pdfOpen:'Open from PDF',
  pdfReplace:'Replace the current order?',
@@ -1962,6 +1968,8 @@ const UI_FI={
  bendW:'taivutus',
  needLen:'Syötä kappaleen pituus',
  needQty:'Syötä määrä',
+ maxLen:'Kappaleen pituus enintään {n} mm',
+ maxQty:'Enintään {n} kpl',
  noLen:'pituus puuttuu',
  pdfOpen:'Avaa PDF:stä',
  pdfReplace:'Korvataanko nykyinen tilaus?',
@@ -2268,7 +2276,7 @@ function perSheet(b,len){if(!(b>0&&len>0))return 0;const W=shW(),Lg=shL();return
    длина части = (L + (n − 1)·нахлёст) / n, n — наименьшее, при котором часть влезает в лист. 3400 → 2 × 1800 */
 const shOv=()=>{const v=num(S.sheet.ov,200);return v>=0?v:200};
 // parts — «Частей» у позиции: 2…9 вручную (даже если влезает в лист), иначе авто; меньше нужного не бывает
-function splitLen(L,parts){const M=Math.max(shW(),shL()),ov=shOv(),k=Math.round(num(parts));
+function splitLen(L,parts){if(L>LIM.len)return null;const M=Math.max(shW(),shL()),ov=shOv(),k=Math.round(num(parts));
   if(!(L>M)){if(k>=2&&L>0){const pl=Math.ceil((L+(k-1)*ov)/k);if(pl>ov)return{n:k,pl,ov}}return{n:1,pl:L,ov:0}}
   if(ov>=M/2)return null;const n=Math.max(Math.ceil((L-ov)/(M-ov)),k>=2?k:1);return{n,pl:Math.ceil((L+(n-1)*ov)/n),ov}}
 function itemCalc(it){const b=blank(it.prof),L=num(it.len),q=num(it.qty),th=num(it.t,.5),sp=splitLen(L,it.parts)||{n:1,pl:L,ov:0},n=sp.n,pl=sp.pl,m2=b*pl*n*q/1e6,per=perSheet(b,pl);
@@ -2441,8 +2449,8 @@ function sheetOf(r){const o={w:num(r.w),l:num(r.l)},ov=num(r.ov,-1);if(r.ov!=nul
 function persist(){S.ts=Date.now();Store.save(dataObj())}
 function fixProf(p){if(!Array.isArray(p.segs)||!p.segs.length)p.segs=[50];if(!Array.isArray(p.bends))p.bends=[];p.bends=p.bends.slice(0,p.segs.length-1);while(p.bends.length<p.segs.length-1)p.bends.push({a:90,d:1});p.paint=p.paint<0?-1:1;fixDims(p)}
 const str=(v,n)=>String(v??'').slice(0,n);
-function sanitizeProf(raw){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)return null;const p={key:typeof raw.key==='string'?raw.key.slice(0,20):'',name:str(raw.name,80),segs:raw.segs.slice(0,40).map(v=>Math.max(0,num(v))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};if(Array.isArray(raw.dims))p.dims=raw.dims.slice(0,12).map(d=>({a:d&&d.a,b:d&&d.b,ax:d&&d.ax,s:d&&d.s,k:d&&d.k}));fixProf(p);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;return p}
-function sanitizeItem(raw){const prof=raw&&sanitizeProf(raw.prof);if(!prof)return null;const it={prof,len:Math.max(0,num(raw.len)),qty:Math.max(1,Math.round(num(raw.qty,1))),color:str(raw.color,40),t:num(raw.t,.5)||.5,note:str(raw.note,200)};const mt=matKey(raw.mat);if(mt)it.mat=mt;if(typeof raw.id==='string'&&raw.id.length<=64)it.id=raw.id;if(typeof raw.createdAt==='string')it.createdAt=raw.createdAt.slice(0,40);const pt=Math.round(num(raw.parts));if(pt>=2&&pt<=9)it.parts=pt;return itemGroupFields(it,raw)}
+function sanitizeProf(raw){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)return null;const p={key:typeof raw.key==='string'?raw.key.slice(0,20):'',name:str(raw.name,80),segs:raw.segs.slice(0,40).map(v=>Math.min(LIM.seg,Math.max(0,num(v)))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};if(Array.isArray(raw.dims))p.dims=raw.dims.slice(0,12).map(d=>({a:d&&d.a,b:d&&d.b,ax:d&&d.ax,s:d&&d.s,k:d&&d.k}));fixProf(p);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;return p}
+function sanitizeItem(raw){const prof=raw&&sanitizeProf(raw.prof);if(!prof)return null;const it={prof,len:Math.min(LIM.len,Math.max(0,num(raw.len))),qty:Math.min(LIM.qty,Math.max(1,Math.round(num(raw.qty,1)))),color:str(raw.color,40),t:Math.min(LIM.t1,Math.max(LIM.t0,num(raw.t,.5)||.5)),note:str(raw.note,200)};const mt=matKey(raw.mat);if(mt)it.mat=mt;if(typeof raw.id==='string'&&raw.id.length<=64)it.id=raw.id;if(typeof raw.createdAt==='string')it.createdAt=raw.createdAt.slice(0,40);const pt=Math.round(num(raw.parts));if(pt>=2&&pt<=9)it.parts=pt;return itemGroupFields(it,raw)}
 // ==== js/ui/lang.js ====
 /* Тема и язык интерфейса: тексты по data-t, переключение языка. */
 // тема: '' — как в системе, 'light' / 'dark' — выбрана кнопкой
@@ -2781,7 +2789,7 @@ const A={
   lib(i){push();S.prof=clone(S.lib[i]);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
   saveLib(){libSave(clone(S.prof))},
-  add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}
+  add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}if(Lv>LIM.len){fieldErr('ilen');toast(t('maxLen',{n:fmt(LIM.len,0)}));return}if(Qv>LIM.qty){fieldErr('iqty');toast(t('maxQty',{n:LIM.qty}));return}
     const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const mt=matKey(S.item.mat);if(mt)it.mat=mt;const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
     if(S.order.sample)S.order=newOrder();
     const g=grpById(S.item.g),open=!!g&&g.kind==='open';if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(open&&SIDES.includes(S.item.side))it.side=S.item.side}const wasEdit=S.editIdx>=0;
@@ -3352,7 +3360,7 @@ function start(){
   const d=Store.load();if(d)apply(d);else withIds(S.order);$('#ver').textContent=APP_VERSION;renderAll();route();
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)applyTheme()})}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))Promise.resolve().catch(()=>{});
   /* install hints */
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   let dismissed=false;try{dismissed=localStorage.getItem(KEY+'.inst')==='1'}catch(e){}
