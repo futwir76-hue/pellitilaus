@@ -76,13 +76,13 @@ function skFromPts(){const V=SK.v.map(([x,y])=>[x,-y]);if(V.length<2)return null
 function skUpPaint(b){const g=geom({...b,segs:b.segs.map(v=>num(v)),bends:b.bends});let up=0;g.G.forEach(s=>up+=s.L*Math.cos(s.h));return up>=0?1:-1}
 // подгиб 165° берёт 10 мм из крайней стороны (развёртка та же), ставится, если сторона не короче 20 мм (19 — нельзя)
 // подгиб берёт свою полосу из крайней стороны (размер снаружи не меняется); сторона должна остаться не короче 10 мм
-const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>(SK.el[i]!=null?SK.el[i]:10)+10-1e-9;
+const skNekFits=(b,i)=>!b||nekOk(b.segs[i==='e'?b.segs.length-1:0],SK.el[i]!=null?SK.el[i]:EDGE.w); // правило — nekOk в util.js
 // полоса (SK.el) и угол (SK.ea) края правятся в карточке края, как поля стороны в 1.19; по умолчанию 10 мм и 0° / 165°
-function skHems(b){const p=clone(b),L=e=>SK.el[e]!=null?SK.el[e]:10,A=(e,a)=>SK.ea[e]!=null?SK.ea[e]:a;
+function skHems(b){const p=clone(b),L=e=>SK.el[e]!=null?SK.el[e]:EDGE.w,A=(e,a)=>SK.ea[e]!=null?SK.ea[e]:a;
   if(SK.hs){p.segs.unshift(L('s'));p.bends.unshift({a:A('s',0),d:SK.hs});p.rot=(p.rot+180)%360}
-  else if(SK.ns&&skNekFits(b,'s')){p.segs[0]=num(p.segs[0])-L('s');p.segs.unshift(L('s'));p.bends.unshift({a:A('s',165),d:SK.ns});p.rot=((p.rot-15*SK.ns)%360+360)%360}
+  else if(SK.ns&&skNekFits(b,'s')){p.segs[0]=num(p.segs[0])-L('s');p.segs.unshift(L('s'));p.bends.unshift({a:A('s',EDGE.nekA),d:SK.ns});p.rot=((p.rot-(180-EDGE.nekA)*SK.ns)%360+360)%360}
   if(SK.he){p.segs.push(L('e'));p.bends.push({a:A('e',0),d:SK.he})}
-  else if(SK.ne&&skNekFits(b,'e')){const m=p.segs.length-1;p.segs[m]=num(p.segs[m])-L('e');p.segs.push(L('e'));p.bends.push({a:A('e',165),d:SK.ne})}
+  else if(SK.ne&&skNekFits(b,'e')){const m=p.segs.length-1;p.segs[m]=num(p.segs[m])-L('e');p.segs.push(L('e'));p.bends.push({a:A('e',EDGE.nekA),d:SK.ne})}
   return p}
 // j — сторона основы, которая остаётся на месте (по умолчанию самая длинная)
 function skBuild(j){let b=null;
@@ -122,7 +122,7 @@ function skSetGrid(n){if(!SK_GRIDS.includes(n)||n===S.skGrid)return;const o=S.sk
   skBuild()}
 // края: e — 's' начало / 'e' конец, k — '' нет / 'hem' загиб / 'nek' подгиб; новый край — на изнанку
 function skEdgeSet(e,k){const H='h'+e,N='n'+e,was=skShiftS(),d=SK[H]||SK[N]||(SK.base?-SK.base.paint:1);
-  if(k==='nek'&&!SK[N]&&SK.base&&num(SK.base.segs[e==='e'?SK.base.segs.length-1:0])<20){toast(t('nekShort'));return}
+  if(k==='nek'&&!SK[N]&&SK.base&&!nekOk(SK.base.segs[e==='e'?SK.base.segs.length-1:0])){toast(t('nekShort',nekTip()));return}
   SK[H]=SK[N]=0;delete SK.el[e];delete SK.ea[e];if(k==='hem')SK[H]=d;else if(k==='nek')SK[N]=d;
   if(e==='s')SK.sel+=skShiftS()-was;skBuild()}
 const skEdgeK=e=>SK['h'+e]?'hem':SK['n'+e]&&skNekFits(SK.base,e)?'nek':'';
@@ -142,7 +142,7 @@ function skEdgeChip(e){const k=skEdgeK(e),v=k==='hem'?t('hem'):k==='nek'?t('nek'
   return`<button class="ch end${SK.edge===e?' on':''}" data-act="skEdgeSel" data-e="${e}" aria-label="${esc(t(e==='s'?'edgeTS':'edgeTE'))}: ${esc(k?v:t('edgeNo'))}"><small>${esc(t(e==='s'?'edgeS':'edgeE'))}</small>${esc(v)}</button>`}
 function skChain(){const p=SK.prof,[a,b]=mainRange(p);let h=skEdgeChip('s');
   for(let i=a;i<=b;i++){const L=fmtD(num(p.segs[i]));h+=`<button class="ch${!SK.edge&&SK.sel===i?' on':''}" data-act="skSel" data-i="${i}" aria-label="${esc(t('side',{i:i+1}))}: ${esc(L)} ${esc(t('mm'))}"><small>${i+1}</small>${esc(L)}</button>`;
-    if(i<b){const bd=p.bends[i];h+=`<span class="ang">${num(bd.a)<1?esc(t('hem')):esc(fmtD(num(bd.a)))+'°'}${bd.d>0?'↶':'↷'}</span>`}}
+    if(i<b){const bd=p.bends[i];h+=`<span class="ang">${isHem(bd.a)?esc(t('hem')):esc(fmtD(num(bd.a)))+'°'}${bd.d>0?'↶':'↷'}</span>`}}
   $('#skChain').innerHTML=h+skEdgeChip('e')}
 // карточка как в «Профиле»: сторона (длина, угол после неё, куда гнуть) или край (нет / загиб / подгиб, ⇅)
 function skCard(){const p=SK.prof,[a,b]=mainRange(p),c=$('#skCard'),ae=document.activeElement;
@@ -153,7 +153,7 @@ function skCard(){const p=SK.prof,[a,b]=mainRange(p),c=$('#skCard'),ae=document.
     (k?`<div class="f"><label for="skEL">${esc(t('edgeStrip'))}</label><div class="in"><input id="skEL" data-sk="EL" inputmode="decimal" autocomplete="off" value="${esc(p.segs[e==='s'?0:p.segs.length-1])}"><span>${esc(t('mm'))}</span></div></div>
     <div class="f"><label for="skEA">${esc(t('edgeAng'))}</label><div class="in"><input id="skEA" data-sk="EA" inputmode="decimal" list="angs" autocomplete="off" value="${esc(p.bends[e==='s'?0:p.bends.length-1].a)}"><span>°</span></div></div>`:'')+
     (k?`<div class="f"><span>${esc(t('edgeFlipL'))}</span><div class="pills"><button class="pill" data-act="skEdgeFlip">${esc(t('edgeFlip'))}</button></div></div>`:'')+
-    `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone'))}</p>`;return}
+    `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone',nekTip()))}</p>`;return}
   const i=Math.min(b,Math.max(a,SK.sel)),bd=i<b?p.bends[i]:null;SK.sel=i;
   let h=`<div class="ctop"><h3>${esc(t('side',{i:i+1}))}</h3><div class="nav"><button class="btn" data-act="skCPrev" aria-label="${esc(t('sPrev'))}"${i>a?'':' disabled'}>‹</button><button class="btn" data-act="skCNext" aria-label="${esc(t('sNext'))}"${i<b?'':' disabled'}>›</button></div></div>
   <div class="f"><label for="skL">${esc(t('cLen'))}</label><div class="in"><input id="skL" data-sk="L" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[i])}"><span>${esc(t('mm'))}</span></div></div>`;

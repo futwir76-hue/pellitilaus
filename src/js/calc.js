@@ -1,9 +1,9 @@
 /* Расчёты: развёртка, гибы от края, расход листов (S.sheet), итоги заказа (S.order). Без DOM. */
 const blank=p=>p.segs.reduce((a,v)=>a+Math.max(0,num(v)),0);
-const angText=(p,hem,lang)=>p.bends.slice(0,p.segs.length-1).map(b=>num(b.a)<1?hem:fmtD(num(b.a),lang)+'°').join(' / ')||'—';
+const angText=(p,hem,lang)=>p.bends.slice(0,p.segs.length-1).map(b=>isHem(b.a)?hem:fmtD(num(b.a),lang)+'°').join(' / ')||'—';
 const sidesText=(p,lang)=>p.segs.map(v=>fmtD(num(v),lang)).join(' / ');
 /* sheet use: strips are cut along either side of the sheet, whichever gives more pieces */
-const shW=()=>num(S.sheet.w,1250)||1250,shL=()=>num(S.sheet.l,2500)||2500;
+const shW=()=>num(S.sheet.w,SHEET_DEF.w)||SHEET_DEF.w,shL=()=>num(S.sheet.l,SHEET_DEF.l)||SHEET_DEF.l;
 function perSheet(b,len){if(!(b>0&&len>0))return 0;const W=shW(),Lg=shL();return Math.max(Math.floor(W/b)*Math.floor(Lg/len),Math.floor(Lg/b)*Math.floor(W/len))}
 /* деталь длиннее листа делится на n равных частей со стыком внахлёст (S.sheet.ov, по умолчанию 200 мм):
    длина части = (L + (n − 1)·нахлёст) / n, n — наименьшее, при котором часть влезает в лист. 3400 → 2 × 1800 */

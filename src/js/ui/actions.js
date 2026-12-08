@@ -15,23 +15,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&BS.el)closeBs()});
 function libSave(p){delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))}
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
-// что уже стоит на крайней стороне i (0 — начало, последняя — конец): 'hem' загиб 180°, 'nek' подгиб 165° (полоса ≤ 20 мм)
-function edgeKind(p,i){const b=p.segs.length>1?p.bends[i===0?0:i-1]:null;if(!b)return'';if(num(b.a)<1)return'hem';if(num(b.a)===165&&num(p.segs[i])<=20)return'nek';return''}
+// что уже стоит на крайней стороне i (0 — начало, последняя — конец): 'hem' загиб 180°, 'nek' подгиб EDGE.nekA (полоса ≤ NEK_MIN)
+function edgeKind(p,i){const b=p.segs.length>1?p.bends[i===0?0:i-1]:null;if(!b)return'';if(isHem(b.a))return'hem';if(num(b.a)===EDGE.nekA&&num(p.segs[i])<=NEK_MIN)return'nek';return''}
 // загиб / подгиб на краю: кнопка работает как переключатель — нет → ставит, стоит этот → снимает,
 // стоит другой → заменяет. e: 's' начало / 'e' конец; новый ложится на изнанку (d = −paint)
 function edgeDel(p,i){const b=p.bends[i===0?0:i-1],nek=num(b.a)>=1;p.segs.splice(i,1);p.bends.splice(i===0?0:i-1,1);
-  if(i===0){p.rot=(((p.rot||0)+(nek?15*b.d:180))%360+360)%360}if(nek){const j=i===0?0:p.segs.length-1;p.segs[j]=num(p.segs[j])+10}
+  if(i===0){p.rot=(((p.rot||0)+(nek?(180-EDGE.nekA)*b.d:180))%360+360)%360}if(nek){const j=i===0?0:p.segs.length-1;p.segs[j]=num(p.segs[j])+EDGE.w}
   dimShift(p,(k,ty)=>ty>=2?(k===i?null:k>i?k-1:k):(k>i?k-1:k))}
 // в начале вид поворачивается (на 180° для загиба, на 15° для подгиба), чтобы профиль остался на месте
-function edgeAdd(p,e,kind){const d=-p.paint,n=p.segs.length-1,nek=kind==='nek',a=nek?165:0;
-  if(e==='s'){if(nek)p.segs[0]=num(p.segs[0])-10;p.segs.unshift(10);p.bends.unshift({a,d});p.rot=(((p.rot||0)+(nek?-15*d:180))%360+360)%360;dimShift(p,k=>k+1)}
-  else{if(nek)p.segs[n]=num(p.segs[n])-10;p.bends.splice(n,0,{a,d});p.segs.push(10)}}
+function edgeAdd(p,e,kind){const d=-p.paint,n=p.segs.length-1,nek=kind==='nek',a=nek?EDGE.nekA:0,w=EDGE.w;
+  if(e==='s'){if(nek)p.segs[0]=num(p.segs[0])-w;p.segs.unshift(w);p.bends.unshift({a,d});p.rot=(((p.rot||0)+(nek?-(180-EDGE.nekA)*d:180))%360+360)%360;dimShift(p,k=>k+1)}
+  else{if(nek)p.segs[n]=num(p.segs[n])-w;p.bends.splice(n,0,{a,d});p.segs.push(w)}}
 // крайняя сторона, из которой берётся подгиб (если на краю уже загиб/подгиб — сторона за ним)
-function edgeBase(p,e){const n=p.segs.length-1,i=e==='s'?0:n;return edgeKind(p,i)?num(p.segs[e==='s'?1:n-1])+(edgeKind(p,i)==='nek'?10:0):num(p.segs[i])}
-// подгиб ставится, если крайняя сторона ≥ 20 мм (останется ≥ 10 мм); 19 и меньше — нельзя
-const nekFits=(p,e)=>edgeBase(p,e)>=20;
+function edgeBase(p,e){const n=p.segs.length-1,i=e==='s'?0:n;return edgeKind(p,i)?num(p.segs[e==='s'?1:n-1])+(edgeKind(p,i)==='nek'?EDGE.w:0):num(p.segs[i])}
+const nekFits=(p,e)=>nekOk(edgeBase(p,e)); // правило — nekOk в util.js
 function edgeToggle(e,kind){const p=S.prof,i=e==='s'?0:p.segs.length-1,cur=edgeKind(p,i);
-  if(kind==='nek'&&cur!=='nek'&&!nekFits(p,e)){toast(t('nekShort'));return}
+  if(kind==='nek'&&cur!=='nek'&&!nekFits(p,e)){toast(t('nekShort',nekTip()));return}
   push();if(cur)edgeDel(p,i);if(kind&&cur!==kind)edgeAdd(p,e,kind);profChanged(true)}
 const A={
   // новая сторона — после последней основной (перед загибом / подгибом на конце), сразу выбрана

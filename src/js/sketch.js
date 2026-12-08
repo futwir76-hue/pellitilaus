@@ -45,10 +45,10 @@ function sketchRecognize(raw){
   G.forEach(g=>g.h=snapH(g.h));for(let i=0;i<G.length-1;)if(Math.abs(turn(G[i],G[i+1]))<1){G[i].l+=G[i+1].l;G.splice(i+1,1)}else i++;
   const segs=[],bends=[];
   const big=Math.max(...G.map(g=>g.l)),est=l=>Math.max(5,Math.round(l/big*100/5)*5);
-  if(hemS){segs.push(10);bends.push({a:0,d:hemS.d})}
+  if(hemS){segs.push(EDGE.w);bends.push({a:0,d:hemS.d})}
   G.forEach((g,i)=>{segs.push(est(g.l));if(i<G.length-1){const tt=turn(g,G[i+1]),A=180-Math.abs(tt);
     bends.push({a:A<25?0:Math.round(A),d:tt>0?1:-1})}});
-  if(hemE){bends.push({a:0,d:hemE.d});segs.push(10)}
+  if(hemE){bends.push({a:0,d:hemE.d});segs.push(EDGE.w)}
   // вид: направление первой стороны, округлено до 15°; при загибе в начале первая сторона идёт назад
   let rot=Math.round(G[0].h/RAD)+(hemS?180:0);rot=((rot%360)+360)%360;
   return{key:'',name:'',segs,bends,paint:-1,rot,_pts:V.map(([x,y])=>[x,-y]),_hs:hemS?hemS.d:0,_he:hemE?hemE.d:0}}

@@ -24,7 +24,7 @@
 | Файл | Что внутри |
 |---|---|
 | **Без DOM** | |
-| `util.js` | `$`, `esc`, `num`, `clone`, `uid`, `now`, константы (`KEY`, `DATA_V`, `APP_VERSION`, `ALV`, `LANGS`, `RAD`, `PREV`, `OLD1`), `LOCALE`, `fill`, `fmt`, `fmtD` |
+| `util.js` | `$`, `esc`, `num`, `clone`, `uid`, `now`, константы (`KEY`, `DATA_V`, `APP_VERSION`, `ALV`, `LANGS`, `RAD`, `PREV`, `OLD1`), правила гибки и значения по умолчанию (`EDGE`, `NEK_MIN`, `nekOk`, `isHem`, `SHEET_DEF`, `T_DEF`, `nekTip` — решение 38), `LOCALE`, `fill`, `fmt`, `fmtD` |
 | `i18n/ru.js`, `en.js`, `fi.js` | словари одного языка: `UI_RU` (интерфейс, по ключу на строку), `SH_RU` (лист заказа), `NAMES_RU` (встроенные шаблоны) |
 | `i18n/i18n.js` | сборка `UI`, `SH`, `NAMES`, `MATS` из трёх языков; `t()`, `pname()`, материал `matKey` / `matName` / `matDens`, склонения `strips`, `sheetsWord` |
 | `presets.js` | `PRESETS`, `preset(i)`, пример заказа `sample()` |

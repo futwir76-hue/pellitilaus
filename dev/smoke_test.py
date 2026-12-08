@@ -440,6 +440,8 @@ async def run(url):
                 await edge('s', '')
             return ok, float((await sv())['segs'][0])
         n20, n19 = await nek_at(20), await nek_at(19)
+        tn = await ev("document.querySelector('#toast').textContent")
+        check('20' in tn and '10' in tn and '{' not in tn, 'nekkaus: подсказка берёт числа из правил', tn)
         check(n20 == (True, 20) and n19 == (False, 19), 'nekkaus: 20 мм можно, 19 мм нельзя', f'{n20} / {n19}')
         await page.click('#chain [data-act=selSide][data-i="0"]')
         await page.fill('#L0', str(sg0[0]).rstrip('0').rstrip('.'))

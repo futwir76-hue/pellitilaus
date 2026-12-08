@@ -5,6 +5,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const LIM={len:30000,qty:999,seg:3000,t0:.3,t1:5};
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
+/* Правила гибки и значения по умолчанию — ОДНО место для редактора, эскиза, расчёта и подсказок.
+   Поменял здесь — поменялось везде (и в текстах подсказок: они берут числа отсюда). */
+const EDGE={w:10,nekA:165,rest:10}; // полоса загиба/подгиба 10 мм; угол подгиба 165°; после подгиба от стороны остаётся ≥ 10 мм
+const NEK_MIN=EDGE.w+EDGE.rest;      // подгиб можно, если крайняя сторона ≥ 20 мм (19 — нельзя)
+const nekOk=(side,w=EDGE.w)=>num(side)>=w+EDGE.rest-1e-9; // хватит ли стороны на подгиб полосой w
+const isHem=a=>num(a)<1;             // загиб 180° хранится как угол 0
+const SHEET_DEF={w:1250,l:2500},T_DEF=.5; // лист и толщина по умолчанию
+const nekTip=()=>({w:EDGE.w,min:NEK_MIN}); // числа для подсказок про подгиб
 const PREV='__PREV__',OLD1='__OLD1__';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
 const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='__VERSION__',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};

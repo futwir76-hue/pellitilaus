@@ -29,7 +29,7 @@ function renderRead(){
     else{const pp=perSheet(b,sp.pl);st.className='';st.textContent=t('splitV',{n:sp.n,l:mmL(sp.pl)});wt.textContent=t('jointV',{o:mmL(sp.ov)})+' · '+t('sheetsFor',{q:fmt(q*sp.n),s:pp>0?sheetsWord(Math.ceil(q*sp.n/pp),S.lang):'—'})}}
   else{st.className='';st.textContent=t('perSheetV',{n:per});wt.textContent=t('sheetsFor',{q:fmt(q),s:sheetsWord(Math.ceil(q/per),S.lang)})}
   $('#rMarks').textContent=marksText(S.prof,t('hem'),S.lang,t('bendW')).split('  ·  ').map(m=>m.replace(/ /g,'\u00a0')).join('  ·  '); // гиб не рвётся при переносе
-  $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,.5)*7.85,1)} ${t('kg')}`:'—';
+  $('#rPiece').textContent=L>0?`${fmt(m2,2)} ${t('m2')} · ${fmt(m2*num(S.item.t,T_DEF)*7.85,1)} ${t('kg')}`:'—';
   renderBar();
 }
 /* шаблоны — в нижней панели: встроенные, свои (× удалить), импорт / экспорт файлом */
@@ -42,7 +42,7 @@ function edgeChip(e){const E=edgeAt(S.prof,e),v=E.k==='hem'?t('hem'):E.k==='nek'
   return`<button class="ch end${PS.edge===e?' on':''}" data-act="selEdge" data-e="${e}" aria-label="${esc(t(e==='s'?'edgeTS':'edgeTE'))}: ${esc(E.k?v:t('edgeNo'))}"><small>${esc(t(e==='s'?'edgeS':'edgeE'))}</small>${esc(v)}</button>`}
 function renderChain(){const p=S.prof,[a,b]=mainRange(p);let h=edgeChip('s');
   for(let i=a;i<=b;i++){const L=fmtD(num(p.segs[i]));h+=`<button class="ch${!PS.edge&&PS.sel===i?' on':''}" data-act="selSide" data-i="${i}" aria-label="${esc(t('side',{i:i+1}))}: ${esc(L)} ${esc(t('mm'))}"><small>${i+1}</small>${esc(L)}</button>`;
-    if(i<b){const bd=p.bends[i];h+=`<span class="ang">${num(bd.a)<1?esc(t('hem')):esc(fmtD(num(bd.a)))+'°'}${bd.d>0?'↶':'↷'}</span>`}}
+    if(i<b){const bd=p.bends[i];h+=`<span class="ang">${isHem(bd.a)?esc(t('hem')):esc(fmtD(num(bd.a)))+'°'}${bd.d>0?'↶':'↷'}</span>`}}
   $('#chain').innerHTML=h+edgeChip('e')}
 /* карточка: одна сторона (длина, угол после неё, куда гнуть) или край (нет / загиб / подгиб, перевернуть) */
 function renderCard(){const p=S.prof,n=p.segs.length-1,[a,b]=mainRange(p),c=$('#card'),ae=document.activeElement;
@@ -54,7 +54,7 @@ function renderCard(){const p=S.prof,n=p.segs.length-1,[a,b]=mainRange(p),c=$('#
     (k?`<div class="f"><label for="L${E.i}">${esc(t('edgeStrip'))}</label><div class="in"><input id="L${E.i}" data-k="L" data-i="${E.i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[E.i])}"><span>${esc(t('mm'))}</span></div></div>
     <div class="f"><label for="A${E.b}">${esc(t('edgeAng'))}</label><div class="in"><input id="A${E.b}" data-k="A" data-i="${E.b}" inputmode="decimal" list="angs" autocomplete="off" value="${esc(p.bends[E.b].a)}"><span>°</span></div></div>`:'')+
     (k?`<div class="f"><span>${esc(t('edgeFlipL'))}</span><div class="pills"><button class="pill" data-act="edgeFlip">${esc(t('edgeFlip'))}</button></div></div>`:'')+
-    `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone'))}</p>`;return}
+    `<p class="hint">${esc(t(k==='nek'?'edgeHNek':k==='hem'?'edgeHHem':'edgeHNone',nekTip()))}</p>`;return}
   const i=Math.min(b,Math.max(a,PS.sel)),bd=i<b?p.bends[i]:null;PS.sel=i;
   let h=`<div class="ctop"><h3>${esc(t('side',{i:i+1}))}</h3><div class="nav"><button class="btn" data-act="cPrev" aria-label="${esc(t('sPrev'))}"${i>a?'':' disabled'}>‹</button><button class="btn" data-act="cNext" aria-label="${esc(t('sNext'))}"${i<b?'':' disabled'}>›</button><button class="btn" data-act="del" data-i="${i}" aria-label="${esc(t('delSide',{i:i+1}))}"${b>a?'':' disabled'}>🗑</button></div></div>
   <div class="f"><label for="L${i}">${esc(t('cLen'))}</label><div class="in"><input id="L${i}" data-k="L" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[i])}"><span>${esc(t('mm'))}</span></div></div>`;
