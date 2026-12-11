@@ -387,7 +387,7 @@ body.bsopen{overflow:hidden}
 .iw:not(:empty)::before{content:" · "}
 </style>
 </head>
-<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v2.1.1 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.2</a></div>
+<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v2.1.2 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.3</a></div>
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -948,8 +948,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const LIM={len:30000,qty:999,seg:3000,t0:.3,t1:5};
 const num=(v,d=0)=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:d};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const PREV='2.1.0',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.1',DATA_V=2;
+const PREV='2.1.1',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.2',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
@@ -983,7 +983,7 @@ const UI_RU={
  edgeAng:'Угол',
  edgeHNone:'На краю либо загиб, либо подгиб — выбор одного снимает другое.',
  edgeHHem:'Загиб 180° — отдельная полоса (обычно 10 мм), добавляется к развёртке.',
- edgeHNek:'Подгиб 165°: 10 мм берутся из крайней стороны, развёртка та же. Крайняя сторона ≤ 20 мм — не ставится.',
+ edgeHNek:'Подгиб 165°: 10 мм берутся из крайней стороны, развёртка та же. Крайняя сторона меньше 20 мм — не ставится.',
  cLen:'Длина',
  cBend:'Гиб {i}–{j}',
  cDir:'Куда гнуть',
@@ -1145,7 +1145,7 @@ const UI_RU={
  addSide:'+ Сторона',
  
  
- nekShort:'Крайняя сторона короткая: для подгиба 10 мм нужно больше 20 мм',
+ nekShort:'Крайняя сторона короткая: для подгиба 10 мм нужно не меньше 20 мм',
  mirror:'Зеркально',
  rot:'Повернуть вид',
  level:'Выровнять',
@@ -1343,7 +1343,7 @@ const UI_EN={
  edgeAng:'Angle',
  edgeHNone:'An edge has either a hem or a kink — choosing one removes the other.',
  edgeHHem:'Hem 180° — a separate strip (usually 10 mm), added to the blank width.',
- edgeHNek:'Kink 165°: 10 mm is taken from the edge side, the blank width stays the same. Edge side ≤ 20 mm — not possible.',
+ edgeHNek:'Kink 165°: 10 mm is taken from the edge side, the blank width stays the same. Edge side under 20 mm — not possible.',
  cLen:'Length',
  cBend:'Bend {i}–{j}',
  cDir:'Bend direction',
@@ -1505,7 +1505,7 @@ const UI_EN={
  addSide:'+ Side',
  
  
- nekShort:'Edge side too short: a 10 mm kink needs more than 20 mm',
+ nekShort:'Edge side too short: a 10 mm kink needs at least 20 mm',
  mirror:'Mirror',
  rot:'Rotate view',
  level:'Level view',
@@ -1703,7 +1703,7 @@ const UI_FI={
  edgeAng:'Kulma',
  edgeHNone:'Reunassa on joko taite tai nekkaus — toisen valinta poistaa toisen.',
  edgeHHem:'Taite 180° — erillinen kaista (yleensä 10 mm), lisätään aihion leveyteen.',
- edgeHNek:'Nekkaus 165°: 10 mm otetaan reunasivusta, aihion leveys pysyy samana. Reunasivu ≤ 20 mm — ei onnistu.',
+ edgeHNek:'Nekkaus 165°: 10 mm otetaan reunasivusta, aihion leveys pysyy samana. Reunasivu alle 20 mm — ei onnistu.',
  cLen:'Pituus',
  cBend:'Kulma {i}–{j}',
  cDir:'Taivutussuunta',
@@ -1865,7 +1865,7 @@ const UI_FI={
  addSide:'+ Sivu',
  
  
- nekShort:'Reunasivu liian lyhyt: 10 mm nekkaus vaatii yli 20 mm',
+ nekShort:'Reunasivu liian lyhyt: 10 mm nekkaus vaatii vähintään 20 mm',
  mirror:'Peilaa',
  rot:'Käännä näkymää',
  level:'Suorista näkymä',
@@ -2748,7 +2748,8 @@ function edgeAdd(p,e,kind){const d=-p.paint,n=p.segs.length-1,nek=kind==='nek',a
   else{if(nek)p.segs[n]=num(p.segs[n])-10;p.bends.splice(n,0,{a,d});p.segs.push(10)}}
 // крайняя сторона, из которой берётся подгиб (если на краю уже загиб/подгиб — сторона за ним)
 function edgeBase(p,e){const n=p.segs.length-1,i=e==='s'?0:n;return edgeKind(p,i)?num(p.segs[e==='s'?1:n-1])+(edgeKind(p,i)==='nek'?10:0):num(p.segs[i])}
-const nekFits=(p,e)=>edgeBase(p,e)>20;
+// подгиб ставится, если крайняя сторона ≥ 20 мм (останется ≥ 10 мм); 19 и меньше — нельзя
+const nekFits=(p,e)=>edgeBase(p,e)>=20;
 function edgeToggle(e,kind){const p=S.prof,i=e==='s'?0:p.segs.length-1,cur=edgeKind(p,i);
   if(kind==='nek'&&cur!=='nek'&&!nekFits(p,e)){toast(t('nekShort'));return}
   push();if(cur)edgeDel(p,i);if(kind&&cur!==kind)edgeAdd(p,e,kind);profChanged(true)}
@@ -3177,9 +3178,9 @@ function skFromPts(){const V=SK.v.map(([x,y])=>[x,-y]);if(V.length<2)return null
   return{key:'',name:'',segs,bends,paint:-1,rot:((Math.round(G[0].h/RAD/st)*st)%360+360)%360,_h:G.map(g=>g.h/RAD)}}
 // лицевая (окрашенная) сторона — та, что смотрит вверх: сумма длин × «вверх-составляющая» левой нормали
 function skUpPaint(b){const g=geom({...b,segs:b.segs.map(v=>num(v)),bends:b.bends});let up=0;g.G.forEach(s=>up+=s.L*Math.cos(s.h));return up>=0?1:-1}
-// подгиб 165° берёт 10 мм из крайней стороны (развёртка та же), ставится, только если сторона длиннее 20 мм
-// подгиб берёт свою полосу из крайней стороны (размер снаружи не меняется); сторона должна остаться длиннее 10 мм
-const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>(SK.el[i]!=null?SK.el[i]:10)+10;
+// подгиб 165° берёт 10 мм из крайней стороны (развёртка та же), ставится, если сторона не короче 20 мм (19 — нельзя)
+// подгиб берёт свою полосу из крайней стороны (размер снаружи не меняется); сторона должна остаться не короче 10 мм
+const skNekFits=(b,i)=>!b||num(b.segs[i==='e'?b.segs.length-1:0])>(SK.el[i]!=null?SK.el[i]:10)+10-1e-9;
 // полоса (SK.el) и угол (SK.ea) края правятся в карточке края, как поля стороны в 1.19; по умолчанию 10 мм и 0° / 165°
 function skHems(b){const p=clone(b),L=e=>SK.el[e]!=null?SK.el[e]:10,A=(e,a)=>SK.ea[e]!=null?SK.ea[e]:a;
   if(SK.hs){p.segs.unshift(L('s'));p.bends.unshift({a:A('s',0),d:SK.hs});p.rot=(p.rot+180)%360}
@@ -3225,7 +3226,7 @@ function skSetGrid(n){if(!SK_GRIDS.includes(n)||n===S.skGrid)return;const o=S.sk
   skBuild()}
 // края: e — 's' начало / 'e' конец, k — '' нет / 'hem' загиб / 'nek' подгиб; новый край — на изнанку
 function skEdgeSet(e,k){const H='h'+e,N='n'+e,was=skShiftS(),d=SK[H]||SK[N]||(SK.base?-SK.base.paint:1);
-  if(k==='nek'&&!SK[N]&&SK.base&&num(SK.base.segs[e==='e'?SK.base.segs.length-1:0])<=20){toast(t('nekShort'));return}
+  if(k==='nek'&&!SK[N]&&SK.base&&num(SK.base.segs[e==='e'?SK.base.segs.length-1:0])<20){toast(t('nekShort'));return}
   SK[H]=SK[N]=0;delete SK.el[e];delete SK.ea[e];if(k==='hem')SK[H]=d;else if(k==='nek')SK[N]=d;
   if(e==='s')SK.sel+=skShiftS()-was;skBuild()}
 const skEdgeK=e=>SK['h'+e]?'hem':SK['n'+e]&&skNekFits(SK.base,e)?'nek':'';

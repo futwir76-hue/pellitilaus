@@ -956,8 +956,8 @@ const nekOk=(side,w=EDGE.w)=>num(side)>=w+EDGE.rest-1e-9; // хватит ли �
 const isHem=a=>num(a)<1;             // загиб 180° хранится как угол 0
 const SHEET_DEF={w:1250,l:2500},T_DEF=.5; // лист и толщина по умолчанию
 const nekTip=()=>({w:EDGE.w,min:NEK_MIN}); // числа для подсказок про подгиб
-const PREV='2.1.1',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.2',DATA_V=2;
+const PREV='2.1.2',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.3',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
