@@ -169,6 +169,7 @@ const UI_EN={
  legPaint:'red line = face (painted) side',
  legStart:'start: side 1',
  editing:'Editing item {n}',
+ editLost:'The item being edited could not be identified — added as a new item',
  cancel:'Cancel',
  templates:'Templates',
  sides:'Sides and bends',

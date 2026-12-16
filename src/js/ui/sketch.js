@@ -235,7 +235,7 @@ Object.assign(A,{
   skEdgeFlip(){const e=SK.edge;SK['h'+e]*=-1;SK['n'+e]*=-1;skBuild()},
   skAng(i,b){skSetAng(SK.sel,b.dataset.a)},
   skDir(i,b){const bi=SK.sel-skShiftS();skEdit(()=>{SK.ed.d[bi]=+b.dataset.d})},
-  skUse(){const p=skOut();if(!p){toast(t('skNeedDraw'));return}push();S.prof=p;S.editIdx=-1;PS.sel=0;PS.edge=null;profChanged(true);location.hash='profile';dimFlash()}
+  skUse(){const p=skOut();if(!p){toast(t('skNeedDraw'));return}push();S.prof=p;S.editId=null;PS.sel=0;PS.edge=null;profChanged(true);location.hash='profile';dimFlash()}
 });
 // нижняя полоса «Эскиза»: сколько сторон и развёртка, или подсказка
 function barDrawHtml(){const p=SK.prof;return p?`<b>${esc(t('skSidesN',{n:p.segs.length}))}</b> · ${esc(t('blankW'))} ${esc(fmtD(blank(p)))} ${esc(t('mm'))}`:`<b>${esc(t('skEmpty'))}</b><br>${esc(t('skEmptyH'))}`}

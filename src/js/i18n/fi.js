@@ -169,6 +169,7 @@ const UI_FI={
  legPaint:'punainen viiva = maalipinta (näkyvä puoli)',
  legStart:'alku: sivu 1',
  editing:'Muokkaat riviä {n}',
+ editLost:'Muokattavaa riviä ei tunnistettu yksiselitteisesti — lisätty uutena rivinä',
  cancel:'Peruuta',
  templates:'Mallit',
  sides:'Sivut ja kulmat',

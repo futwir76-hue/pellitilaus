@@ -69,7 +69,7 @@ function renderEditor(){
   PS.sel=Math.min(b,Math.max(a,PS.sel));
   renderChain();renderCard();$('#pnSn').textContent=b-a+1;$('#pnDn').textContent=(p.dims||[]).length||'';
   $('#bUndo').disabled=!S.hist.length;renderDims();renderEnds();
-  const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';renderAddBtn();
+  const e=!!S.editId;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:editPos()+1||'?'}):'';renderAddBtn();
 }
 function showPanel(){const P=PS.panel;document.querySelectorAll('.seg3 button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.p===P)));
   $('#pSides').hidden=P!=='sides';$('#pDims').hidden=P!=='dims';$('#pEnds').hidden=P!=='ends';

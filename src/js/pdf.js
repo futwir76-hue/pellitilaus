@@ -149,7 +149,7 @@ $('#pdfFile').addEventListener('change',async e=>{const f=e.target.files&&e.targ
     const items=d.order.items.slice(0,500).map(sanitizeItem).filter(Boolean),h=d.order.head||{},head={};for(const k of HEAD.map(x=>x[0]))head[k]=str(h[k],300);
     S.order=withIds({id:typeof d.order.id==='string'?d.order.id.slice(0,64):uid(),createdAt:typeof d.order.createdAt==='string'?d.order.createdAt.slice(0,40):now(),head,groups:sanitizeGroups(d.order.groups),items});S.item.g='';S.item.o='';
     if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet=sheetOf(d.sheet);if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
-    S.editIdx=-1;persist();renderAll();if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',{n:items.length}))}
+    S.editId=null;persist();renderAll();if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',{n:items.length}))}
   catch(err){toast(t('pdfBad'))}});
 async function buildFile(kind){
   const pages=await renderPages();

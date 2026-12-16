@@ -13,7 +13,7 @@ function renderTarget(){
 }
 // кнопка панели «В заказ»: «Добавить A12V» для проёма, «Сохранить позицию N» при правке
 function renderAddBtn(){const g=grpById(S.item.g),b=$('#bAdd');if(!b)return;
-  if(S.editIdx>=0)b.textContent=t('saveItem',{n:S.editIdx+1});
+  if(S.editId)b.textContent=t('saveItem',{n:editPos()+1||'?'});
   else if(g&&g.kind==='open')b.textContent=t('addX',{l:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)+(S.item.side||'')});
   else b.textContent=t('addS')}
 function renderSides(){renderAddBtn();const g=grpById(S.item.g),l=$('#opSideL');if(l&&g)l.textContent=t('opSide',{n:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)});renderBar()}
@@ -31,8 +31,6 @@ function renderGForm(){const f=S.gf;$('#gfP').innerHTML=f&&f.at==='p'?gFormHtml(
 function gOpenForm(at,g){S.gf=g?{at,id:g.id,kind:g.kind,name:g.name,code:g.code}:{at,id:null,kind:'open',name:'',code:''};
   if(at==='o')openBs('bsMenu',gfTitle(S.gf),gFormHtml(true),'gf');else renderGForm();
   const n=$('#gfName');if(n){n.focus();if(at==='p')n.scrollIntoView({block:'center',behavior:'smooth'})}}
-// пример заказа заменяется пустым, как при первом «Добавить»
-const realOrder=()=>{if(S.order.sample){S.order=newOrder();S.editIdx=-1}};
 let gDelArm={id:null,t:0};
 Object.assign(A,{
   addAt(i,b){S.item.side=b.dataset.s;A.add()},
@@ -52,7 +50,7 @@ Object.assign(A,{
     renderOrder();renderTarget();persist();toast(t('gDeleted'))},
   // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером
   // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером (видно в нижней полосе)
-  gAdd(i,b){const id=b.dataset.g;S.item.g=id;S.item.o=b.dataset.o||grpNext(id);if(!b.dataset.o)S.item.side=SIDES[0];S.editIdx=-1;renderEditor();renderTarget();persist();location.hash='profile'},
+  gAdd(i,b){const id=b.dataset.g;S.item.g=id;S.item.o=b.dataset.o||grpNext(id);if(!b.dataset.o)S.item.side=SIDES[0];S.editId=null;renderEditor();renderTarget();persist();location.hash='profile'},
   opCopy(i,b){const id=b.dataset.g,o=num(b.dataset.o),n=grpNext(id),src=S.order.items.filter(it=>it.g===id&&num(it.o)===o);
     src.forEach(it=>{const c=clone(it);c.id=uid();c.createdAt=now();delete c.updatedAt;c.o=n;S.order.items.push(c)});
     renderOrder();persist();toast(t('opCopied',{a:o,b:n}))}

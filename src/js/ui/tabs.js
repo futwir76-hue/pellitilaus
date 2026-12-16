@@ -10,7 +10,7 @@ function renderBar(){const v=curView(),sh=(id,on)=>{const e=$('#'+id);if(e)e.hid
   sh('bToOrder',v==='profile');sh('bToSheet',v==='order');sh('bLsMore',v==='sheet');sh('bShare',v==='sheet');sh('bTake',v==='draw');
   let h='';
   if(v==='profile'){const it=S.item,L=num(it.len),tg=tgtLabel();
-    h=`<b>${S.editIdx>=0?'✎ ':''}${esc(pname(S.prof)||t('untitled'))}</b>`+(L>0?` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(fmt(Math.max(1,num(it.qty,1))))}`:`<br>${esc(t('barNoLen'))}`)+(tg?` · → ${esc(tg)}`:'')}
+    h=`<b>${S.editId?'✎ ':''}${esc(pname(S.prof)||t('untitled'))}</b>`+(L>0?` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(fmt(Math.max(1,num(it.qty,1))))}`:`<br>${esc(t('barNoLen'))}`)+(tg?` · → ${esc(tg)}`:'')}
   else if(v==='order')h=barOrderHtml();
   else if(v==='sheet')h=barSheetHtml();
   else h=barDrawHtml();

@@ -15,6 +15,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&BS.el)closeBs()});
 function libSave(p){delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))}
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
+// пример заказа заменяется пустым настоящим: первая своя позиция, созданная группа, ввод в шапку; правка сбрасывается
+const realOrder=()=>{if(S.order.sample){S.order=newOrder();S.editId=null;return true}return false};
 // что уже стоит на крайней стороне i (0 — начало, последняя — конец): 'hem' загиб 180°, 'nek' подгиб EDGE.nekA (полоса ≤ NEK_MIN)
 function edgeKind(p,i){const b=p.segs.length>1?p.bends[i===0?0:i-1]:null;if(!b)return'';if(isHem(b.a))return'hem';if(num(b.a)===EDGE.nekA&&num(p.segs[i])<=NEK_MIN)return'nek';return''}
 // загиб / подгиб на краю: кнопка работает как переключатель — нет → ставит, стоит этот → снимает,
@@ -64,28 +66,29 @@ const A={
   dimAx(i,b){push();S.prof.dims[i].ax=b.dataset.ax;profChanged(true)},
   dimDel(i){push();S.prof.dims.splice(i,1);fixDims(S.prof);S.dhl=-1;profChanged(true)},
   undo(){const s=S.hist.pop();if(s){S.prof=JSON.parse(s);profChanged(true)}},
-  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editIdx=-1;PS.edge=null;PS.sel=0;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true);const l=$('#L0');if(l)l.focus()},
+  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editId=null;PS.edge=null;PS.sel=0;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true);const l=$('#L0');if(l)l.focus()},
   preset(i){push();S.prof=preset(i);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   lib(i){push();S.prof=clone(S.lib[i]);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
   saveLib(){libSave(clone(S.prof))},
   add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}if(Lv>LIM.len){fieldErr('ilen');toast(t('maxLen',{n:fmt(LIM.len,0)}));return}if(Qv>LIM.qty){fieldErr('iqty');toast(t('maxQty',{n:LIM.qty}));return}
     const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const mt=matKey(S.item.mat);if(mt)it.mat=mt;const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
-    if(S.order.sample)S.order=newOrder();
-    const g=grpById(S.item.g),open=!!g&&g.kind==='open';if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(open&&SIDES.includes(S.item.side))it.side=S.item.side}const wasEdit=S.editIdx>=0;
-    let msg;if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;msg=t('updated',{n:itemLabel(it)||S.editIdx+1});S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);msg=itemLabel(it)?t(sameSide(it).length>1?'addedPart':'addedL',{l:itemLabel(it)}):t('added',{n:S.order.items.length})}
+    realOrder();
+    const g=grpById(S.item.g),open=!!g&&g.kind==='open';if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(open&&SIDES.includes(S.item.side))it.side=S.item.side}const wasEdit=!!S.editId,ei=editPos();
+    let msg;if(ei>=0){const old=S.order.items[ei];it.id=old.id;it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[ei]=it;msg=t('updated',{n:itemLabel(it)||ei+1})}else{it.id=uid();it.createdAt=now();S.order.items.push(it);msg=(wasEdit?t('editLost')+' · ':'')+(itemLabel(it)?t(sameSide(it).length>1?'addedPart':'addedL',{l:itemLabel(it)}):t('added',{n:S.order.items.length}))}
+    S.editId=null;
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same=sameAs(it.prof,it.id);toast(msg+(same?' · '+t('sameHint',{l:same}):''));
     if(g&&!open)S.item.o=grpNext(g.id);if(open&&it.side)S.item.side=SIDES[(SIDES.indexOf(it.side)+1)%SIDES.length];
     S.item.len='';S.item.qty=1;S.item.note='';S.item.parts='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist();
     if(!wasEdit&&open&&BS.cur==='bsOrder')$('#ilen').focus();else closeBs()},
   pickSide(_,b){S.item.side=b.dataset.s;renderTarget();persist()},
-  cancelEdit(){S.editIdx=-1;renderEditor();renderTarget();renderBar()},
-  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',side:it.side||'',parts:it.parts||''};S.editIdx=i;S.hist=[];PS.edge=null;PS.sel=0;renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
+  cancelEdit(){S.editId=null;renderEditor();renderTarget();renderBar()},
+  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',side:it.side||'',parts:it.parts||''};S.editId=it.id;S.hist=[];PS.edge=null;PS.sel=0;renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
   dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
-  rm(i){S.order.items.splice(i,1);if(S.editIdx===i)S.editIdx=-1;else if(S.editIdx>i)S.editIdx--;renderOrder();renderEditor();persist()},
+  rm(i){const x=S.order.items.splice(i,1)[0];if(x&&x.id===S.editId)S.editId=null;renderOrder();renderEditor();persist()},
   clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>{if(document.contains(b))b.textContent=t('clear')},4000);return}
-    clearArm=0;closeBs(true);S.order=newOrder();S.editIdx=-1;S.item.g='';S.item.o='';renderTarget();renderOrder();renderEditor();persist()},
+    clearArm=0;closeBs(true);S.order=newOrder();S.editId=null;S.item.g='';S.item.o='';renderTarget();renderOrder();renderEditor();persist()},
   pdfImport(){const b=$('#bPdfIn');if(S.order.items.length&&!S.order.sample&&Date.now()-pdfArm>4000){pdfArm=Date.now();b.textContent=t('pdfReplace');clearTimeout(pdfT);pdfT=setTimeout(()=>{if(document.contains(b))b.textContent=t('pdfOpen')},4000);return}
     pdfArm=0;closeBs(true);$('#pdfFile').click()},
   // «Заказ»: строка позиции, ± шт, «⋯», выбор проёма для копии
