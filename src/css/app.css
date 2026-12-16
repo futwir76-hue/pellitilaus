@@ -132,6 +132,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .instbar[hidden]{display:none}
 .instbar span{flex:1 1 14em}
 .instbar .btn{background:#fff;color:#121518;border-color:#121518}
+/* 2.1.4: данные не сохраняются — красная полоса (в тёмной теме тёмный текст для контраста) */
+.storebar{background:var(--paint);color:light-dark(#fff,#121518)}
 .tplio{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .marks{margin:12px 0 0;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;font-size:15px}
 .marks b{font-variant-numeric:tabular-nums;word-spacing:2px}

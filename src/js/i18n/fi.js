@@ -202,6 +202,7 @@ const UI_FI={
  saveItem:'Tallenna rivi {n}',
  saveLib:'Tallenna malliksi',
  tplSaved:'Malli ”{n}” tallennettu',
+ notSaved:'Ei tallennettu laitteelle — katso varoitus ylhäällä',
  added:'Lisätty tilaukseen: rivi {n}',
  updated:'Rivi {n} päivitetty',
  myProfile:'Oma profiili',
@@ -266,6 +267,7 @@ const UI_FI={
  installTxt:'Asenna sovellus puhelimeen, niin se toimii ilman verkkoa.',
  iosHint:'Asennus: napauta Jaa ja valitse Lisää Koti-valikkoon.',
  gotIt:'Selvä',
+ storeErr:'Muutoksia ei tallenneta laitteelle. Tallenna tai lähetä tilauksen PDF ja vie omat mallit erikseen.',
  sharePdf:'Jaa PDF',
  
  tplExport:'Vie mallit',

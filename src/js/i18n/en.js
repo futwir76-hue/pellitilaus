@@ -202,6 +202,7 @@ const UI_EN={
  saveItem:'Save item {n}',
  saveLib:'Save as template',
  tplSaved:'Template “{n}” saved',
+ notSaved:'Not saved on this device — see the warning at the top',
  added:'Added to order: item {n}',
  updated:'Item {n} updated',
  myProfile:'My profile',
@@ -266,6 +267,7 @@ const UI_EN={
  installTxt:'Install the app on your phone so it works offline.',
  iosHint:'To install: tap Share, then Add to Home Screen.',
  gotIt:'Got it',
+ storeErr:'Changes are not being saved on this device. Save or send the order PDF; export your own templates separately.',
  sharePdf:'Share PDF',
  
  tplExport:'Export templates',

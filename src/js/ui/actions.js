@@ -12,7 +12,7 @@ function closeBs(quiet){if(!BS.el)return;BS.el.hidden=true;$('#shade').hidden=tr
 const menuHtml=items=>`<div class="menu">${items.map(([act,key,x])=>`<button class="btn" data-act="${act}" data-close="1"${x||''}>${esc(t(key))}</button>`).join('')}</div>`;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&BS.el)closeBs()});
 // в шаблоны: шаблон с тем же именем заменяется (id и дата создания сохраняются)
-function libSave(p){delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))}
+function libSave(p){delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();toast(persist()?t('tplSaved',{n}):t('notSaved'))}
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
 // пример заказа заменяется пустым настоящим: первая своя позиция, созданная группа, ввод в шапку; правка сбрасывается
@@ -113,3 +113,6 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const fn=A[b.dataset.act];if(fn){e.preventDefault();if(b.dataset.close)closeBs(true);fn(b.dataset.i!=null?+b.dataset.i:undefined,b)}});
 $('#shade').addEventListener('click',()=>closeBs());
 function status(m){$('#status').textContent=m}
+// полоса хранилища (2.1.4): запись не удалась — видна, пока следующая запись не пройдёт
+function storeBar(){const b=$('#storeBar'),k=Store.err?'storeErr':'';b.hidden=!k;b.dataset.k=k;if(k)$('#storeTxt').textContent=t(k)}
+Store.ui=storeBar;

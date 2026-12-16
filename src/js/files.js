@@ -22,4 +22,4 @@ $('#tplFile').addEventListener('change',async e=>{const f=e.target.files&&e.targ
   try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d&&Array.isArray(d.templates)?d.templates:null;if(!list)throw 0;let n=0;
     for(const raw of list){const p=sanitizeProf(raw);if(!p)continue;
       const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(j>=0){p.id=p.id||S.lib[j].id;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));n++}
-    if(!n)throw 0;renderChips();persist();toast(t('tplImported',{n}))}catch(err){toast(t('tplBad'))}});
+    if(!n)throw 0;renderChips();toast(persist()?t('tplImported',{n}):t('notSaved'))}catch(err){toast(t('tplBad'))}});
