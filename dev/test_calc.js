@@ -361,5 +361,41 @@ section('2.1.4: storeCheck, isoDate, tplDates, editPos');
   S.order = keep.o; S.editId = keep.e;
 }
 
+// замечания аудита шага 2: календарные даты, order.sample, группы при загрузке своих данных
+section('2.1.4: аудит — isoDate по календарю, order.sample, группы без потерь');
+{
+  for (const v of ['2026-02-31T12:00:00Z', '2025-02-29T00:00:00Z', '2026-04-31T00:00:00Z', '2026-00-10T00:00:00Z', '2026-01-10T24:00:00Z',
+    '2026-01-10T23:60:00Z', '2026-01-10T23:59:60Z', '2026-01-10T10:00:00+24:00', '2026-01-10T10:00:00+05:60'])
+    ok(M.isoDate(v) === '', 'isoDate: невозможная дата или время → пусто', v);
+  for (const v of ['2024-02-29T12:00:00Z', '2000-02-29T00:00:00.000Z', '2026-12-31T23:59:59.999Z', '2026-06-15T08:30:00+03:00',
+    '2026-06-15T08:30-05:30', new Date(Date.UTC(2026, 1, 28, 23, 59, 59, 999)).toISOString(), new Date().toISOString()])
+    ok(M.isoDate(v) === v, 'isoDate: корректная дата — как есть', v);
+  ok(M.isoDate('1900-02-29T00:00:00Z') === '' && M.isoDate('2100-02-28T00:00:00Z') !== '', 'isoDate: 1900 и 2100 не високосные');
+
+  const o = (extra, groups) => ({ v: 2, order: { head: {}, items: [], ...(groups ? { groups } : {}), ...extra } });
+  for (const v of [true, false]) ok(M.storeCheck(o({ sample: v })) === '', 'storeCheck: sample — boolean', v);
+  ok(M.storeCheck(o({})) === '', 'storeCheck: без sample');
+  for (const v of ['false', 'true', 0, 1, null, {}, []]) ok(M.storeCheck(o({ sample: v })) === 'bad', 'storeCheck: sample не boolean → bad', v);
+  const g = i => ({ id: 'g' + i, createdAt: 'c', name: 'G' + i, code: '', kind: 'plain' });
+  ok(M.storeCheck(o({}, [g(1), g(2)])) === '', 'storeCheck: группы с разными id');
+  ok(M.storeCheck(o({}, [g(1), { name: 'без id' }])) === 'bad', 'storeCheck: группа без id → bad');
+  ok(M.storeCheck(o({}, [g(1), { ...g(2), id: '' }])) === 'bad' && M.storeCheck(o({}, [g(1), { ...g(2), id: 5 }])) === 'bad', 'storeCheck: id группы пустой или не строка → bad');
+  ok(M.storeCheck(o({}, [g(1), g(1)])) === 'bad', 'storeCheck: повторяющийся id группы → bad');
+  const many = Array.from({ length: 201 }, (_, i) => g(i));
+  ok(M.storeCheck(o({}, many)) === '', 'storeCheck: 201 группа — можно (интерфейс не ограничивает)');
+
+  // apply() своих данных: группы целиком — не обрезаются до 200, длинное название не укорачивается, ничего не дописывается в имя
+  const keep = S.order;
+  const long = { id: 'L', createdAt: 'c', name: 'n'.repeat(90), code: 'AB', kind: 'open', extra: 1 };
+  M.apply({ v: 2, order: { id: 'o', createdAt: 'c', head: {}, items: [{ id: 'i', createdAt: 'c', prof: { segs: [50, 50], bends: [{ a: 90, d: 1 }] }, len: 1, qty: 1, g: 'L' }], groups: [long, ...many] } });
+  ok(S.order.groups.length === 202 && S.order.groups[0].name.length === 90 && S.order.groups[0].extra === 1 && S.order.groups[201].id === 'g200',
+    'apply: 202 группы и длинное название сохраняются полностью', S.order.groups.length);
+  M.apply({ v: 2, order: { head: {}, items: [], groups: [{ id: 'x', name: 'N' }] } });
+  ok(S.order.groups[0].id === 'x' && typeof S.order.groups[0].createdAt === 'string' && S.order.groups[0].createdAt.length > 0, 'apply: группе без даты выдаётся createdAt');
+  // импорт PDF по-прежнему чистит группы (sanitizeGroups не менялся)
+  ok(M.sanitizeGroups(many).length === 200, 'sanitizeGroups (импорт PDF): не больше 200, как было');
+  S.order = keep;
+}
+
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
 process.exit(fails ? 1 : 0);

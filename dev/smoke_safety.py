@@ -11,24 +11,31 @@ python3 build.py && python3 dev/smoke_safety.py
 Сбои localStorage, navigator.share и скачивание подменяются скриптом INIT (флаги в sessionStorage страницы).
 Все данные вымышленные и живут только в отдельном контексте браузера каждого сценария.
 """
-import asyncio, json, os, sys, tempfile
+import asyncio, copy, json, os, sys, tempfile
 
 KEY = 'pellitilaus.v1'
 T0 = '2026-01-02T03:04:05.000Z'
 
 # сбои по флагам sessionStorage['__t_<имя>']: noread — чтение localStorage бросает исключение; nowrite = all | main | backup —
 # запись бросает QuotaExceededError (всё / только основной ключ / только резервные копии); share = имя ошибки
-# navigator.share; crash — первый querySelectorAll('[data-t]') бросает исключение (сбой отрисовки при запуске).
+# navigator.share; crash — первый querySelectorAll('[data-t]') бросает исключение (сбой отрисовки при запуске);
+# race = строка — сразу после записи резервной копии она же пишется в основной ключ (как будто другая вкладка).
 # window.__raw(k) — чтение мимо подмены; window.__dl — сколько раз запускалось скачивание (a[download].click()).
 INIT = """(()=>{const F=n=>{try{return sessionStorage.getItem('__t_'+n)}catch(e){return null}};
 const P=Storage.prototype,gi=P.getItem,si=P.setItem;
 window.__raw=k=>gi.call(localStorage,k);window.__keys=()=>Object.keys(localStorage);
 P.getItem=function(k){if(this===window.localStorage&&F('noread'))throw new DOMException('test','SecurityError');return gi.call(this,k)};
-P.setItem=function(k,v){if(this===window.localStorage){const m=F('nowrite');if(m==='all'||(m==='main'&&k==='pellitilaus.v1')||(m==='backup'&&k.startsWith('pellitilaus.v1.backup')))throw new DOMException('test','QuotaExceededError')}return si.call(this,k,v)};
+P.setItem=function(k,v){if(this===window.localStorage){const m=F('nowrite');if(m==='all'||(m==='main'&&k==='pellitilaus.v1')||(m==='backup'&&k.startsWith('pellitilaus.v1.backup')))throw new DOMException('test','QuotaExceededError')}const r=si.call(this,k,v);
+  if(this===window.localStorage&&k.startsWith('pellitilaus.v1.backup')&&F('race')!==null)si.call(this,'pellitilaus.v1',F('race'));return r};
 window.__dl=0;const ac=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){window.__dl++;return}return ac.call(this)};
 if(F('crash')){const qa=Document.prototype.querySelectorAll;let once=false;Document.prototype.querySelectorAll=function(s){if(s==='[data-t]'&&!once){once=true;throw new Error('test crash')}return qa.call(this,s)}}
 const sh=F('share');if(sh){navigator.canShare=()=>true;navigator.share=()=>Promise.reject(new DOMException('test',sh))}
 })()"""
+
+# создать n групп через интерфейс («⋯» → «+ Группа» → название → «Сохранить»), синхронно в одном вызове
+MANY_GROUPS = """n=>{for(let i=0;i<n;i++){document.querySelector('[data-act="oMore"]').click();document.querySelector('[data-act="gNewO"]').click();
+  const e=document.querySelector('#gfName');e.value='G'+i;e.dispatchEvent(new Event('input',{bubbles:true}));
+  document.querySelector('#bsMenu [data-act="gSave"]').click()}}"""
 
 
 def prof(name=''):
@@ -417,6 +424,136 @@ async def safety(browser, url, check):
     k = {p['name']: p for p in (await stored(page))['lib']}.get('Kulma', {})
     check((k.get('id'), k.get('createdAt'), k.get('updatedAt')) == ('f9', '2024-04-04T00:00:00.000Z', '2024-04-05T00:00:00.000Z'),
           f'{tag}: замена по имени файлом с id и датами — всё из файла', str(k)[:160])
+    await ctx.close()
+
+    # ---------- 8. замечания аудита: сброс по устаревшим данным, order.sample, группы ----------
+    tag = 'сброс'
+    # две вкладки одного браузера открыли одни повреждённые данные; во второй — «Начать заново» и настоящий заказ
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, locale='ru-RU', is_mobile=True, has_touch=True)
+    await ctx.add_init_script(INIT)
+    p1 = await ctx.new_page()
+    p1.on('pageerror', lambda e: errors.append(str(e)))
+    await p1.goto(url)
+    await p1.wait_for_timeout(600)
+    await p1.evaluate("([k,r])=>localStorage.setItem(k,r)", [KEY, bad])
+    await p1.reload()
+    await p1.wait_for_timeout(800)
+    await tap(p1, '.lang button[data-lang="ru"]')
+    p2 = await ctx.new_page()
+    p2.on('pageerror', lambda e: errors.append(str(e)))
+    await p2.goto(url)
+    await p2.wait_for_timeout(800)
+    await tap(p2, '#bStoreReset')
+    await tap(p2, '#bStoreReset')
+    await p2.evaluate("location.hash='order'")
+    await p2.evaluate("document.querySelector('#hSite').closest('details').open=true")
+    await p2.click('#hSite')
+    await p2.keyboard.type('REAL')
+    await put_len(p2, 1800)
+    real = await raw_of(p2)
+    real_ok = json.loads(real)['order']['head']['site'] == 'REAL'
+    await tap(p1, '#bStoreReset')
+    await tap(p1, '#bStoreReset')
+    msg = await toast(p1)
+    bks = await backups(p1)
+    kept = await raw_of(p1) == real
+    check(real_ok and kept and len(bks) == 1 and await bar(p1) == 'storeStale' and 'Не получилось' in msg,
+          f'{tag}: другая вкладка уже сбросила и сохранила заказ — «Начать заново» его не стирает, копий не добавляет',
+          f'заказ {"цел" if kept else "ПОТЕРЯН"}, копий {len(bks)}, полоса {await bar(p1)!r}, {msg}')
+    await put_len(p1, 1900)
+    check(await raw_of(p1) == real, f'{tag}: … и устаревшая вкладка дальше ничего не записывает')
+    await ctx.close()
+    # данные изменились, пока делалась копия (запись «другой вкладки» сразу после копии)
+    other = '{"v":2,"order":"другая вкладка"}'
+    ctx, page = await page_with(bad, lang='ru')
+    await flag(page, 'race', other)
+    await tap(page, '#bStoreReset')
+    await tap(page, '#bStoreReset')
+    check(await raw_of(page) == other and await bar(page) == 'storeStale',
+          f'{tag}: данные изменились во время копии — не перезаписаны, запись запрещена', repr(await bar(page)))
+    await ctx.close()
+    # повторно прочитать основной ключ перед сбросом нельзя
+    ctx, page = await page_with(bad, lang='ru')
+    await flag(page, 'noread', '1')
+    await tap(page, '#bStoreReset')
+    await tap(page, '#bStoreReset')
+    bks = [k for k in await page.evaluate("window.__keys()") if k.startswith(KEY + '.backup')]
+    check(await raw_of(page) == bad and not bks and await bar(page) == 'storeNoread',
+          f'{tag}: основной ключ не читается при сбросе — ничего не тронуто, копии нет', f'{bks} {await bar(page)!r}')
+    await ctx.close()
+
+    tag = 'целостность'
+    seed = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'seed.json'), encoding='utf-8'))
+
+    async def typed_head(raw):
+        # открыть, ввести в шапку (в примере это делает заказ настоящим), перезагрузить
+        ctx, page = await page_with(raw)
+        b = await bar(page)
+        await page.evaluate("location.hash='order'")
+        await page.evaluate("document.querySelector('#hSite').closest('details').open=true")
+        await page.click('#hSite')
+        await page.keyboard.type('X')
+        await page.wait_for_timeout(150)
+        await page.reload()
+        await page.wait_for_timeout(800)
+        return ctx, page, b
+
+    s1 = copy.deepcopy(seed)
+    s1['order']['sample'] = 'false'
+    raw = json.dumps(s1)
+    ctx, page, b = await typed_head(raw)
+    check(b == 'storeBad' and await raw_of(page) == raw,
+          f'{tag}: order.sample — строка "false": запись запрещена, 7 позиций и группы целы', repr(b))
+    await ctx.close()
+    for v in (None, 1, 'true'):
+        s1['order']['sample'] = v
+        ctx, page = await page_with(json.dumps(s1))
+        check(await bar(page) == 'storeBad', f'{tag}: order.sample = {v!r} — повреждено', repr(await bar(page)))
+        await ctx.close()
+    s1['order']['sample'] = False
+    ctx, page, b = await typed_head(json.dumps(s1))
+    o = (await stored(page))['order']
+    check(b == '' and len(o['items']) == 7 and len(o['groups']) == 2, f'{tag}: order.sample = false — обычный заказ, ничего не пропало')
+    await ctx.close()
+    ctx, page = await page_with()
+    await row(page, 'dup', 0)
+    await page.reload()
+    await page.wait_for_timeout(800)
+    check(await bar(page) == '' and await page.evaluate("document.querySelector('#cnt').textContent") == '3',
+          f'{tag}: сохранённый пример (sample: true) открывается как пример, без предупреждения')
+    await ctx.close()
+
+    s1 = copy.deepcopy(seed)
+    del s1['order']['groups'][0]['id']
+    raw = json.dumps(s1)
+    ctx, page, b = await typed_head(raw)
+    check(b == 'storeBad' and await raw_of(page) == raw, f'{tag}: группа без id — запись запрещена, группы не пропали', repr(b))
+    await ctx.close()
+    s1 = copy.deepcopy(seed)
+    s1['order']['groups'][1]['id'] = s1['order']['groups'][0]['id']
+    raw = json.dumps(s1)
+    ctx, page, b = await typed_head(raw)
+    check(b == 'storeBad' and await raw_of(page) == raw, f'{tag}: повторяющийся id группы — запись запрещена, группы не пропали', repr(b))
+    await ctx.close()
+    s1 = copy.deepcopy(seed)
+    long_name = 'Ryhmä ' + 'n' * 70
+    s1['order']['groups'] += [{'id': f'g{i}', 'createdAt': T0, 'name': long_name if i == 0 else f'R{i}', 'code': '', 'kind': 'plain'}
+                              for i in range(199)]
+    ctx, page, b = await typed_head(json.dumps(s1))
+    gs = (await stored(page))['order']['groups']
+    check(b == '' and len(gs) == 201 and gs[2]['name'] == long_name and [g['id'] for g in gs] == [g['id'] for g in s1['order']['groups']],
+          f'{tag}: 201 группа и длинное название — сохраняются полностью', f'групп {len(gs)}, полоса {b!r}')
+    await ctx.close()
+    # интерфейс сам позволяет создать больше 200 групп — и они переживают перезагрузку
+    ctx, page = await page_with(data([item('x', 1000)]))
+    await page.evaluate("location.hash='order'")
+    await page.evaluate(MANY_GROUPS, 201)
+    n1 = len((await stored(page))['order']['groups'])
+    await page.reload()
+    await page.wait_for_timeout(800)
+    await put_len(page, 1200)
+    n2 = len((await stored(page))['order']['groups'])
+    check(n1 == 201 and n2 == 201, f'{tag}: 201 группа, созданная в интерфейсе, сохраняется после перезагрузки', f'{n1} → {n2}')
     await ctx.close()
 
     check(not errors, 'защита данных: нет ошибок в консоли', '; '.join(errors)[:300])
