@@ -11,11 +11,15 @@ const Store={lock:'',err:false,raw:null,ui(){},
   save(d){if(this.lock)return false;try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}},// сообщает, удалось ли
   /* «Начать заново» — только для повреждённых (bad). Исходная строка как есть — в новый ключ KEY.backup-<время>
      (существующие копии не трогаются), копия перечитана и совпала → записываются данные d. Не вышло на любом шаге —
-     основной ключ не тронут (заранее не удаляется), запись снова запрещена. Возвращает имя копии или '' */
-  reset(d){if(this.lock!=='bad'||this.raw==null)return'';let bk;
+     основной ключ не тронут (заранее не удаляется), запись снова запрещена. Возвращает имя копии или ''.
+     Основной ключ перечитывается перед копией и прямо перед записью: изменился с запуска (другая вкладка уже начала
+     заново и сохранила заказ) или исчез → lock 'stale', не читается → 'noread'; ничего не пишется, нужно открыть заново */
+  reset(d){if(this.lock!=='bad'||this.raw==null)return'';
+    const same=()=>{let cur;try{cur=localStorage.getItem(KEY)}catch(e){this.lock='noread';return false}if(cur!==this.raw){this.lock='stale';return false}return true};
+    if(!same())return'';let bk;
     try{const b=KEY+'.backup-'+now().replace(/[:.]/g,'-');bk=b;for(let i=2;localStorage.getItem(bk)!==null;i++)bk=b+'-'+i;
       localStorage.setItem(bk,this.raw);if(localStorage.getItem(bk)!==this.raw)return''}catch(e){return''}
-    this.lock='';if(this.save(d)){this.raw=null;this.err=false;return bk}this.lock='bad';return''}
+    if(!same())return'';this.lock='';if(this.save(d)){this.raw=null;this.err=false;return bk}this.lock='bad';return''}
 };
 /* формат сохранённого: '' — можно открыть; 'newer' — v новее DATA_V; 'bad' — не то, что пишет приложение, или то, на чём
    запуск упадёт (не объект, нет v, позиция без профиля, профиль без сторон…). Только форма, не пределы LIM и не тексты:

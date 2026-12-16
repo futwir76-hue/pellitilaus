@@ -274,10 +274,12 @@ const UI_FI={
  storeBad:'Tallennetut tiedot ovat vioittuneet: sovellus ei avannut niitä eikä tallenna mitään, jotta ne eivät katoa.',
  storeNoread:'Tallennettuja tietoja ei voitu lukea. Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
  storeCrash:'Virhe käynnistyksessä. Tallennettujen tietojen suojaamiseksi muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
+ storeStale:'Tallennetut tiedot muuttuivat sovelluksen ollessa auki (esimerkiksi toisessa välilehdessä). Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
  storeReset:'Aloita alusta',
  storeResetSure:'Varmasti? Ensin tehdään varmuuskopio. Napauta uudelleen',
  storeResetOk:'Aloitettu alusta. Vanhat tiedot ovat varmuuskopiossa {k}',
  storeResetFail:'Ei onnistunut: tietoihin ei koskettu, tallennus on yhä pois päältä',
+ storeResetStale:'Ei onnistunut: tallennetut tiedot muuttuivat tai niitä ei voi lukea — mihinkään ei koskettu. Sulje sovellus ja avaa se uudelleen',
  sharePdf:'Jaa PDF',
  
  tplExport:'Vie mallit',

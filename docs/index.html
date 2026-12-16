@@ -1246,10 +1246,12 @@ const UI_RU={
  storeBad:'Сохранённые данные повреждены: приложение их не открыло и ничего не сохраняет, чтобы их не стереть.',
  storeNoread:'Не удалось прочитать сохранённые данные. Чтобы их не стереть, изменения не сохраняются. Закрой и снова открой приложение.',
  storeCrash:'Ошибка при запуске. Чтобы не испортить сохранённые данные, изменения не сохраняются. Закрой и снова открой приложение.',
+ storeStale:'Сохранённые данные изменились, пока приложение было открыто (например, в другой вкладке). Чтобы их не стереть, изменения не сохраняются. Закрой и снова открой приложение.',
  storeReset:'Начать заново',
  storeResetSure:'Точно? Сначала будет резервная копия. Нажми ещё раз',
  storeResetOk:'Начато заново. Старые данные — в резервной копии {k}',
  storeResetFail:'Не получилось: данные не тронуты, сохранение по-прежнему отключено',
+ storeResetStale:'Не получилось: сохранённые данные изменились или не читаются — ничего не тронуто. Закрой и снова открой приложение',
  sharePdf:'Отправить PDF',
  
  tplExport:'Экспорт шаблонов',
@@ -1619,10 +1621,12 @@ const UI_EN={
  storeBad:'The saved data is damaged: the app could not open it and saves nothing so as not to erase it.',
  storeNoread:'Could not read the saved data. So as not to erase it, changes are not saved. Close and reopen the app.',
  storeCrash:'Error on start-up. To protect the saved data, changes are not saved. Close and reopen the app.',
+ storeStale:'The saved data changed while the app was open (for example, in another tab). So as not to erase it, changes are not saved. Close and reopen the app.',
  storeReset:'Start over',
  storeResetSure:'Sure? A backup is made first. Tap again',
  storeResetOk:'Started over. The old data is in the backup {k}',
  storeResetFail:'Did not work: the data is untouched, saving is still off',
+ storeResetStale:'Did not work: the saved data changed or cannot be read — nothing was touched. Close and reopen the app',
  sharePdf:'Share PDF',
  
  tplExport:'Export templates',
@@ -1992,10 +1996,12 @@ const UI_FI={
  storeBad:'Tallennetut tiedot ovat vioittuneet: sovellus ei avannut niitä eikä tallenna mitään, jotta ne eivät katoa.',
  storeNoread:'Tallennettuja tietoja ei voitu lukea. Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
  storeCrash:'Virhe käynnistyksessä. Tallennettujen tietojen suojaamiseksi muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
+ storeStale:'Tallennetut tiedot muuttuivat sovelluksen ollessa auki (esimerkiksi toisessa välilehdessä). Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
  storeReset:'Aloita alusta',
  storeResetSure:'Varmasti? Ensin tehdään varmuuskopio. Napauta uudelleen',
  storeResetOk:'Aloitettu alusta. Vanhat tiedot ovat varmuuskopiossa {k}',
  storeResetFail:'Ei onnistunut: tietoihin ei koskettu, tallennus on yhä pois päältä',
+ storeResetStale:'Ei onnistunut: tallennetut tiedot muuttuivat tai niitä ei voi lukea — mihinkään ei koskettu. Sulje sovellus ja avaa se uudelleen',
  sharePdf:'Jaa PDF',
  
  tplExport:'Vie mallit',
@@ -2497,11 +2503,15 @@ const Store={lock:'',err:false,raw:null,ui(){},
   save(d){if(this.lock)return false;try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}},// сообщает, удалось ли
   /* «Начать заново» — только для повреждённых (bad). Исходная строка как есть — в новый ключ KEY.backup-<время>
      (существующие копии не трогаются), копия перечитана и совпала → записываются данные d. Не вышло на любом шаге —
-     основной ключ не тронут (заранее не удаляется), запись снова запрещена. Возвращает имя копии или '' */
-  reset(d){if(this.lock!=='bad'||this.raw==null)return'';let bk;
+     основной ключ не тронут (заранее не удаляется), запись снова запрещена. Возвращает имя копии или ''.
+     Основной ключ перечитывается перед копией и прямо перед записью: изменился с запуска (другая вкладка уже начала
+     заново и сохранила заказ) или исчез → lock 'stale', не читается → 'noread'; ничего не пишется, нужно открыть заново */
+  reset(d){if(this.lock!=='bad'||this.raw==null)return'';
+    const same=()=>{let cur;try{cur=localStorage.getItem(KEY)}catch(e){this.lock='noread';return false}if(cur!==this.raw){this.lock='stale';return false}return true};
+    if(!same())return'';let bk;
     try{const b=KEY+'.backup-'+now().replace(/[:.]/g,'-');bk=b;for(let i=2;localStorage.getItem(bk)!==null;i++)bk=b+'-'+i;
       localStorage.setItem(bk,this.raw);if(localStorage.getItem(bk)!==this.raw)return''}catch(e){return''}
-    this.lock='';if(this.save(d)){this.raw=null;this.err=false;return bk}this.lock='bad';return''}
+    if(!same())return'';this.lock='';if(this.save(d)){this.raw=null;this.err=false;return bk}this.lock='bad';return''}
 };
 /* формат сохранённого: '' — можно открыть; 'newer' — v новее DATA_V; 'bad' — не то, что пишет приложение, или то, на чём
    запуск упадёт (не объект, нет v, позиция без профиля, профиль без сторон…). Только форма, не пределы LIM и не тексты:
@@ -2921,13 +2931,13 @@ document.addEventListener('click',e=>{
 $('#shade').addEventListener('click',()=>closeBs());
 function status(m){$('#status').textContent=m}
 // полоса хранилища (2.1.4): запись запрещена (данные не прочитаны) или не удалась — видна, пока так
-const STORE_K={newer:'storeNewer',bad:'storeBad',noread:'storeNoread',crash:'storeCrash'};
+const STORE_K={newer:'storeNewer',bad:'storeBad',noread:'storeNoread',crash:'storeCrash',stale:'storeStale'};
 function storeBar(){const b=$('#storeBar'),k=Store.lock?STORE_K[Store.lock]:Store.err?'storeErr':'';b.hidden=!k;b.dataset.k=k;if(!k)return;$('#storeTxt').textContent=t(k);
   const r=$('#bStoreReset');r.hidden=Store.lock!=='bad';if(Date.now()-resetArm>4000)r.textContent=t('storeReset')}
 // «Начать заново» (только повреждённые данные): второе касание за 4 с — резервная копия, потом запись (Store.reset)
 let resetArm=0,resetT=0;
 function storeReset(){const b=$('#bStoreReset');if(Date.now()-resetArm>4000){resetArm=Date.now();b.textContent=t('storeResetSure');clearTimeout(resetT);resetT=setTimeout(()=>{if(document.contains(b))b.textContent=t('storeReset')},4000);return}
-  resetArm=0;clearTimeout(resetT);S.ts=Date.now();const bk=Store.reset(dataObj());toast(bk?t('storeResetOk',{k:bk}):t('storeResetFail'));storeBar()}
+  resetArm=0;clearTimeout(resetT);S.ts=Date.now();const bk=Store.reset(dataObj());toast(bk?t('storeResetOk',{k:bk}):t(Store.lock==='bad'?'storeResetFail':'storeResetStale'));storeBar()}
 Store.ui=storeBar;
 // ==== js/ui/groups.js ====
 /* Группы в интерфейсе: «Добавить в» на вкладке «Профиль» (группа, № проёма, кнопки сторон V/O/Y/A),

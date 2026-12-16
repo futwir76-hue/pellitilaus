@@ -115,11 +115,11 @@ document.addEventListener('click',e=>{
 $('#shade').addEventListener('click',()=>closeBs());
 function status(m){$('#status').textContent=m}
 // полоса хранилища (2.1.4): запись запрещена (данные не прочитаны) или не удалась — видна, пока так
-const STORE_K={newer:'storeNewer',bad:'storeBad',noread:'storeNoread',crash:'storeCrash'};
+const STORE_K={newer:'storeNewer',bad:'storeBad',noread:'storeNoread',crash:'storeCrash',stale:'storeStale'};
 function storeBar(){const b=$('#storeBar'),k=Store.lock?STORE_K[Store.lock]:Store.err?'storeErr':'';b.hidden=!k;b.dataset.k=k;if(!k)return;$('#storeTxt').textContent=t(k);
   const r=$('#bStoreReset');r.hidden=Store.lock!=='bad';if(Date.now()-resetArm>4000)r.textContent=t('storeReset')}
 // «Начать заново» (только повреждённые данные): второе касание за 4 с — резервная копия, потом запись (Store.reset)
 let resetArm=0,resetT=0;
 function storeReset(){const b=$('#bStoreReset');if(Date.now()-resetArm>4000){resetArm=Date.now();b.textContent=t('storeResetSure');clearTimeout(resetT);resetT=setTimeout(()=>{if(document.contains(b))b.textContent=t('storeReset')},4000);return}
-  resetArm=0;clearTimeout(resetT);S.ts=Date.now();const bk=Store.reset(dataObj());toast(bk?t('storeResetOk',{k:bk}):t('storeResetFail'));storeBar()}
+  resetArm=0;clearTimeout(resetT);S.ts=Date.now();const bk=Store.reset(dataObj());toast(bk?t('storeResetOk',{k:bk}):t(Store.lock==='bad'?'storeResetFail':'storeResetStale'));storeBar()}
 Store.ui=storeBar;
