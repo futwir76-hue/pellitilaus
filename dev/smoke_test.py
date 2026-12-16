@@ -11,7 +11,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
 Запуск из корня репозитория:  python3 build.py && python3 dev/smoke_test.py
 """
-import asyncio, functools, hashlib, json, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
+import asyncio, datetime, functools, hashlib, json, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -691,14 +691,26 @@ def fx_order(tag, got, exp, item_ids=('id', 'createdAt')):
     check(not d, f'{tag}: id и даты позиций и заказа', '; '.join(d)[:300])
 
 
-def tpl_created(lib, tf, t_imp):
+def iso_ms(v):
+    """Дата ровно в формате toISOString() (2026-12-16T10:00:00.000Z) → datetime; иначе None (в т. ч. 2099-99-99)."""
+    if not isinstance(v, str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z', v):
+        return None
+    try:
+        return datetime.datetime.strptime(v, '%Y-%m-%dT%H:%M:%S.%fZ')
+    except ValueError:
+        return None
+
+
+def tpl_created(lib, tf, t0, t1):
     """createdAt шаблонов после импорта: (прошла ли, провал ли это известного бага, подробности).
-    Известный баг (dev/BUGS.md): sanitizeProf не переносит даты, импорт ставит время импорта —
-    известным считается только createdAt-строка ISO не раньше начала импорта t_imp, при том же числе шаблонов."""
+    Известный баг (dev/BUGS.md): sanitizeProf не переносит даты, импорт ставит время импорта. Известным считается
+    только: то же число шаблонов, а каждая неверная дата — корректная дата формата toISOString() в интервале
+    [t0, t1] — от начала до конца импорта по часам браузера. Будущее, прошлое, мусор — FAIL."""
     bad = [(a.get('createdAt'), b.get('createdAt')) for a, b in zip(lib, tf) if a.get('createdAt') != b.get('createdAt')]
     same_n = len(lib) == len(tf)
-    known = same_n and bool(bad) and all(isinstance(g, str) and re.fullmatch(r'\d{4}-\d\d-\d\dT[\d:.]+Z', g) and g >= t_imp
-                                         for g, _ in bad)
+    lo, hi = iso_ms(t0), iso_ms(t1)
+    known = same_n and bool(bad) and lo is not None and hi is not None and all(
+        iso_ms(g) is not None and lo <= iso_ms(g) <= hi for g, _ in bad)
     return same_n and not bad, known, '; '.join(f'{g} ≠ {e}' for g, e in bad)[:300]
 
 
@@ -822,10 +834,11 @@ async def fixtures(browser, url):
     tag = 'образец шаблонов (1.19.1)'
     tf = fx_json('templates-1.19.1.json')['templates']
     ctx, page = await fresh()
-    t_imp = await page.evaluate("new Date().toISOString()")  # время импорта по часам браузера
+    t_imp0 = await page.evaluate("new Date().toISOString()")  # начало и конец импорта по часам браузера
     await page.set_input_files('#tplFile', os.path.join(FX, 'templates-1.19.1.json'))
     await page.wait_for_timeout(500)
     lib = (await stored(page))['lib']
+    t_imp1 = await page.evaluate("new Date().toISOString()")
     check(len(lib) == len(tf), f'{tag}: число шаблонов', f'{len(lib)} (ожидалось {len(tf)})')
     d = []
     for k, (a, b) in enumerate(zip(lib, tf)):
@@ -836,7 +849,7 @@ async def fixtures(browser, url):
         d += fx_diff(a, b, ('id',), f'#{k + 1}')
     check(len(lib) == len(tf) and not d, f'{tag}: id сохраняются', '; '.join(d)[:300])
     # XFAIL до исправления в шаге 2 (2.1.4), потом заменить на check(ok, ...): см. tpl_created
-    ok, known, detail = tpl_created(lib, tf, t_imp)
+    ok, known, detail = tpl_created(lib, tf, t_imp0, t_imp1)
     xfail(ok, known, f'{tag}: createdAt сохраняется', 'импорт шаблонов ставит createdAt = время импорта (шаг 2, 2.1.4)',
           detail)
     await page.evaluate("location.hash='profile'")
