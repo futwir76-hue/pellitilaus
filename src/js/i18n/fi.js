@@ -78,6 +78,8 @@ const UI_FI={
  help:'Ohje',
  savedTo:'Tallennettu: {f} → Lataukset (tai minne lähetit).',
  sentTo:'Lähetetty: {f} — tiedosto on siellä, minne lähetit.',
+ sendCancel:'Lähetys peruttu',
+ sendFail:'Tiedoston lähetys ei onnistunut. Yritä uudelleen.',
  pageClose:'Napauta uudelleen sulkeaksesi',
  skHand:'✎ Käsin',
  skDots:'• Pisteet',

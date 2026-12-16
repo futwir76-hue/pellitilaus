@@ -78,6 +78,8 @@ const UI_EN={
  help:'Help',
  savedTo:'Saved: {f} → Downloads (or where you sent it).',
  sentTo:'Sent: {f} — the file is where you sent it.',
+ sendCancel:'Sending cancelled',
+ sendFail:'Could not send the file. Try again.',
  pageClose:'Tap again to close',
  skHand:'✎ Hand',
  skDots:'• Points',

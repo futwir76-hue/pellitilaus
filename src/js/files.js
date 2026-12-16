@@ -4,18 +4,21 @@ const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.g
 const fname=ext=>`${SH[S.sheetLang].file}-${stamp()}.${ext}`;
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
 const canShareFiles=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}))}catch(e){return false}};
-async function shareBlob(blob,name,type){const f=new File([blob],name,{type});if(!(navigator.canShare&&navigator.canShare({files:[f]})))return false;try{await navigator.share({files:[f],title:name})}catch(e){if(e&&e.name==='AbortError')return true;throw e}return true}
+// поделиться файлом: true — отправлено, 'cancel' — человек отменил (2.1.4: не «Отправлено»), false — так нельзя
+// (тогда скачивание); другая ошибка (например, NotAllowedError) — исключение
+async function shareBlob(blob,name,type){const f=new File([blob],name,{type});if(!(navigator.canShare&&navigator.canShare({files:[f]})))return false;try{await navigator.share({files:[f],title:name})}catch(e){if(e&&e.name==='AbortError')return'cancel';throw e}return true}
 async function exportFile(kind,share){
-  status(t('preparing'));
-  try{const blob=await buildFile(kind),name=fname(kind);
-    if(share&&await shareBlob(blob,name,kind==='pdf'?'application/pdf':'image/png')){status(t('sentTo',{f:name}));return}
-    saveBlob(blob,name);status(t('savedTo',{f:name}))}
-  catch(e){status(t('saveFail')+(kind==='pdf'&&!window.jspdf?t('pdfLib'):''))}
+  status(t('preparing'));let blob,name;
+  try{blob=await buildFile(kind);name=fname(kind)}catch(e){status(t('saveFail')+(kind==='pdf'&&!window.jspdf?t('pdfLib'):''));return}
+  // отправка: отмена — «Отправка отменена», ошибка — «Не получилось отправить»; в обоих случаях без скачивания
+  if(share){let r;try{r=await shareBlob(blob,name,kind==='pdf'?'application/pdf':'image/png')}catch(e){status(t('sendFail'));return}
+    if(r==='cancel'){status(t('sendCancel'));return}if(r){status(t('sentTo',{f:name}));return}}
+  try{saveBlob(blob,name);status(t('savedTo',{f:name}))}catch(e){status(t('saveFail'))}
 }
 async function tplExport(){
   if(!S.lib.length){toast(t('tplNone'));return}
   const blob=new Blob([JSON.stringify({app:'pellitilaus',kind:'templates',v:DATA_V,appVersion:APP_VERSION,exportedAt:now(),templates:S.lib},null,1)],{type:'application/json'}),name=`pellitilaus-templates-${stamp()}.json`;
-  try{if(await shareBlob(blob,name,'application/json'))return}catch(e){}
+  try{const r=await shareBlob(blob,name,'application/json');if(r==='cancel'){toast(t('sendCancel'));return}if(r)return}catch(e){}
   saveBlob(blob,name)
 }
 $('#tplFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
