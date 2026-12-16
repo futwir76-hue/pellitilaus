@@ -2516,16 +2516,20 @@ const Store={lock:'',err:false,raw:null,ui(){},
 /* формат сохранённого: '' — можно открыть; 'newer' — v новее DATA_V; 'bad' — не то, что пишет приложение, или то, на чём
    запуск упадёт (не объект, нет v, позиция без профиля, профиль без сторон…). Только форма, не пределы LIM и не тексты:
    необязательные поля (группы, материал, лист, цена, шаблоны, даты, id) могут отсутствовать. Частично плохое — bad целиком.
-   order.sample — нет или boolean: apply() заменяет заказ примером при истинном sample, строка "false" стёрла бы заказ */
+   order.sample — нет или boolean: apply() заменяет заказ примером при истинном sample, строка "false" стёрла бы заказ.
+   Группы — у каждой непустой строковый id без повторов (позиции ссылаются на группу по id); число групп и длина
+   названия не ограничены — интерфейс их не ограничивает */
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const profOk=p=>isObj(p)&&Array.isArray(p.segs)&&p.segs.length>0&&Array.isArray(p.bends)&&p.bends.every(isObj)&&(p.dims==null||Array.isArray(p.dims)&&p.dims.every(isObj));
 function storeCheck(d){if(!isObj(d)||typeof d.v!=='number')return'bad';if(Number.isInteger(d.v)&&d.v>DATA_V)return'newer';if(d.v!==1&&d.v!==DATA_V)return'bad';
-  const o=d.order;if(o!=null&&!(isObj(o)&&isObj(o.head)&&(!('sample'in o)||typeof o.sample==='boolean')&&Array.isArray(o.items)&&o.items.every(it=>isObj(it)&&profOk(it.prof))&&(o.groups==null||Array.isArray(o.groups)&&o.groups.every(isObj))))return'bad';
+  const o=d.order;if(o!=null&&!(isObj(o)&&isObj(o.head)&&(!('sample'in o)||typeof o.sample==='boolean')&&Array.isArray(o.items)&&o.items.every(it=>isObj(it)&&profOk(it.prof))&&(o.groups==null||Array.isArray(o.groups)&&o.groups.every(g=>isObj(g)&&typeof g.id==='string'&&g.id!=='')&&new Set(o.groups.map(g=>g.id)).size===o.groups.length)))return'bad';
   if(d.lib!=null&&!(Array.isArray(d.lib)&&d.lib.every(profOk)))return'bad';if(d.prof!=null&&!profOk(d.prof))return'bad';
   for(const k of['item','price','sheet','angFreq'])if(d[k]!=null&&!isObj(d[k]))return'bad';return''}
 const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,skMode:S.skMode,skGrid:S.skGrid,angFreq:S.angFreq,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
-/* every saved template, order and order line carries an id and timestamps, ready for a server database */
-function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;if(o.groups)o.groups=sanitizeGroups(o.groups);(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
+/* every saved template, order and order line carries an id and timestamps, ready for a server database.
+   Группы не чистятся (2.1.4): для своих данных sanitizeGroups молча отбрасывала группы (без id, повтор, сверх 200)
+   и обрезала названия; импорт PDF чистит их сам до withIds. Здесь только дата создания, если её нет */
+function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;if(Array.isArray(o.groups))o.groups.forEach(g=>{if(g&&typeof g==='object')g.createdAt=g.createdAt||t0});(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
 function tplIds(p){const t0=now();p.id=p.id||uid();p.createdAt=p.createdAt||t0;p.updatedAt=p.updatedAt||p.createdAt;return p}
 function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','price'])if(d[k]!=null)S[k]=clone(d[k]);if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet=sheetOf(d.sheet);else if(num(d.coil)>0)S.sheet.w=num(d.coil);if(LANGS.includes(d.lang))S.lang=d.lang;if(d.theme==='light'||d.theme==='dark')S.theme=d.theme;if(d.skMode==='pts')S.skMode='pts';if([0,5,10,20,50].includes(d.skGrid))S.skGrid=d.skGrid;if(d.angFreq&&typeof d.angFreq==='object')for(const k in d.angFreq){const a=num(k,-1),c=num(d.angFreq[k]);if(a>=0&&a<=180&&c>0)S.angFreq[String(a)]=c}if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
   if(S.item&&S.item.mat==null)S.item.mat='paint';if(S.order.sample)S.order=sample();withIds(S.order);S.lib.forEach(tplIds);S.ts=d.ts||0}
