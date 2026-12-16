@@ -18,7 +18,8 @@ function rowHtml(x,i){const c=itemCalc(x),lb=itemLabel(x),op=OS.open===x.id,mm=e
     <span class="olen"><b>${c.noLen?'—':mmL(num(x.len))+' '+mm}</b><small>× ${esc(fmt(num(x.qty)))} ${esc(t('pcsShort'))}</small></span></button>${more}</article>`}
 function renderOrder(){
   const it=S.order.items,h=S.order.head;$('#cnt').textContent=it.length;
-  for(const[k,id]of HEAD)if(document.activeElement!==$('#'+id))$('#'+id).value=h[k]||'';
+  // в примере заказа значения шапки — серые подсказки, поля пустые (2.1.4): ввод не дописывается к примеру
+  const smp=!!S.order.sample;for(const[k,id]of HEAD){const el=$('#'+id);if(document.activeElement!==el)el.value=smp?'':h[k]||'';el.placeholder=smp?h[k]||'':''}
   renderOHead();$('#sampleNote').hidden=!S.order.sample;
   if(OS.open&&!it.some(x=>x.id===OS.open))OS.open=null;
   const gs=S.order.groups||[],box=$('#rows');
@@ -51,7 +52,9 @@ function renderTotals(){
 function oMoreHtml(){return`<div class="menu"><button class="btn" data-act="gNewO" data-close="1">${esc(t('newGroup'))}</button><button class="btn" data-act="opPick">${esc(t('opCopy'))}</button><button class="btn" data-act="pdfImport" id="bPdfIn">${esc(t('pdfOpen'))}</button><button class="btn" data-act="clear" id="bClear">${esc(t('clear'))}</button></div>`}
 function opPickHtml(){const l=[];for(const g of grpList())if(g.kind==='open')[...new Set(S.order.items.filter(x=>x.g===g.id).map(x=>num(x.o)))].sort((a,b)=>a-b).forEach(o=>l.push(`<button class="btn" data-act="opCopy" data-g="${esc(g.id)}" data-o="${o}" data-close="1">${esc(g.name)} · ${esc(t('opening',{n:(g.code||'')+o}))}</button>`));
   return l.length?`<div class="menu">${l.join('')}</div>`:`<p class="hint">${esc(t('noOpenings'))}</p>`}
-for(const[k,id]of HEAD)$('#'+id).addEventListener('input',e=>{S.order.head[k]=e.target.value;S.order.sample=false;$('#sampleNote').hidden=true;renderOHead();persist()});
+// первый ввод в шапку примера — настоящий заказ: демо-позиции и демо-значения уходят, введённое остаётся
+// (поле в фокусе renderOrder не трогает — ввод продолжается)
+for(const[k,id]of HEAD)$('#'+id).addEventListener('input',e=>{const was=realOrder();S.order.head[k]=e.target.value;if(was){renderOrder();renderEditor();renderTarget()}else renderOHead();persist()});
 $('#rows').addEventListener('input',e=>{const i=e.target.dataset.q;if(i==null)return;S.order.items[+i].qty=e.target.value;renderTotals();
   const r=e.target.closest('.orow');if(r)r.querySelector('.olen small').textContent='× '+fmt(num(e.target.value))+' '+t('pcsShort');persist()});
 $('#pMode').addEventListener('change',e=>{S.price.mode=e.target.value;renderTotals();persist()});

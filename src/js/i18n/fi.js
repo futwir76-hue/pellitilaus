@@ -227,7 +227,7 @@ const UI_FI={
  priceX:'Hinta × {x}',
  jm:'jm',
  enterPrice:'Syötä toimittajan hinta, niin näet tilauksen arviohinnan.',
- sampleNote:'Tämä on esimerkkitilaus: korvaa rivit omillasi tai tyhjennä lista.',
+ sampleNote:'Tämä on esimerkkitilaus: sen muutoksia ei säilytetä. Ensimmäinen oma rivi, ryhmä tai tilauksen tiedot aloittavat oikean tilauksen.',
  pcs:'Kappaleet',
  runM:'Juoksumetrit',
  blankM2:'Aihio, m²',

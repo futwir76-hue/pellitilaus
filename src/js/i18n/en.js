@@ -227,7 +227,7 @@ const UI_EN={
  priceX:'Price × {x}',
  jm:'m',
  enterPrice:'Enter the supplier’s price to estimate the order total.',
- sampleNote:'This is a sample order: replace the items with your own or clear the list.',
+ sampleNote:'This is a sample order: changes to it are not kept. Your first own item, group or order details start a real order.',
  pcs:'Pieces',
  runM:'Running metres',
  blankM2:'Blank area, m²',
