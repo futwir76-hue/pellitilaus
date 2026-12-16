@@ -16,12 +16,27 @@ import asyncio, functools, hashlib, json, http.server, os, re, socketserver, sub
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
 failures = []
+passed = []
+xfails = []
 
 
 def check(cond, name, detail=''):
     print(('ok   ' if cond else 'FAIL ') + name + (f'  [{detail}]' if detail else ''))
-    if not cond:
-        failures.append(name)
+    (passed if cond else failures).append(name)
+
+
+def xfail(cond, known, name, bug, detail=''):
+    """Временное ожидаемое падение (XFAIL) — только для подтверждённого бага bug, проверка выполняется всегда.
+    cond — сама проверка; known — провал ровно такой, как у известного бага. Проверка прошла → XPASS и прогон
+    падает: баг исправлен, отметку XFAIL снять. Провал другого вида → обычный FAIL."""
+    if cond:
+        print(f'XPASS {name}  [проверка прошла — снять отметку XFAIL: {bug}]')
+        failures.append(name + ' — XPASS, снять отметку XFAIL')
+    elif known:
+        print(f'XFAIL {name}  [известный баг: {bug}]' + (f'  [{detail}]' if detail else ''))
+        xfails.append(f'{name} — {bug}')
+    else:
+        check(False, name, detail)
 
 
 def syntax_check():
@@ -676,6 +691,17 @@ def fx_order(tag, got, exp, item_ids=('id', 'createdAt')):
     check(not d, f'{tag}: id и даты позиций и заказа', '; '.join(d)[:300])
 
 
+def tpl_created(lib, tf, t_imp):
+    """createdAt шаблонов после импорта: (прошла ли, провал ли это известного бага, подробности).
+    Известный баг (dev/BUGS.md): sanitizeProf не переносит даты, импорт ставит время импорта —
+    известным считается только createdAt-строка ISO не раньше начала импорта t_imp, при том же числе шаблонов."""
+    bad = [(a.get('createdAt'), b.get('createdAt')) for a, b in zip(lib, tf) if a.get('createdAt') != b.get('createdAt')]
+    same_n = len(lib) == len(tf)
+    known = same_n and bool(bad) and all(isinstance(g, str) and re.fullmatch(r'\d{4}-\d\d-\d\dT[\d:.]+Z', g) and g >= t_imp
+                                         for g, _ in bad)
+    return same_n and not bad, known, '; '.join(f'{g} ≠ {e}' for g, e in bad)[:300]
+
+
 async def fixtures(browser, url):
     if not os.path.isdir(FX):
         check(False, 'контрольные образцы: нет dev/fixtures/')
@@ -782,8 +808,13 @@ async def fixtures(browser, url):
     await page.wait_for_timeout(1000)
     await resave(page)
     d2 = await stored(page)
-    check([d2['order']['id']] + [it['id'] for it in d2['order']['items']] + [p['id'] for p in d2['lib']] == ids,
-          f'{tag}: id не меняются при следующих загрузках')
+    o2 = d2['order']
+    check([o2.get('id')] + [it.get('id') for it in o2['items']] + [p.get('id') for p in d2['lib']] == ids,
+          f'{tag}: id заказа, позиций и шаблонов не меняются при следующих загрузках')
+    dates2 = [o2.get('createdAt')] + [it.get('createdAt') for it in o2['items']] + [p.get('createdAt') for p in d2['lib']]
+    check(dates2 == dates, f'{tag}: createdAt заказа, позиций и шаблонов не меняются при следующих загрузках', f'{dates} → {dates2}')
+    upd, upd2 = [p.get('updatedAt') for p in d['lib']], [p.get('updatedAt') for p in d2['lib']]
+    check(upd2 == upd, f'{tag}: updatedAt шаблонов не меняется (шаблоны не правились)', f'{upd} → {upd2}')
     await shown(page, tag, len(v1['order']['items']), v1['order']['head']['site'])
     await ctx.close()
 
@@ -791,6 +822,7 @@ async def fixtures(browser, url):
     tag = 'образец шаблонов (1.19.1)'
     tf = fx_json('templates-1.19.1.json')['templates']
     ctx, page = await fresh()
+    t_imp = await page.evaluate("new Date().toISOString()")  # время импорта по часам браузера
     await page.set_input_files('#tplFile', os.path.join(FX, 'templates-1.19.1.json'))
     await page.wait_for_timeout(500)
     lib = (await stored(page))['lib']
@@ -801,8 +833,12 @@ async def fixtures(browser, url):
     check(not d, f'{tag}: стороны, гибы, окраска, поворот, размеры', '; '.join(d)[:300])
     d = []
     for k, (a, b) in enumerate(zip(lib, tf)):
-        d += fx_diff(a, b, ('id', 'createdAt'), f'#{k + 1}')
-    check(not d, f'{tag}: id и даты создания', '; '.join(d)[:300])
+        d += fx_diff(a, b, ('id',), f'#{k + 1}')
+    check(len(lib) == len(tf) and not d, f'{tag}: id сохраняются', '; '.join(d)[:300])
+    # XFAIL до исправления в шаге 2 (2.1.4), потом заменить на check(ok, ...): см. tpl_created
+    ok, known, detail = tpl_created(lib, tf, t_imp)
+    xfail(ok, known, f'{tag}: createdAt сохраняется', 'импорт шаблонов ставит createdAt = время импорта (шаг 2, 2.1.4)',
+          detail)
     await page.evaluate("location.hash='profile'")
     await page.click('#bTpl')
     menu = await page.evaluate("document.querySelector('#bsMenu').innerText")
@@ -821,7 +857,12 @@ def main():
         asyncio.run(run(url))
     finally:
         httpd.shutdown()
-    print('\n' + ('ВСЁ В ПОРЯДКЕ' if not failures else f'ПРОВАЛЕНО: {len(failures)}'))
+    print(f'\nPASS {len(passed)} · XFAIL {len(xfails)} · FAIL {len(failures)}')
+    for x in xfails:
+        print('  известный баг (XFAIL): ' + x)
+    for x in failures:
+        print('  FAIL: ' + x)
+    print('ВСЁ В ПОРЯДКЕ' + (' (кроме известных багов XFAIL)' if xfails else '') if not failures else f'ПРОВАЛЕНО: {len(failures)}')
     sys.exit(1 if failures else 0)
 
 
