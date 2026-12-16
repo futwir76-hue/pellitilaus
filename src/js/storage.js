@@ -23,11 +23,12 @@ const Store={lock:'',err:false,raw:null,ui(){},
 };
 /* формат сохранённого: '' — можно открыть; 'newer' — v новее DATA_V; 'bad' — не то, что пишет приложение, или то, на чём
    запуск упадёт (не объект, нет v, позиция без профиля, профиль без сторон…). Только форма, не пределы LIM и не тексты:
-   необязательные поля (группы, материал, лист, цена, шаблоны, даты, id) могут отсутствовать. Частично плохое — bad целиком */
+   необязательные поля (группы, материал, лист, цена, шаблоны, даты, id) могут отсутствовать. Частично плохое — bad целиком.
+   order.sample — нет или boolean: apply() заменяет заказ примером при истинном sample, строка "false" стёрла бы заказ */
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const profOk=p=>isObj(p)&&Array.isArray(p.segs)&&p.segs.length>0&&Array.isArray(p.bends)&&p.bends.every(isObj)&&(p.dims==null||Array.isArray(p.dims)&&p.dims.every(isObj));
 function storeCheck(d){if(!isObj(d)||typeof d.v!=='number')return'bad';if(Number.isInteger(d.v)&&d.v>DATA_V)return'newer';if(d.v!==1&&d.v!==DATA_V)return'bad';
-  const o=d.order;if(o!=null&&!(isObj(o)&&isObj(o.head)&&Array.isArray(o.items)&&o.items.every(it=>isObj(it)&&profOk(it.prof))&&(o.groups==null||Array.isArray(o.groups)&&o.groups.every(isObj))))return'bad';
+  const o=d.order;if(o!=null&&!(isObj(o)&&isObj(o.head)&&(!('sample'in o)||typeof o.sample==='boolean')&&Array.isArray(o.items)&&o.items.every(it=>isObj(it)&&profOk(it.prof))&&(o.groups==null||Array.isArray(o.groups)&&o.groups.every(isObj))))return'bad';
   if(d.lib!=null&&!(Array.isArray(d.lib)&&d.lib.every(profOk)))return'bad';if(d.prof!=null&&!profOk(d.prof))return'bad';
   for(const k of['item','price','sheet','angFreq'])if(d[k]!=null&&!isObj(d[k]))return'bad';return''}
 const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,skMode:S.skMode,skGrid:S.skGrid,angFreq:S.angFreq,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
