@@ -268,6 +268,10 @@ const UI_FI={
  iosHint:'Asennus: napauta Jaa ja valitse Lisää Koti-valikkoon.',
  gotIt:'Selvä',
  storeErr:'Muutoksia ei tallenneta laitteelle. Tallenna tai lähetä tilauksen PDF ja vie omat mallit erikseen.',
+ storeNewer:'Tallennetut tiedot ovat sovelluksen uudemmasta versiosta. Jotta ne säilyvät, tämä versio ei tallenna mitään. Avaa uudempi versio.',
+ storeBad:'Tallennetut tiedot ovat vioittuneet: sovellus ei avannut niitä eikä tallenna mitään, jotta ne eivät katoa.',
+ storeNoread:'Tallennettuja tietoja ei voitu lukea. Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
+ storeCrash:'Virhe käynnistyksessä. Tallennettujen tietojen suojaamiseksi muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
  sharePdf:'Jaa PDF',
  
  tplExport:'Vie mallit',

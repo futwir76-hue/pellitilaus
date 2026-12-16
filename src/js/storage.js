@@ -1,10 +1,24 @@
 /* Хранение: адаптер Store, формат данных (DATA_V), миграция apply(), проверка входящих профилей и позиций. */
 /* Storage adapter. Today: this device only (localStorage). The server version will add a
    second adapter with the same load/save shape plus sync, so the rest of the app stays as is. */
-const Store={err:false,ui(){},// err — последняя запись не удалась; ui — показать состояние (полоса в ui/actions.js)
-  load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}},
-  save(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}}// 2.1.4: сообщает, удалось ли
+/* 2.1.4: read() различает: none — ключа нет (первое открытие), ok — данные этой версии (v:1 или DATA_V),
+   newer — из более новой версии, bad — повреждены или формат неизвестен (в т. ч. пустая строка и JSON null),
+   noread — хранилище не читается (это не первое открытие). Не ok и не none → lock: запись запрещена до конца сеанса,
+   прочитанное (raw) не перезаписывается. err — последняя запись не удалась; ui — показать состояние (ui/actions.js) */
+const Store={lock:'',err:false,raw:null,ui(){},
+  read(){let raw;try{raw=localStorage.getItem(KEY)}catch(e){return{st:'noread'}}if(raw===null)return{st:'none'};this.raw=raw;
+    let d;try{d=JSON.parse(raw)}catch(e){return{st:'bad'}}const st=storeCheck(d);return st?{st}:{st:'ok',d}},
+  save(d){if(this.lock)return false;try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}}// сообщает, удалось ли
 };
+/* формат сохранённого: '' — можно открыть; 'newer' — v новее DATA_V; 'bad' — не то, что пишет приложение, или то, на чём
+   запуск упадёт (не объект, нет v, позиция без профиля, профиль без сторон…). Только форма, не пределы LIM и не тексты:
+   необязательные поля (группы, материал, лист, цена, шаблоны, даты, id) могут отсутствовать. Частично плохое — bad целиком */
+const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+const profOk=p=>isObj(p)&&Array.isArray(p.segs)&&p.segs.length>0&&Array.isArray(p.bends)&&p.bends.every(isObj)&&(p.dims==null||Array.isArray(p.dims)&&p.dims.every(isObj));
+function storeCheck(d){if(!isObj(d)||typeof d.v!=='number')return'bad';if(Number.isInteger(d.v)&&d.v>DATA_V)return'newer';if(d.v!==1&&d.v!==DATA_V)return'bad';
+  const o=d.order;if(o!=null&&!(isObj(o)&&isObj(o.head)&&Array.isArray(o.items)&&o.items.every(it=>isObj(it)&&profOk(it.prof))&&(o.groups==null||Array.isArray(o.groups)&&o.groups.every(isObj))))return'bad';
+  if(d.lib!=null&&!(Array.isArray(d.lib)&&d.lib.every(profOk)))return'bad';if(d.prof!=null&&!profOk(d.prof))return'bad';
+  for(const k of['item','price','sheet','angFreq'])if(d[k]!=null&&!isObj(d[k]))return'bad';return''}
 const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,skMode:S.skMode,skGrid:S.skGrid,angFreq:S.angFreq,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
 /* every saved template, order and order line carries an id and timestamps, ready for a server database */
 function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;if(o.groups)o.groups=sanitizeGroups(o.groups);(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
@@ -14,7 +28,7 @@ function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','
 // размер листа и нахлёст стыка (ov — необязательное поле, с 1.13)
 function sheetOf(r){const o={w:num(r.w),l:num(r.l)},ov=num(r.ov,-1);if(r.ov!=null&&ov>=0&&ov<=1000)o.ov=ov;return o}
 // сохранить; true — записано. Запись не удалась — полоса-предупреждение, пока следующая запись не пройдёт (2.1.4)
-function persist(){S.ts=Date.now();const ok=Store.save(dataObj());if(Store.err===ok){Store.err=!ok;Store.ui()}return ok}
+function persist(){S.ts=Date.now();const ok=Store.save(dataObj());if(!Store.lock&&Store.err===ok){Store.err=!ok;Store.ui()}return ok}
 function fixProf(p){if(!Array.isArray(p.segs)||!p.segs.length)p.segs=[50];if(!Array.isArray(p.bends))p.bends=[];p.bends=p.bends.slice(0,p.segs.length-1);while(p.bends.length<p.segs.length-1)p.bends.push({a:90,d:1});p.paint=p.paint<0?-1:1;fixDims(p)}
 const str=(v,n)=>String(v??'').slice(0,n);
 function sanitizeProf(raw){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)return null;const p={key:typeof raw.key==='string'?raw.key.slice(0,20):'',name:str(raw.name,80),segs:raw.segs.slice(0,40).map(v=>Math.min(LIM.seg,Math.max(0,num(v)))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};if(Array.isArray(raw.dims))p.dims=raw.dims.slice(0,12).map(d=>({a:d&&d.a,b:d&&d.b,ax:d&&d.ax,s:d&&d.s,k:d&&d.k}));fixProf(p);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;return p}

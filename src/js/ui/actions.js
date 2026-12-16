@@ -113,6 +113,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const fn=A[b.dataset.act];if(fn){e.preventDefault();if(b.dataset.close)closeBs(true);fn(b.dataset.i!=null?+b.dataset.i:undefined,b)}});
 $('#shade').addEventListener('click',()=>closeBs());
 function status(m){$('#status').textContent=m}
-// полоса хранилища (2.1.4): запись не удалась — видна, пока следующая запись не пройдёт
-function storeBar(){const b=$('#storeBar'),k=Store.err?'storeErr':'';b.hidden=!k;b.dataset.k=k;if(k)$('#storeTxt').textContent=t(k)}
+// полоса хранилища (2.1.4): запись запрещена (данные не прочитаны) или не удалась — видна, пока так
+const STORE_K={newer:'storeNewer',bad:'storeBad',noread:'storeNoread',crash:'storeCrash'};
+function storeBar(){const b=$('#storeBar'),k=Store.lock?STORE_K[Store.lock]:Store.err?'storeErr':'';b.hidden=!k;b.dataset.k=k;if(k)$('#storeTxt').textContent=t(k)}
 Store.ui=storeBar;

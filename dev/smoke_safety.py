@@ -80,7 +80,10 @@ async def safety(browser, url, check):
         return await page.evaluate("k=>window.__raw(k)", k)
 
     async def stored(page):
-        return json.loads(await raw_of(page))
+        try:  # не разбирается — пустой заказ: проверка ниже не пройдёт, но прогон продолжится
+            return json.loads(await raw_of(page) or 'x')
+        except (json.JSONDecodeError, TypeError):
+            return {'order': {'items': [], 'head': {}, 'groups': []}, 'lib': []}
 
     async def flag(page, n, v):
         await page.evaluate("([n,v])=>v===null?sessionStorage.removeItem('__t_'+n):sessionStorage.setItem('__t_'+n,v)", [n, v])

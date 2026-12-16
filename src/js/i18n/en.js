@@ -268,6 +268,10 @@ const UI_EN={
  iosHint:'To install: tap Share, then Add to Home Screen.',
  gotIt:'Got it',
  storeErr:'Changes are not being saved on this device. Save or send the order PDF; export your own templates separately.',
+ storeNewer:'The saved data is from a newer version of the app. To keep it intact, this version saves nothing. Open the newer version.',
+ storeBad:'The saved data is damaged: the app could not open it and saves nothing so as not to erase it.',
+ storeNoread:'Could not read the saved data. So as not to erase it, changes are not saved. Close and reopen the app.',
+ storeCrash:'Error on start-up. To protect the saved data, changes are not saved. Close and reopen the app.',
  sharePdf:'Share PDF',
  
  tplExport:'Export templates',

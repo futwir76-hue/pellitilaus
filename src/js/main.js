@@ -1,7 +1,13 @@
 /* Запуск: загрузка сохранённого, первая отрисовка, service worker, подсказка установки. */
 function renderAll(){angList();applyLang();renderChips();renderEditor();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
+/* 2.1.4: что не прочитано — не перезаписывается (Store.lock). Сбой при запуске — не доказательство повреждения данных:
+   запись запрещена (crash, без «Начать заново»), приложение открывается с начальным состоянием */
 function start(){
-  const d=Store.load();if(d)apply(d);else withIds(S.order);$('#ver').textContent=APP_VERSION;renderAll();route();
+  const S0=JSON.stringify(S),r=Store.read();$('#ver').textContent=APP_VERSION;
+  if(r.st==='ok')try{apply(r.d)}catch(e){Store.lock='crash';console.error(e)}else if(r.st==='none')withIds(S.order);else Store.lock=r.st;
+  if(Store.lock==='crash')Object.assign(S,JSON.parse(S0));
+  try{renderAll();route()}catch(e){console.error(e);if(!Store.lock)Store.lock='crash';Object.assign(S,JSON.parse(S0));try{renderAll();route()}catch(e2){}}
+  storeBar();
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)applyTheme()})}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
