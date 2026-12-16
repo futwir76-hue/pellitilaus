@@ -1,0 +1,4 @@
+# Образцы сверяются по SHA-256 — байты после checkout не должны зависеть от core.autocrlf (Windows)
+*.json text eol=lf
+SHA256SUMS text eol=lf
+*.pdf binary
