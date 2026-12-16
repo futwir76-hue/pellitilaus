@@ -24,5 +24,5 @@ async function tplExport(){
 $('#tplFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d&&Array.isArray(d.templates)?d.templates:null;if(!list)throw 0;let n=0;
     for(const raw of list){const p=sanitizeProf(raw);if(!p)continue;
-      const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(j>=0){p.id=p.id||S.lib[j].id;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));n++}
+      const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(j>=0)S.lib[j]=tplDates(p,raw,S.lib[j]);else S.lib.push(tplDates(p,raw,null));n++}
     if(!n)throw 0;renderChips();toast(persist()?t('tplImported',{n}):t('notSaved'))}catch(err){toast(t('tplBad'))}});

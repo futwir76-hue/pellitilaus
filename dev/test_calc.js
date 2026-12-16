@@ -12,7 +12,7 @@ const last = order.indexOf('js/storage.js');
 if (last < 0) throw new Error('в build.py нет js/storage.js');
 const PURE = order.slice(0, last + 1);
 const code = PURE.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
-const NAMES_OUT = ['S', 'UI_RU', 'UI_EN', 'UI_FI', 'SH', 'NAMES', 'PRESETS', 'preset', 'num', 'fmtD', 'geom', 'isSym', 'levelRot', 'vtx',
+const NAMES_OUT = ['S', 'storeCheck', 'isoDate', 'tplDates', 'editPos', 'UI_RU', 'UI_EN', 'UI_FI', 'SH', 'NAMES', 'PRESETS', 'preset', 'num', 'fmtD', 'geom', 'isSym', 'levelRot', 'vtx',
   'svgProfile', 'pageSvg', 'blank', 'perSheet', 'itemCalc', 'totals', 'bendMarks', 'marksText', 'sidesText', 'angText', 'fixDims',
   'dimVal', 'dimSolve', 'dimShift', 'sketchRecognize', 'apply', 'dataObj', 'sanitizeProf', 'sanitizeItem', 'fixProf', 'DATA_V', 'KEY',
   'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf', 'shapeList', 'shapeSheets', 'nestOrder', 'nestPack', 'matKey', 'matName', 'MATS', 'sanitizeItem', 'dirOf', 'longIdx', 'keepLong', 'scrSvg'];
@@ -310,6 +310,55 @@ section('2.0.0: чертёж на экране — выделение, тонк�
   ok(M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1, t: 0 }).t === 0.5, 'толщина 0 → 0,5');
   ok(M.splitLen(40000) === null && M.splitLen(30000) !== null, 'splitLen: длиннее 30 м — не считается');
   const t0 = Date.now(); M.itemCalc && M.itemCalc({ prof: P('angle'), len: 1e15, qty: 1 }); ok(Date.now() - t0 < 200, 'itemCalc с огромной длиной не зависает');
+}
+
+// 2.1.4 (этап 1.1, шаг 2): защита от потери данных — формат хранилища, даты шаблонов, позиция в правке
+section('2.1.4: storeCheck, isoDate, tplDates, editPos');
+{
+  const FX = path.join(ROOT, 'dev', 'fixtures'), fx = n => JSON.parse(fs.readFileSync(path.join(FX, n), 'utf8'));
+  // постоянные образцы старых данных (v:1 и v:2, записанные 1.19.1) открываются без блокировки
+  for (const n of ['seed.json', 'storage-v2-1.19.1.json', 'storage-v1.json']) ok(M.storeCheck(fx(n)) === '', 'storeCheck: образец открывается — ' + n);
+  const P2 = { segs: [50, 50], bends: [{ a: 90, d: 1 }] };
+  const base = () => ({ v: 2, order: { head: {}, items: [{ prof: { ...P2 }, len: 1000 }] } });
+  ok(M.storeCheck({ v: 2 }) === '', 'storeCheck: без необязательных полей — можно');
+  ok(M.storeCheck(base()) === '', 'storeCheck: заказ без групп, id, дат, материала — можно');
+  ok(M.storeCheck({ v: 3 }) === 'newer' && M.storeCheck({ v: 99, x: 1 }) === 'newer', 'storeCheck: v новее DATA_V → newer');
+  const bad = [null, [], 'x', 5, {}, { v: '2' }, { v: 0 }, { v: 2.5 }, { v: -1 }, { v: 2, order: 'x' }, { v: 2, order: { items: [] } },
+    { v: 2, order: { head: {}, items: {} } }, { v: 2, order: { head: {}, items: [null] } }, { v: 2, order: { head: {}, items: [{ len: 1 }] } },
+    { v: 2, order: { head: {}, items: [{ prof: { segs: [], bends: [] } }] } }, { v: 2, order: { head: {}, items: [{ prof: { segs: [50] } }] } },
+    { v: 2, order: { head: {}, items: [{ prof: { segs: [50, 50], bends: [null] } }] } }, { v: 2, order: { head: {}, items: [], groups: [null] } },
+    { v: 2, lib: [null] }, { v: 2, lib: {} }, { v: 2, prof: { segs: 'x' } }, { v: 2, item: [] }, { v: 2, price: 'x' }];
+  bad.forEach((d, i) => ok(M.storeCheck(d) === 'bad', 'storeCheck: повреждено → bad #' + i, d));
+  // одна плохая позиция среди хороших — плохо всё (без молчаливого удаления)
+  const mix = base(); mix.order.items.push(null); ok(M.storeCheck(mix) === 'bad', 'storeCheck: частично повреждённое — bad целиком');
+
+  ok(M.isoDate('2026-01-02T03:04:05.000Z') === '2026-01-02T03:04:05.000Z' && M.isoDate('2026-01-02T03:04+02:00') !== '', 'isoDate: ISO с поясом — как есть');
+  for (const v of ['', 'eilen', '2026-01-02', '2026-13-45T99:99:99Z', 12345, null, undefined, {}, '2026-01-02T03:04:05.000Z'.padEnd(41, 'Z')])
+    ok(M.isoDate(v) === '', 'isoDate: не дата → пусто', v);
+
+  const C = '2025-01-01T00:00:00.000Z', U = '2025-02-02T00:00:00.000Z', old = { id: 'o', createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-02-01T00:00:00.000Z' };
+  const t0 = new Date().toISOString();
+  let p = M.tplDates({ id: 'n' }, { createdAt: C, updatedAt: U }, null);
+  ok(p.id === 'n' && p.createdAt === C && p.updatedAt === U, 'tplDates: id и даты из файла', p);
+  p = M.tplDates({ id: 'n' }, { createdAt: C }, null);
+  ok(p.createdAt === C && p.updatedAt === C, 'tplDates: нет updatedAt — createdAt', p);
+  p = M.tplDates({ id: 'n' }, { createdAt: 'eilen', updatedAt: 5 }, null);
+  ok(p.createdAt >= t0 && p.updatedAt === p.createdAt, 'tplDates: неверные даты — время импорта', p);
+  p = M.tplDates({}, {}, old);
+  ok(p.id === 'o' && p.createdAt === old.createdAt && p.updatedAt >= t0, 'tplDates: замена файлом без id и дат — id и createdAt прежнего', p);
+  p = M.tplDates({ id: 'f' }, { createdAt: C, updatedAt: U }, old);
+  ok(p.id === 'f' && p.createdAt === C && p.updatedAt === U, 'tplDates: замена файлом с id и датами — всё из файла', p);
+  p = M.tplDates({ id: 'f' }, {}, old);
+  ok(p.id === 'f' && p.createdAt >= t0, 'tplDates: другой id без дат — createdAt не берётся у чужого шаблона', p);
+
+  const keep = { o: S.order, e: S.editId };
+  S.order = { items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
+  S.editId = 'b'; ok(M.editPos() === 1, 'editPos: по id');
+  S.order.items.unshift({ id: 'z' }); ok(M.editPos() === 2, 'editPos: копия перед — номер сдвинулся, id тот же');
+  S.editId = 'q'; ok(M.editPos() === -1, 'editPos: нет такой позиции → −1');
+  S.order.items.push({ id: 'a' }); S.editId = 'a'; ok(M.editPos() === -1, 'editPos: id повторяется → −1 (ничего не перезаписывать)');
+  S.editId = null; ok(M.editPos() === -1, 'editPos: не в правке → −1');
+  S.order = keep.o; S.editId = keep.e;
 }
 
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
