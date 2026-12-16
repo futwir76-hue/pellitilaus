@@ -3,13 +3,15 @@
 
 Проверяет: синтаксис скрипта, загрузку без ошибок, service worker, jsPDF и шрифты,
 остатки текстов чужого языка на всех вкладках, обязательную длину, расход листов,
-PDF с зашитым заказом и обратную загрузку, работу без сети.
+PDF с зашитым заказом и обратную загрузку, работу без сети;
+контрольные образцы старых данных из dev/fixtures/ (PDF 1.19.1 и 2.1.3, localStorage v:1 и v:2, файл шаблонов):
+открываются и дают те же позиции, профили, шапку, группы, id и даты (ожидаемое — исходные данные образцов).
 
 Нужно: pip install playwright, браузер Chrome/Chromium
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
 Запуск из корня репозитория:  python3 build.py && python3 dev/smoke_test.py
 """
-import asyncio, functools, json, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
+import asyncio, functools, hashlib, json, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -626,7 +628,188 @@ async def run(url):
         await ctx.set_offline(False)
 
         check(not errors, 'нет ошибок в консоли', '; '.join(errors)[:300])
+        await fixtures(browser, url)
         await browser.close()
+
+
+# Контрольные образцы старых данных (dev/fixtures/, происхождение — dev/fixtures/README.md).
+# Образцы постоянные, тест их только читает. Ожидаемое — исходные данные образцов (seed.json, storage-v1.json)
+# и правила миграции из dev/ARCHITECTURE.md, а не результат импорта.
+FX = os.path.join(ROOT, 'dev', 'fixtures')
+FX_PHONE = '000 333 4444'  # введён в шапку в 1.19.1 при записи storage-v2-1.19.1.json
+PROF_GEOM = ('key', 'name', 'segs', 'rot', 'dims')
+FX_LABELS = ('A1V', 'A1Y', 'A2O', 'B 1')  # метки позиций групп в seed.json: проёмы A, обычная группа B
+
+
+def fx_json(name):
+    return json.load(open(os.path.join(FX, name), encoding='utf-8'))
+
+
+def fx_diff(got, exp, fields, where):
+    return [f'{where}.{k}: {got.get(k)!r} ≠ {exp.get(k)!r}' for k in fields if got.get(k) != exp.get(k)]
+
+
+def fx_items(got, exp, fields, prof_fields=()):
+    d = []
+    for k, (a, b) in enumerate(zip(got['items'], exp['items'])):
+        d += fx_diff(a, b, fields, f'#{k + 1}') + fx_diff(a.get('prof') or {}, b['prof'], prof_fields, f'#{k + 1}.prof')
+    return d
+
+
+def fx_order(tag, got, exp, item_ids=('id', 'createdAt')):
+    """Заказ got (из сохранённых данных приложения) против ожидаемого exp — по разделам."""
+    check(len(got['items']) == len(exp['items']), f'{tag}: число позиций', f"{len(got['items'])} (ожидалось {len(exp['items'])})")
+    rows = [('стороны, поворот, размеры профилей', (), PROF_GEOM),
+            ('углы и направления гибов', (), ('bends',)),
+            ('окрашенная сторона', (), ('paint',)),
+            ('длина, количество, частей', ('len', 'qty', 'parts'), ()),
+            ('материал, цвет, толщина', ('mat', 'color', 't'), ()),
+            ('примечания позиций', ('note',), ())]
+    for name, f, pf in rows:
+        d = fx_items(got, exp, f, pf)
+        check(not d, f'{tag}: {name}', '; '.join(d)[:300])
+    d = fx_diff(got, exp, ('head',), 'order')
+    check(not d, f'{tag}: шапка заказа', '; '.join(d)[:300])
+    d = fx_diff({'g': got.get('groups') or []}, {'g': exp.get('groups') or []}, ('g',), 'groups') + fx_items(got, exp, ('g', 'o', 'side'))
+    check(not d, f'{tag}: группы и принадлежность позиций', '; '.join(d)[:300])
+    d = fx_diff(got, exp, ('id', 'createdAt'), 'order') + fx_items(got, exp, item_ids)
+    check(not d, f'{tag}: id и даты позиций и заказа', '; '.join(d)[:300])
+
+
+async def fixtures(browser, url):
+    if not os.path.isdir(FX):
+        check(False, 'контрольные образцы: нет dev/fixtures/')
+        return
+    # образцы постоянные: не перезаписаны (новая версия образца — только по решению владельца, с новой суммой)
+    sums = [l.split() for l in open(os.path.join(FX, 'SHA256SUMS'), encoding='utf-8') if l.strip()]
+    bad = [n for h, n in sums if hashlib.sha256(open(os.path.join(FX, n), 'rb').read()).hexdigest() != h]
+    check(sums and not bad, 'контрольные образцы не изменены (SHA256SUMS)', ', '.join(bad))
+    seed = fx_json('seed.json')
+    errors = []
+
+    async def fresh():
+        ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, locale='ru-RU', is_mobile=True, has_touch=True)
+        page = await ctx.new_page()
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+        await page.goto(url)
+        await page.wait_for_timeout(1200)
+        return ctx, page
+
+    async def stored(page):
+        return json.loads(await page.evaluate("localStorage.getItem('pellitilaus.v1')"))
+
+    async def shown(page, tag, n, site, labels=()):
+        # заказ на экране и лист заказа строятся без ошибок
+        await page.evaluate("location.hash='order'")
+        await page.wait_for_timeout(300)
+        rows = await page.evaluate("document.querySelector('#rows').innerText")
+        ok = (await page.evaluate("document.querySelector('#cnt').textContent") == str(n) and
+              await page.evaluate("document.querySelector('#hSite').value") == site and all(x in rows for x in labels))
+        await page.evaluate("location.hash='sheet'")
+        await page.wait_for_timeout(2500)
+        pages = await page.evaluate("document.querySelectorAll('#pages img').length")
+        check(ok and pages > 0, f'{tag}: заказ на экране, метки групп, лист заказа строится', f'стр. {pages}')
+
+    async def resave(page):
+        # сохранить без изменения данных: язык листа по кругу FI → EN → RU → FI
+        await page.evaluate("location.hash='sheet'")
+        await page.wait_for_timeout(300)
+        for _ in range(3):
+            await page.click('#bLsLang')
+
+    # PDF, созданные историческими версиями: открываются и дают тот же заказ
+    for ver in ['1.19.1', '2.1.3']:
+        tag = f'образец PDF {ver}'
+        ctx, page = await fresh()
+        await page.set_input_files('#pdfFile', os.path.join(FX, f'order-{ver}.pdf'))
+        await page.wait_for_timeout(800)
+        d = await stored(page)
+        fx_order(tag, d['order'], seed['order'])
+        check(d['sheet'] == seed['sheet'] and d['sheetLang'] == seed['sheetLang'], f'{tag}: лист и нахлёст, язык листа',
+              f"{d['sheet']} {d['sheetLang']}")
+        await shown(page, tag, len(seed['order']['items']), seed['order']['head']['site'], FX_LABELS)
+        await ctx.close()
+
+    # localStorage v:2, записанный 1.19.1: всё на месте после загрузки и следующего сохранения
+    tag = 'образец данных v:2 (1.19.1)'
+    ctx, page = await fresh()
+    raw = open(os.path.join(FX, 'storage-v2-1.19.1.json'), encoding='utf-8').read()
+    await page.evaluate("s=>localStorage.setItem('pellitilaus.v1',s)", raw)
+    await page.reload()
+    await page.wait_for_timeout(1200)
+    await resave(page)
+    d = await stored(page)
+    exp = json.loads(json.dumps(seed['order']))
+    exp['head']['phone'] = FX_PHONE
+    check(d['v'] == 2 and d['ts'] > json.loads(raw)['ts'], f'{tag}: сохранено заново в формате v:2', f"v {d['v']}")
+    fx_order(tag, d['order'], exp, ('id', 'createdAt', 'updatedAt'))
+    check(d['lib'] == seed['lib'], f'{tag}: свои шаблоны (с id и датами)', json.dumps(d['lib'], ensure_ascii=False)[:200])
+    dd = fx_diff(d, seed, ('prof', 'item', 'sheet', 'price', 'lang', 'theme', 'sheetLang'), 'data')
+    check(not dd, f'{tag}: редактор, лист, цена, язык, тема', '; '.join(dd)[:300])
+    await shown(page, tag, len(exp['items']), exp['head']['site'], FX_LABELS)
+    await ctx.close()
+
+    # localStorage v:1 (до 1.0.0, образец написан вручную): миграция coil → ширина листа, id и даты, материал
+    tag = 'образец данных v:1'
+    v1 = fx_json('storage-v1.json')
+    ctx, page = await fresh()
+    await page.evaluate("s=>localStorage.setItem('pellitilaus.v1',s)", json.dumps(v1, ensure_ascii=False))
+    await page.reload()
+    await page.wait_for_timeout(1200)
+    await resave(page)
+    d = await stored(page)
+    check(d['v'] == 2 and 'coil' not in d, f'{tag}: сохранено в формате v:2', f"v {d['v']}")
+    check(d['sheet'] == {'w': v1['coil'], 'l': 2500}, f'{tag}: coil → ширина листа, длина по умолчанию 2500', str(d['sheet']))
+    exp = json.loads(json.dumps(v1['order']))
+    o = d['order']
+    ids = [o.get('id')] + [it.get('id') for it in o['items']] + [p.get('id') for p in d['lib']]
+    dates = [o.get('createdAt')] + [it.get('createdAt') for it in o['items']] + [p.get('createdAt') for p in d['lib']]
+    check(all(isinstance(x, str) and x for x in ids) and len(set(ids)) == len(ids) and
+          all(isinstance(x, str) and re.match(r'\d{4}-\d\d-\d\dT', x) for x in dates) and
+          all(p.get('updatedAt') == p.get('createdAt') for p in d['lib']),
+          f'{tag}: заказу, позициям и шаблонам выданы id и даты', f'{ids} {dates}')
+    exp['id'], exp['createdAt'] = o.get('id'), o.get('createdAt')  # выданы при миграции — проверено выше
+    for a, b in zip(o['items'], exp['items']):
+        b['id'], b['createdAt'] = a.get('id'), a.get('createdAt')
+    fx_order(tag, o, exp)
+    lib = [{k: v for k, v in p.items() if k not in ('id', 'createdAt', 'updatedAt')} for p in d['lib']]
+    check(lib == v1['lib'], f'{tag}: свои шаблоны', json.dumps(d['lib'], ensure_ascii=False)[:200])
+    check(d['item'].get('mat') == 'paint' and fx_diff(d['item'], v1['item'], ('len', 'qty', 'color', 't', 'note'), 'item') == [] and
+          d['prof'] == v1['prof'] and d['lang'] == v1['lang'] and d['sheetLang'] == v1['sheetLang'] and d['price'] == v1['price'],
+          f'{tag}: редактор (материал по умолчанию — окрашенная сталь), язык, цена', json.dumps(d['item'], ensure_ascii=False))
+    await page.reload()
+    await page.wait_for_timeout(1000)
+    await resave(page)
+    d2 = await stored(page)
+    check([d2['order']['id']] + [it['id'] for it in d2['order']['items']] + [p['id'] for p in d2['lib']] == ids,
+          f'{tag}: id не меняются при следующих загрузках')
+    await shown(page, tag, len(v1['order']['items']), v1['order']['head']['site'])
+    await ctx.close()
+
+    # файл своих шаблонов, выгруженный 1.19.1 («Vie mallit»): загружается «Tuo mallit»
+    tag = 'образец шаблонов (1.19.1)'
+    tf = fx_json('templates-1.19.1.json')['templates']
+    ctx, page = await fresh()
+    await page.set_input_files('#tplFile', os.path.join(FX, 'templates-1.19.1.json'))
+    await page.wait_for_timeout(500)
+    lib = (await stored(page))['lib']
+    check(len(lib) == len(tf), f'{tag}: число шаблонов', f'{len(lib)} (ожидалось {len(tf)})')
+    d = []
+    for k, (a, b) in enumerate(zip(lib, tf)):
+        d += fx_diff(a, b, PROF_GEOM + ('bends', 'paint'), f'#{k + 1}')
+    check(not d, f'{tag}: стороны, гибы, окраска, поворот, размеры', '; '.join(d)[:300])
+    d = []
+    for k, (a, b) in enumerate(zip(lib, tf)):
+        d += fx_diff(a, b, ('id', 'createdAt'), f'#{k + 1}')
+    check(not d, f'{tag}: id и даты создания', '; '.join(d)[:300])
+    await page.evaluate("location.hash='profile'")
+    await page.click('#bTpl')
+    menu = await page.evaluate("document.querySelector('#bsMenu').innerText")
+    check(all(p['name'] in menu for p in tf), f'{tag}: шаблоны в списке', menu[:120])
+    await ctx.close()
+
+    check(not errors, 'контрольные образцы: нет ошибок в консоли', '; '.join(errors)[:300])
 
 
 def main():

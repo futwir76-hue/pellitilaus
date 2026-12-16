@@ -1,0 +1,54 @@
+{
+ "v": 2,
+ "lang": "ru",
+ "theme": "dark",
+ "sheetLang": "fi",
+ "prof": {"key": "", "name": "Luonnos", "segs": [20, 60, 20], "bends": [{"a": 90, "d": 1}, {"a": 90, "d": 1}], "paint": 1, "rot": 0},
+ "item": {"len": "", "qty": 1, "mat": "galv", "color": "Sinkki", "t": 0.6, "note": "", "g": "", "o": ""},
+ "sheet": {"w": 1250, "l": 2500, "ov": 150},
+ "price": {"mode": "jm", "val": "12.5", "alv": true},
+ "order": {
+  "id": "fx-order-0001",
+  "createdAt": "2026-01-15T08:00:00.000Z",
+  "head": {"site": "Testikohde 7", "client": "Asiakas Esimerkki", "contact": "Yhteyshenkilö X", "phone": "000 111 2222",
+           "date": "2026-01-20", "note": "Заметка заказа: ä ö å — кириллица"},
+  "groups": [
+   {"id": "fx-g-a", "createdAt": "2026-01-15T08:01:00.000Z", "name": "Ovet", "code": "A", "kind": "open"},
+   {"id": "fx-g-b", "createdAt": "2026-01-15T08:02:00.000Z", "name": "Muut", "code": "B", "kind": "plain"}
+  ],
+  "items": [
+   {"id": "fx-it-01", "createdAt": "2026-01-15T09:00:00.000Z",
+    "prof": {"key": "angle", "name": "", "segs": [50, 80], "bends": [{"a": 90, "d": 1}], "paint": -1, "rot": 0},
+    "len": 2400, "qty": 6, "mat": "paint", "color": "RR23", "t": 0.5, "note": "Räystäs ä ö å"},
+   {"id": "fx-it-02", "createdAt": "2026-01-15T09:01:00.000Z", "updatedAt": "2026-01-16T10:00:00.000Z",
+    "prof": {"key": "", "name": "Oma lista", "segs": [15, 40, 120, 40, 15],
+             "bends": [{"a": 0, "d": -1}, {"a": 135, "d": 1}, {"a": 95, "d": -1}, {"a": 60, "d": 1}], "paint": 1, "rot": 30},
+    "len": 3000, "qty": 2, "mat": "galv", "color": "Sinkki", "t": 0.6, "note": "Примечание: кириллица"},
+   {"id": "fx-it-03", "createdAt": "2026-01-15T09:02:00.000Z",
+    "prof": {"key": "z", "name": "", "segs": [30, 40, 30], "bends": [{"a": 90, "d": 1}, {"a": 90, "d": -1}], "paint": -1, "rot": 0},
+    "len": 7000, "qty": 1, "parts": 3, "mat": "alu", "color": "RAL 9006", "t": 1, "note": ""},
+   {"id": "fx-it-04", "createdAt": "2026-01-15T09:03:00.000Z",
+    "prof": {"key": "ucap", "name": "", "segs": [25, 60, 25], "bends": [{"a": 90, "d": -1}, {"a": 90, "d": -1}], "paint": 1, "rot": 90,
+             "dims": [{"a": 0, "b": 3, "ax": "h"}]},
+    "len": 2100, "qty": 1, "mat": "Oma materiaali", "color": "RR33", "t": 0.5, "note": "", "g": "fx-g-a", "o": 1, "side": "V"},
+   {"id": "fx-it-05", "createdAt": "2026-01-15T09:04:00.000Z",
+    "prof": {"key": "ucap", "name": "", "segs": [25, 60, 25], "bends": [{"a": 90, "d": -1}, {"a": 90, "d": -1}], "paint": 1, "rot": 90},
+    "len": 2100, "qty": 1, "mat": "Oma materiaali", "color": "RR33", "t": 0.5, "note": "", "g": "fx-g-a", "o": 1, "side": "Y"},
+   {"id": "fx-it-06", "createdAt": "2026-01-15T09:05:00.000Z",
+    "prof": {"key": "ucap", "name": "", "segs": [25, 60, 25], "bends": [{"a": 90, "d": -1}, {"a": 90, "d": -1}], "paint": 1, "rot": 90},
+    "len": 900, "qty": 2, "mat": "Oma materiaali", "color": "RR33", "t": 0.5, "note": "Ylä", "g": "fx-g-a", "o": 2, "side": "O"},
+   {"id": "fx-it-07", "createdAt": "2026-01-15T09:06:00.000Z",
+    "prof": {"key": "hat", "name": "", "segs": [30, 40, 50, 40, 30],
+             "bends": [{"a": 90, "d": 1}, {"a": 90, "d": -1}, {"a": 90, "d": -1}, {"a": 90, "d": 1}], "paint": 1, "rot": 0},
+    "len": 1500, "qty": 4, "mat": "inox", "color": "", "t": 0.8, "note": "", "g": "fx-g-b", "o": 1}
+  ]
+ },
+ "lib": [
+  {"id": "fx-tpl-01", "createdAt": "2026-01-10T07:00:00.000Z", "updatedAt": "2026-01-11T07:00:00.000Z",
+   "key": "", "name": "Pellitys A", "segs": [10, 30, 150, 30], "bends": [{"a": 0, "d": 1}, {"a": 90, "d": -1}, {"a": 90, "d": -1}],
+   "paint": -1, "rot": 0},
+  {"id": "fx-tpl-02", "createdAt": "2026-01-10T07:05:00.000Z", "updatedAt": "2026-01-10T07:05:00.000Z",
+   "key": "", "name": "Шаблон Б", "segs": [40, 100, 40], "bends": [{"a": 120, "d": 1}, {"a": 120, "d": 1}],
+   "paint": 1, "rot": 180, "dims": [{"a": 0, "b": 3, "ax": "h"}]}
+ ]
+}

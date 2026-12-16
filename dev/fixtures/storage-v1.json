@@ -1,0 +1,21 @@
+{
+ "v": 1,
+ "lang": "en",
+ "sheetLang": "fi",
+ "coil": 1000,
+ "prof": {"key": "angle", "name": "", "segs": [50, 50], "bends": [{"a": 90, "d": 1}], "paint": -1, "rot": 0},
+ "item": {"len": 1200, "qty": 3, "color": "RR20", "t": 0.5, "note": ""},
+ "order": {
+  "head": {"site": "Vanha kohde", "client": "Asiakas V1", "contact": "", "phone": "", "date": "2025-11-30", "note": "Formaatti v1"},
+  "items": [
+   {"prof": {"key": "angle", "name": "", "segs": [50, 50], "bends": [{"a": 90, "d": 1}], "paint": -1, "rot": 0},
+    "len": 1200, "qty": 3, "color": "RR20", "t": 0.5, "note": "Ensimmäinen"},
+   {"prof": {"key": "", "name": "Lista V1", "segs": [10, 120, 30], "bends": [{"a": 0, "d": -1}, {"a": 105, "d": 1}], "paint": 1, "rot": 0},
+    "len": 2500, "qty": 1, "color": "RR33", "t": 0.7, "note": ""}
+  ]
+ },
+ "lib": [
+  {"key": "", "name": "Malli V1", "segs": [20, 80, 20], "bends": [{"a": 90, "d": -1}, {"a": 90, "d": -1}], "paint": 1, "rot": 0}
+ ],
+ "price": {"mode": "m2", "val": "", "alv": false}
+}
