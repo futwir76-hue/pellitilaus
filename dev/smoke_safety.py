@@ -349,7 +349,7 @@ async def safety(browser, url, check):
     await ctx.close()
 
     for fl, name in [('backup', 'резервную копию сделать нельзя'), ('main', 'новый заказ не записывается после копии')]:
-        ctx, page = await page_with(bad)
+        ctx, page = await page_with(bad, lang='ru')
         await flag(page, 'nowrite', fl)
         await tap(page, '#bStoreReset')
         await tap(page, '#bStoreReset')

@@ -8,7 +8,14 @@
 const Store={lock:'',err:false,raw:null,ui(){},
   read(){let raw;try{raw=localStorage.getItem(KEY)}catch(e){return{st:'noread'}}if(raw===null)return{st:'none'};this.raw=raw;
     let d;try{d=JSON.parse(raw)}catch(e){return{st:'bad'}}const st=storeCheck(d);return st?{st}:{st:'ok',d}},
-  save(d){if(this.lock)return false;try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}}// сообщает, удалось ли
+  save(d){if(this.lock)return false;try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}},// сообщает, удалось ли
+  /* «Начать заново» — только для повреждённых (bad). Исходная строка как есть — в новый ключ KEY.backup-<время>
+     (существующие копии не трогаются), копия перечитана и совпала → записываются данные d. Не вышло на любом шаге —
+     основной ключ не тронут (заранее не удаляется), запись снова запрещена. Возвращает имя копии или '' */
+  reset(d){if(this.lock!=='bad'||this.raw==null)return'';let bk;
+    try{const b=KEY+'.backup-'+now().replace(/[:.]/g,'-');bk=b;for(let i=2;localStorage.getItem(bk)!==null;i++)bk=b+'-'+i;
+      localStorage.setItem(bk,this.raw);if(localStorage.getItem(bk)!==this.raw)return''}catch(e){return''}
+    this.lock='';if(this.save(d)){this.raw=null;this.err=false;return bk}this.lock='bad';return''}
 };
 /* формат сохранённого: '' — можно открыть; 'newer' — v новее DATA_V; 'bad' — не то, что пишет приложение, или то, на чём
    запуск упадёт (не объект, нет v, позиция без профиля, профиль без сторон…). Только форма, не пределы LIM и не тексты:

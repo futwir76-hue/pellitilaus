@@ -272,6 +272,10 @@ const UI_EN={
  storeBad:'The saved data is damaged: the app could not open it and saves nothing so as not to erase it.',
  storeNoread:'Could not read the saved data. So as not to erase it, changes are not saved. Close and reopen the app.',
  storeCrash:'Error on start-up. To protect the saved data, changes are not saved. Close and reopen the app.',
+ storeReset:'Start over',
+ storeResetSure:'Sure? A backup is made first. Tap again',
+ storeResetOk:'Started over. The old data is in the backup {k}',
+ storeResetFail:'Did not work: the data is untouched, saving is still off',
  sharePdf:'Share PDF',
  
  tplExport:'Export templates',
