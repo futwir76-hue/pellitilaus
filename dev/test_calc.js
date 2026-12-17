@@ -79,6 +79,23 @@ const NAMES_OUT = [
   'longIdx',
   'keepLong',
   'scrSvg',
+  'sample',
+  'strictNum',
+  'partialNum',
+  'profIssues',
+  'itemIssues',
+  'groupsIssues',
+  'orderFileIssues',
+  'tplFileIssues',
+  'newIssues',
+  'txtOk',
+  'numOk',
+  'issueText',
+  'issuesText',
+  'HEADK',
+  'TXT',
+  'MAXN',
+  'LIM',
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 const M = new Function(code + `\nreturn {${NAMES_OUT.join(',')}};`)();
@@ -1095,6 +1112,296 @@ section('2.1.4: аудит — isoDate по календарю, order.sample, г
   // импорт PDF по-прежнему чистит группы (sanitizeGroups не менялся)
   ok(M.sanitizeGroups(many).length === 200, 'sanitizeGroups (импорт PDF): не больше 200, как было');
   S.order = keep;
+}
+
+section('правила ввода и импорта (rules.js, этап 1.1, шаг 4)');
+{
+  const sn = M.strictNum;
+  ok(
+    sn('12') === 12 && sn('12,5') === 12.5 && sn(' 7 ') === 7 && sn('12,') === 12 && sn(',5') === 0.5 && sn(3) === 3,
+    'strictNum: целые, запятая и точка, пробелы по краям'
+  );
+  ok(
+    ['12abc', '1 500', '2,5,3', '', null, undefined, 'abc', '1e3', NaN, Infinity].every(v => isNaN(sn(v))),
+    'strictNum: «12abc», «1 500», «2,5,3», пусто, не строка — не число'
+  );
+  ok(
+    ['', '12', '12,', ',', '1.'].every(M.partialNum) && !['12a', '1 5', '-'].some(M.partialNum),
+    'partialNum: промежуточный набор'
+  );
+  const pa = P('angle');
+  const it0 = { prof: pa, len: 1000, qty: 2, color: 'RAL 9002', t: 0.5, note: '' };
+  const fs_ = l => l.map(x => x.f + ':' + x.k).join(',');
+  ok(M.itemIssues(it0).length === 0, 'позиция в пределах — без проблем');
+  const smp = M.sample();
+  ok(
+    smp.items.every(it => M.itemIssues(JSON.parse(JSON.stringify(it))).length === 0),
+    'пример заказа — без проблем'
+  );
+  ok(
+    M.PRESETS.every(p => M.profIssues(JSON.parse(JSON.stringify(p))).length === 0),
+    'встроенные шаблоны — без проблем'
+  );
+  // верхние границы проходят, и sanitizeItem их не меняет (ввод = импорт)
+  const big = {
+    prof: {
+      key: 'k'.repeat(20),
+      name: 'n'.repeat(80),
+      segs: Array.from({ length: 40 }, (_, i) => (i ? 3000 : 0)),
+      bends: Array.from({ length: 39 }, (_, i) => ({ a: i % 2 ? 180 : 0, d: i % 2 ? 1 : -1 })),
+      paint: -1,
+      rot: 359,
+      id: 'i'.repeat(64),
+    },
+    len: 30000,
+    qty: 999,
+    color: 'c'.repeat(40),
+    t: 5,
+    note: 'm'.repeat(200),
+    mat: 'x'.repeat(40),
+    parts: 9,
+    g: 'g'.repeat(64),
+    o: 99999,
+    side: 'A',
+    id: 'j'.repeat(64),
+    createdAt: 'd'.repeat(40),
+  };
+  ok(M.itemIssues(big).length === 0, 'позиция на всех верхних границах — без проблем', fs_(M.itemIssues(big)));
+  const sb = M.sanitizeItem(JSON.parse(JSON.stringify(big)));
+  // сравнение без порядка ключей: sanitizeItem строит объект в своём порядке
+  const srt = v =>
+    Array.isArray(v)
+      ? v.map(srt)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map(k => [k, srt(v[k])])
+          )
+        : v;
+  ok(eq(srt(sb), srt(big)), 'sanitizeItem не меняет позицию на верхних границах', JSON.stringify(sb).slice(0, 120));
+  ok(
+    M.itemIssues(Object.assign({}, it0, { t: 0.3, len: 0 })).length === 0,
+    'толщина 0,3 и длина 0 (позиция без длины) — можно'
+  );
+  // каждое превышение на единицу — ровно одна проблема
+  const one = (patch, f, k) => {
+    const x = JSON.parse(JSON.stringify(Object.assign({}, it0, patch)));
+    const l = M.itemIssues(x);
+    ok(l.length === 1 && l[0].f === f && l[0].k === k, `${f}: ${JSON.stringify(patch).slice(0, 50)} → ${k}`, fs_(l));
+  };
+  one({ qty: 1000 }, 'qty', 'max');
+  one({ qty: 0 }, 'qty', 'min');
+  one({ qty: 2.5 }, 'qty', 'int');
+  one({ qty: '2,5' }, 'qty', 'int');
+  one({ qty: '' }, 'qty', 'num');
+  one({ qty: '12abc' }, 'qty', 'num');
+  one({ len: 30001 }, 'len', 'max');
+  one({ len: '' }, 'len', 'num');
+  one({ t: 5.1 }, 't', 'max');
+  one({ t: 0.29 }, 't', 'min');
+  one({ t: 0 }, 't', 'min');
+  one({ color: 'c'.repeat(41) }, 'color', 'len');
+  one({ note: 'm'.repeat(201) }, 'note', 'len');
+  one({ mat: 'x'.repeat(41) }, 'mat', 'len');
+  one({ parts: 10 }, 'parts', 'max');
+  one({ parts: 1 }, 'parts', 'min');
+  one({ g: 'gA', o: 100000 }, 'o', 'max');
+  one({ g: 'gA', o: 2.5 }, 'o', 'int');
+  one({ o: 3 }, 'o', 'bad');
+  one({ g: 'gA', side: 'Q' }, 'side', 'bad');
+  one({ g: 'g'.repeat(65) }, 'g', 'bad');
+  one({ id: 'j'.repeat(65) }, 'id', 'bad');
+  one({ createdAt: 5 }, 'date', 'bad');
+  one({ extra: 1 }, 'field', 'unknown');
+  one({ prof: Object.assign(P('angle'), { segs: [3001, 50] }) }, 'seg', 'max');
+  one({ prof: Object.assign(P('angle'), { segs: [-1, 50] }) }, 'seg', 'min');
+  one({ prof: Object.assign(P('angle'), { segs: ['12abc', 50] }) }, 'seg', 'num');
+  one({ prof: Object.assign(P('angle'), { bends: [{ a: 181, d: 1 }] }) }, 'ang', 'max');
+  one({ prof: Object.assign(P('angle'), { bends: [{ a: 90, d: 0 }] }) }, 'dir', 'bad');
+  one({ prof: Object.assign(P('angle'), { bends: [] }) }, 'bends', 'bad');
+  one(
+    {
+      prof: Object.assign(P('angle'), {
+        bends: [
+          { a: 90, d: 1 },
+          { a: 90, d: 1 },
+        ],
+      }),
+    },
+    'bends',
+    'bad'
+  );
+  one({ prof: Object.assign(P('angle'), { paint: 0 }) }, 'paint', 'bad');
+  one({ prof: Object.assign(P('angle'), { rot: 400 }) }, 'rot', 'bad');
+  one({ prof: Object.assign(P('angle'), { name: 'n'.repeat(81) }) }, 'name', 'len');
+  one({ prof: Object.assign(P('angle'), { key: 'k'.repeat(21) }) }, 'key', 'len');
+  one({ prof: Object.assign(P('angle'), { dims: [{ a: 0, b: 2, ax: 'h', s: 1, k: 0 }] }) }, 'dims', 'bad');
+  one({ prof: Object.assign(P('angle'), { dims: [{ a: 0, b: 9, ax: 'h' }] }) }, 'dims', 'bad');
+  const s41 = Object.assign(P('angle'), {
+    segs: Array(41).fill(50),
+    bends: Array.from({ length: 40 }, () => ({ a: 90, d: 1 })),
+  });
+  ok(fs_(M.itemIssues(Object.assign({}, it0, { prof: s41 }))) === 'segs:max', '41 сторона — проблема');
+  // старый формат: необязательных полей нет — можно; служебные даты профиля и updatedAt позиции — можно
+  ok(
+    M.itemIssues({ prof: { segs: [50, 50], bends: [{ a: 90, d: 1 }] }, len: 1000 }).length === 0 &&
+      M.itemIssues(
+        Object.assign({}, it0, { updatedAt: 'x', prof: Object.assign(P('angle'), { createdAt: 'a', updatedAt: 'b' }) })
+      ).length === 0,
+    'нет необязательных полей / служебные даты — без проблем'
+  );
+  ok(fs_(M.itemIssues({ len: 1 })) === 'prof:none', 'позиция без профиля — проблема');
+  // группы
+  const G = n =>
+    Array.from({ length: n }, (_, i) => ({ id: 'g' + i, createdAt: 'x', name: 'R' + i, code: '', kind: 'plain' }));
+  ok(M.groupsIssues(G(200)).length === 0 && M.groupsIssues(undefined).length === 0, 'групп 200 и без групп — можно');
+  ok(fs_(M.groupsIssues(G(201))) === 'groups:max', '201 группа — проблема');
+  const g1 = (patch, f, k) => {
+    const l = M.groupsIssues([Object.assign(G(1)[0], patch)]);
+    ok(
+      l.length === 1 && l[0].f === f && l[0].k === k && l[0].g === 1,
+      `группа ${JSON.stringify(patch)} → ${f}:${k}`,
+      fs_(l)
+    );
+  };
+  g1({ name: 'n'.repeat(61) }, 'gname', 'len');
+  g1({ code: 'A B' }, 'gcode', 'bad');
+  g1({ code: 'ABCD' }, 'gcode', 'len');
+  g1({ kind: 'x' }, 'kind', 'bad');
+  g1({ id: '' }, 'id', 'bad');
+  g1({ x: 1 }, 'field', 'unknown');
+  ok(M.groupsIssues([{ id: 'a', name: 'A' }]).length === 0, 'группа без kind и кода — можно (простая)');
+  ok(fs_(M.groupsIssues([G(1)[0], G(1)[0]])) === 'id:dup', 'повтор id группы — проблема');
+  ok(
+    M.groupsIssues([Object.assign(G(1)[0], { name: 'n'.repeat(60), code: 'ABC' })]).length === 0,
+    'название 60, код 3 — можно'
+  );
+  // данные заказа из PDF
+  const F = (patch, v = 2, mark = '2') =>
+    M.orderFileIssues(
+      Object.assign(
+        {
+          app: 'pellitilaus',
+          kind: 'order',
+          v,
+          sheetLang: 'fi',
+          sheet: { w: 1250, l: 2500 },
+          order: { id: 'o', createdAt: 'x', head: { site: '' }, groups: [], items: [it0] },
+        },
+        patch
+      ),
+      mark
+    );
+  ok(F({}).length === 0, 'данные PDF в пределах — без проблем');
+  ok(
+    fs_(F({}, 3, '3')) === 'ver:newer' && fs_(F({}, 2, '3')) === 'ver:newer',
+    'версия новее (в данных или маркере) — обновить'
+  );
+  ok(fs_(F({}, 2, '1')) === 'ver:bad' && fs_(F({}, 1, '1')) === 'ver:bad', 'версии не совпадают / старше — проблема');
+  ok(F({}, undefined, '2').length === 0, 'нет v в данных — по маркеру');
+  const fo = o => F({ order: Object.assign({ id: 'o', items: [it0] }, o) });
+  ok(
+    fo({ items: Array(500).fill(it0) }).length === 0 && fs_(fo({ items: Array(501).fill(it0) })) === 'items:max',
+    '500 позиций — можно, 501 — нет'
+  );
+  ok(
+    fs_(fo({ head: { note: 'h'.repeat(301) } })) === 'head:len' && fo({ head: { note: 'h'.repeat(300) } }).length === 0,
+    'шапка 300 знаков'
+  );
+  ok(fs_(fo({ head: { boss: '' } })) === 'field:unknown', 'неизвестное поле шапки — проблема');
+  ok(
+    fs_(F({ sheet: { w: 0, l: 2500 } })) === 'sheet:bad' && fs_(F({ sheet: { w: '12abc', l: 2500 } })) === 'sheet:bad',
+    'лист: 0 и «12abc» — проблема'
+  );
+  ok(
+    fs_(F({ sheet: { w: 1250, l: 2500, ov: 1001 } })) === 'ov:max' &&
+      F({ sheet: { w: 99999, l: 2500, ov: 1000 } }).length === 0,
+    'нахлёст 0…1000, размер листа без верхнего предела'
+  );
+  ok(
+    fs_(F({ sheetLang: 'de' })) === 'lang:bad' && F({ sheetLang: undefined }).length === 0,
+    'язык листа: неверный — проблема, нет — можно'
+  );
+  ok(
+    fo({ items: [Object.assign({}, it0, { g: 'nogroup', o: 1 })] }).length === 0,
+    'ссылка на отсутствующую группу — можно (сохраняется как есть)'
+  );
+  const fi = fo({ items: [it0, it0, Object.assign({}, it0, { qty: 1000 })] });
+  ok(fi.length === 1 && fi[0].i === 3, 'проблема позиции — с её номером', fi);
+  ok(fs_(M.orderFileIssues({ kind: 'templates' }, '2')) === 'file:none', 'не заказ — проблема');
+  // контрольные образцы проходят полностью (совместимость старых PDF и файла шаблонов)
+  const FXD = path.join(ROOT, 'dev', 'fixtures');
+  for (const f of ['order-1.19.1.pdf', 'order-2.1.3.pdf']) {
+    const txt = fs.readFileSync(path.join(FXD, f)).toString('latin1'),
+      m = txt.match(/pellitilaus-data:v(\d+):([A-Za-z0-9_-]+)/),
+      d = JSON.parse(Buffer.from(m[2], 'base64url').toString('utf8'));
+    ok(M.orderFileIssues(d, m[1]).length === 0, `образец ${f}: без проблем`, M.orderFileIssues(d, m[1]));
+  }
+  const tfx = JSON.parse(fs.readFileSync(path.join(FXD, 'templates-1.19.1.json'), 'utf8'));
+  ok(
+    M.tplFileIssues(tfx).length === 0 && M.tplFileIssues(tfx.templates).length === 0,
+    'образец шаблонов 1.19.1 (и как массив): без проблем'
+  );
+  // файл шаблонов
+  const tp = n => Object.assign(P('angle'), { name: n });
+  ok(
+    fs_(M.tplFileIssues({ kind: 'templates', v: 3, templates: [tp('a')] })) === 'ver:newer',
+    'шаблоны из новой версии — обновить'
+  );
+  ok(fs_(M.tplFileIssues([tp('a'), tp('a')])) === 'name:dup', 'два одноимённых шаблона в файле — проблема');
+  ok(
+    fs_(M.tplFileIssues([])) === 'file:none' &&
+      fs_(M.tplFileIssues({ kind: 'order', templates: [tp('a')] })) === 'file:bad',
+    'пустой и чужой файл'
+  );
+  ok(
+    fs_(M.tplFileIssues([Object.assign(tp('a'), { segs: [3001, 50] })])) === 'seg:max',
+    'шаблон со стороной 3001 — проблема'
+  );
+  // «не хуже прежнего»
+  const segI = segs =>
+    M.profIssues(Object.assign(P('angle'), { segs, bends: segs.slice(1).map(() => ({ a: 90, d: 1 })) }));
+  ok(M.newIssues(segI([4000, 50]), segI([5000, 50])).length === 0, 'сторона 5000 → 4000: не хуже');
+  ok(M.newIssues(segI([5100, 50]), segI([5000, 50])).length === 1, 'сторона 5000 → 5100: хуже');
+  ok(M.newIssues(segI([5000, 4000]), segI([5000, 50])).length === 1, 'к стороне 5000 добавить 4000: хуже');
+  ok(M.newIssues(segI([5000, 3000]), segI([5000, 50])).length === 0, 'остальные в пределах: не хуже');
+  const qI = q => M.itemIssues(Object.assign({}, it0, { qty: q }));
+  ok(
+    M.newIssues(qI(2.5), qI(2.5)).length === 0 && M.newIssues(qI(3.5), qI(2.5)).length === 1,
+    'дробное количество: то же — можно, другое — нет'
+  );
+  ok(
+    M.newIssues(qI(1400), qI(1500)).length === 0 && M.newIssues(qI(1600), qI(1500)).length === 1,
+    '1500 шт → 1400 можно, → 1600 нет'
+  );
+  ok(
+    M.txtOk('a'.repeat(240), 200, 'b'.repeat(250)) &&
+      !M.txtOk('a'.repeat(260), 200, 'b'.repeat(250)) &&
+      M.txtOk('a'.repeat(200), 200, ''),
+    'текст: в пределе или не длиннее прежнего'
+  );
+  ok(
+    M.numOk('3000', 0, 3000) &&
+      !M.numOk('3001', 0, 3000) &&
+      M.numOk('4000', 0, 3000, false, 5000) &&
+      !M.numOk('5100', 0, 3000, false, 5000) &&
+      !M.numOk('12abc', 0, 3000) &&
+      !M.numOk('2,5', 1, 999, true) &&
+      !M.numOk('-1', 0, 3000),
+    'numOk: предел, старое сверх предела, формат, целое'
+  );
+  S.lang = 'ru';
+  const tx = M.issueText({ f: 'seg', k: 'max', v: 5000, m: 3000, i: 3 });
+  ok(tx === 'позиция 3: сторона: 5000, максимум 3000', 'текст проблемы', tx);
+  const lt = M.issuesText([1, 2, 3, 4, 5].map(i => ({ f: 'qty', k: 'int', v: 2.5, i })));
+  ok(lt.endsWith('и ещё 2') && lt.split(';').length === 4, 'несколько проблем: первые три и «и ещё»', lt);
+  ok(
+    ['ru', 'en', 'fi'].every(
+      l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).filter(k => /^r[fk]_/.test(k)).length === 46
+    ),
+    'тексты проблем есть на трёх языках'
+  );
 }
 
 console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
