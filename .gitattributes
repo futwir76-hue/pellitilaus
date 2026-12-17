@@ -1,0 +1,10 @@
+# Переводы строк LF для файлов, которые форматирует Prettier (endOfLine: lf), — чтобы проверка совпадала
+# в Linux и Windows (этап 1.1, шаг 3; решение 43). Остальные файлы этим правилом не затрагиваются.
+/src/js/**/*.js text eol=lf
+/dev/test_calc.js text eol=lf
+/dev/fmt_check.js text eol=lf
+/dev/eslint.config.mjs text eol=lf
+/.prettierrc text eol=lf
+/.prettierignore text eol=lf
+/.gitattributes text eol=lf
+/.git-blame-ignore-revs text eol=lf

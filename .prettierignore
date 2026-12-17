@@ -1,0 +1,12 @@
+# Prettier форматирует только согласованный набор (этап 1.1, шаг 3; решение 43):
+# src/js/**/*.js, dev/test_calc.js и вспомогательные dev/fmt_check.js, dev/eslint.config.mjs.
+# Всё остальное исключено: стили, разметка, service worker, build.py, vendor, docs, архивы, образцы, журналы.
+/*
+!/src/
+/src/*
+!/src/js/
+!/dev/
+/dev/*
+!/dev/test_calc.js
+!/dev/fmt_check.js
+!/dev/eslint.config.mjs
