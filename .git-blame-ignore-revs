@@ -1,0 +1,6 @@
+# Коммиты только с форматированием (Prettier, этап 1.1, шаг 3; решение 43): git blame и GitHub их пропускают.
+# Локально: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# рефакторинг: форматирование src/js
+ffe2df84b0c496dd9152b6d3eeb2462b84dbf6d6
+# рефакторинг: форматирование dev/test_calc.js
+3212249638c72904a16419f43baba1dc4ea57c06
