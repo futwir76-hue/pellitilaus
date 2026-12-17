@@ -7,7 +7,8 @@ PDF с зашитым заказом и обратную загрузку, ра�
 контрольные образцы старых данных из dev/fixtures/ (PDF 1.19.1 и 2.1.3, localStorage v:1 и v:2, файл шаблонов):
 открываются и дают те же позиции, профили, шапку, группы, id и даты (ожидаемое — исходные данные образцов);
 защиту от потери данных (dev/smoke_safety.py): правка по id, демо-заказ, ошибки записи и чтения хранилища,
-«Начать заново», отмена отправки, даты шаблонов.
+«Начать заново», отмена отправки, даты шаблонов;
+подвал не перекрыт нижней панелью (dev/smoke_footer.py): все вкладки, размеры окна, языки, имитация безопасной области.
 
 Нужно: pip install playwright, браузер Chrome/Chromium
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
@@ -15,6 +16,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 """
 import asyncio, functools, hashlib, json, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
 from smoke_safety import safety
+from smoke_footer import footer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -648,6 +650,7 @@ async def run(url):
         check(not errors, 'нет ошибок в консоли', '; '.join(errors)[:300])
         await fixtures(browser, url)
         await safety(browser, url, check)  # защита от потери данных (2.1.4): dev/smoke_safety.py
+        await footer(browser, url, check)  # подвал не под нижней панелью (2.1.5): dev/smoke_footer.py
         await browser.close()
 
 
