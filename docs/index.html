@@ -5795,6 +5795,8 @@ const F0 = new WeakMap();
 function liveIn(el, cur, good) {
   if (!F0.has(el)) F0.set(el, cur);
   el.classList.toggle('bad', !good);
+  const l = el.closest('label');
+  if (l) l.classList.remove('err');
   return good;
 }
 // при уходе из поля (change): good — всё в порядке; иначе — прежнее значение в поле и подсказка; возвращает прежнее
@@ -5816,7 +5818,8 @@ function liveOut(el, good, hint) {
 let liveRev = null;
 for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => (liveRev = null), true);
 // для add(): неверное поле ещё в фокусе (уход из него не случился) — уйти из него, как при касании кнопки;
-// значение вернулось к прежнему этим нажатием — подсказка, поле в фокусе, true (ничего не делать)
+// значение вернулось к прежнему этим нажатием — подсказка, поле в фокусе с красной подписью (подсказку панель
+// «В заказ» закрывает — dev/BUGS.md), true (ничего не делать)
 function liveStop(msg) {
   const ae = document.activeElement;
   if (ae && ae.classList && ae.classList.contains('bad')) ae.blur();
@@ -5825,6 +5828,8 @@ function liveStop(msg) {
   if (!r) return false;
   toast(t(msg, { r: r.hint }));
   if (document.contains(r.el)) {
+    const l = r.el.closest('label');
+    if (l) l.classList.add('err');
     r.el.focus();
     r.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
@@ -6237,6 +6242,7 @@ const A = {
     // неверное значение в поле позиции не попало в состояние — сказать о нём, а не добавлять прежнее;
     // поля, которые при уходе возвращают прежнее (материал, лист, нахлёст, № в группе), — liveStop
     if (liveStop('itemBad')) return;
+    for (const l of $('#bsOrder').querySelectorAll('label.err')) l.classList.remove('err'); // прежние отказы
     for (const id of ITEM_LIVE) {
       const el = $('#' + id);
       if (el.classList.contains('bad')) {

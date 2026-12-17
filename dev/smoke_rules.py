@@ -502,11 +502,13 @@ async def rules(browser, url, check):
         await press(page, how)
         t1 = await toast(page)
         v1 = await val(page, sel)
+        red = await page.evaluate("s=>document.querySelector(s).closest('label').classList.contains('err')", sel)
         s1 = await stored(page, reload=False)
         await reopen(page)
         await typing(page, sel, fix)
         await press(page, how)
         t2 = await toast(page)
+        red2 = await page.evaluate("document.querySelectorAll('#bsOrder label.err').length")
         s2 = await stored(page)
         n2 = len(s2['order']['items'])
         x = s2['order']['items'][-1] if n2 else {}
@@ -514,9 +516,9 @@ async def rules(browser, url, check):
         got = x.get('o') if kk == 'o' else (s2[sk].get(kk) if sk == 'sheet' else x.get('mat'))
         check(not s1['order']['items'] and s1[sk].get(kk) == s0[sk].get(kk) and 'не сохранена' in t1 and 'Добавлено' not in t1
               and v1 == str(s0[sk].get(kk) if kk != 'mat' else 'Окрашенная сталь') and n2 == 1 and got == want
-              and 'Добавлено' in t2,
-              f'{tag}: {name} ({way}, {how}) — отказ без позиции, прежнее в поле; исправлено — одна позиция',
-              f'{t1!r}, поле {v1!r}, {s1[sk].get(kk)!r} → {got!r}, позиций {n2}, {t2!r}')
+              and 'Добавлено' in t2 and red and not red2,
+              f'{tag}: {name} ({way}, {how}) — отказ без позиции, прежнее в поле, подпись красная; исправлено — одна позиция',
+              f'{t1!r}, поле {v1!r}, {red}/{red2}, {s1[sk].get(kk)!r} → {got!r}, позиций {n2}, {t2!r}')
         await ctx.close()
 
     # цвет 41 (контроль: отказ был и раньше); после отказа «Добавить» ещё раз — с показанным прежним значением, один раз
@@ -535,9 +537,10 @@ async def rules(browser, url, check):
     await reopen(page)
     await press(page, 'click')  # фокус снова в поле нахлёста, в нём 200: нажатие ещё раз — добавить с 200
     t2 = await toast(page)
+    red2 = await page.evaluate("document.querySelectorAll('#bsOrder label.err').length")
     s = await stored(page)
     its = s['order']['items']
-    check(nc == 0 and 'не больше 40' in tc and n1 == 0 and v1 == '200' and len(its) == 1 and s['sheet']['ov'] == 200
+    check(not red2 and nc == 0 and 'не больше 40' in tc and n1 == 0 and v1 == '200' and len(its) == 1 and s['sheet']['ov'] == 200
           and its[0]['color'] == 'RAL 7016' and 'Добавлено' in t2,
           f'{tag}: цвет 41 — отказ; нахлёст 1001 — отказ, затем нажатие ещё раз — одна позиция, нахлёст 200',
           f'{tc!r}, {nc}, {n1}, {v1!r}, {len(its)}, {s["sheet"]}, {t2!r}')
