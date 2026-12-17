@@ -35,7 +35,8 @@
 | `groups.js` | группы деталей: `SIDES`, `grpList`, `grpById`, `grpNext`, метка `itemLabel`, порядок `orderedItems`, одинаковая форма `sameProf` / `sameAs`, `sanitizeGroups`, `itemGroupFields` |
 | `nest.js` | раскрой листа для всего заказа (решение 26): `nestPieces`, `nestPack` (полосы, FFDH), `nestOrder` (кэш, `byItem`), `nosText` |
 | `sketch.js` | распознавание наброска: `rdp`, `sketchRecognize` |
-| `storage.js` | `Store` (`read` / `save` / `reset`, 2.1.4), `storeCheck` (форма сохранённого), `dataObj`, `withIds`, `tplIds`, `apply` (миграция), `persist`, `fixProf`, `sanitizeProf`, `sanitizeItem`, `isoDate`, `tplDates` (даты шаблонов из файла) |
+| `rules.js` | правила ввода и импорта (2.1.5, решение 44): `strictNum`, `profIssues`, `itemIssues`, `groupsIssues`, `orderFileIssues`, `tplFileIssues`, `orderIssues`, `newIssues` («не хуже прежнего»), `txtOk`, `numOk`, `issuesText`; пределы — `LIM`, `TXT`, `MAXN` в `util.js` |
+| `storage.js` | `Store` (`read` / `save` / `reset`, 2.1.4), `storeCheck` (форма сохранённого), `dataObj` (подстановка полей — импорт сначала пишет, потом показывает), `withIds`, `tplIds`, `apply` (миграция), `persist`, `fixProf`, `sanitizeProf`, `sanitizeItem`, `isoDate`, `tplDates` (даты шаблонов из файла) |
 | **Интерфейс** | |
 | `ui/lang.js` | тема `applyTheme`, тексты `applyLang` (по `data-t`), `setLang` |
 | `ui/editor.js` | вкладка «Профиль»: `PS` (панель, выбранная сторона или край), `mainRange`, `edgeAt`, `drawMain`, `renderRead`, `renderChips`, цепочка `renderChain` и карточка `renderCard`, `renderEditor`, `renderItem`, размеры `renderDims`, заглушка торцов `renderEnds`, отмена `push` |
@@ -74,6 +75,10 @@
   правка по id, демо-заказ, ошибка записи, чтение хранилища (нет ключа / новее / повреждено / пустая строка / null /
   не читается / сбой запуска) без перезаписи, «Начать заново», отмена отправки, даты шаблонов. Сбои `localStorage`,
   `navigator.share` и скачивание подменяются скриптом `INIT` в отдельном контексте браузера на каждый сценарий.
+- `dev/smoke_footer.py` (2.1.5) — подвал не под нижней панелью: 4 вкладки × 5 размеров × 3 языка, тёмная тема,
+  имитация безопасной области (`--sab`). `dev/smoke_rules.py` (2.1.5) — правила ввода, импорт PDF и шаблонов всё или
+  ничего, предупреждения перед файлами; каждый случай — по `localStorage` после перезагрузки. Оба — в общем прогоне
+  и отдельно (`python3 dev/smoke_rules.py`).
 - Итог смоук-теста — `PASS · XFAIL · FAIL`. `xfail()` — временная отметка только для подтверждённого бага: проверка
   выполняется всегда, провал другого вида — FAIL, прохождение (XPASS) — FAIL с просьбой снять отметку. Сейчас отметок
   нет (`createdAt` шаблонов исправлен в 2.1.4).
