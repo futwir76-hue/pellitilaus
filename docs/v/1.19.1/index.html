@@ -226,7 +226,178 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}#bDim.flash{animation:none}}
 </style>
 </head>
-<body><div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center"><span>v1.19.1 · vanha versio · old version · старая версия</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.5</a></div>
+<body><div id="arcBar" role="region" aria-label="v1.19.1" style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 14px/1.35 Arial,sans-serif;padding:8px 12px"><div style="display:flex;gap:12px;justify-content:space-between;align-items:center"><span class="t">v1.19.1 · vain katselu · view only · только просмотр</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.5</a></div><div class="ro" style="font-weight:400"></div><div class="w" hidden style="margin-top:6px;padding:4px 8px;background:#fff;color:#a01800;border-radius:4px"></div></div>
+<script>
+/* «Старый вид (1.x)» по ссылке /v/1.x/ — только просмотр (решение 45). build.py вставляет этот скрипт в
+   публикуемую копию последней 1.x сразу после полосы #arcBar, до скриптов самой страницы; 1.19.1 и 2.1.5 —
+   версии архива и текущего выпуска. Запись в pellitilaus.v1 убирает сам build.py: в копии Store.save() вместо
+   localStorage.setItem вызывает window.__arcRO() (отметка «Не сохранено»). Здесь основной ключ только читается.
+   Состояние данных при загрузке (по сохранённой строке, до запуска старой страницы):
+   ''        — старый вид покажет заказ как есть (или ключа нет);
+   'partial' — v 1/2, но старый вид откроет его не полностью: группы, которые sanitizeGroups 1.x отбросит или
+               обрежет (сверх 200, название > 60, код > 3 или с пробелом, id > 64, повтор id, лишние поля), или
+               форма, которую 2.1.5 не открывает (storeCheck) — PDF и PNG отключены;
+   'other'   — не читается, не JSON, не объект или v не 1/2 (повреждено, новее): старый вид покажет не этот заказ. */
+(function () {
+  var KEY = 'pellitilaus.v1',
+    ARC = '1.19.1',
+    CUR = '2.1.5';
+  var T = {
+    ru: {
+      title: 'Старый вид v{a} — только просмотр',
+      ro: 'Изменения здесь не сохраняются: после перезагрузки или выхода они пропадут. Ваши данные — в v{v}.',
+      dirty: '● Не сохранено',
+      partial:
+        'Заказ показан не полностью: старый вид не открывает часть сохранённых данных (группы, названия). ' +
+        'PDF и картинка здесь отключены — делайте их в v{v}.',
+      other: 'Сохранённые данные старый вид не открывает — здесь не ваш заказ. Ваши данные не тронуты, они в v{v}.',
+      pdfOff: 'PDF и картинка отключены: заказ показан не полностью. Сделайте их в v{v}.',
+    },
+    en: {
+      title: 'Old look v{a} — view only',
+      ro: 'Changes here are not saved: they are lost on reload or exit. Your data is in v{v}.',
+      dirty: '● Not saved',
+      partial:
+        'The order is shown incompletely: the old look cannot open part of the saved data (groups, names). ' +
+        'PDF and image are disabled here — make them in v{v}.',
+      other: 'The old look cannot open the saved data — this is not your order. Your data is untouched in v{v}.',
+      pdfOff: 'PDF and image are disabled: the order is shown incompletely. Make them in v{v}.',
+    },
+    fi: {
+      title: 'Vanha näkymä v{a} — vain katselu',
+      ro: 'Muutoksia ei tallenneta: ne katoavat, kun sivu ladataan uudelleen tai suljetaan. Tietosi ovat versiossa v{v}.',
+      dirty: '● Ei tallennettu',
+      partial:
+        'Tilaus näkyy puutteellisena: vanha näkymä ei avaa osaa tallennetuista tiedoista (ryhmät, nimet). ' +
+        'PDF ja kuva eivät ole käytössä — tee ne versiossa v{v}.',
+      other:
+        'Vanha näkymä ei avaa tallennettuja tietoja — tämä ei ole tilauksesi. Tietosi ovat tallessa versiossa v{v}.',
+      pdfOff: 'PDF ja kuva eivät ole käytössä: tilaus näkyy puutteellisena. Tee ne versiossa v{v}.',
+    },
+  };
+  var isObj = function (o) {
+    return !!o && typeof o === 'object' && !Array.isArray(o);
+  };
+  var str = function (v, n, re) {
+    return v == null || (typeof v === 'string' && v.length <= n && !(re && re.test(v)));
+  };
+  // форма — как storeCheck в 2.1.5 (src/js/storage.js): то, что 2.1.5 не открывает, старый вид покажет искажённо
+  var profOk = function (p) {
+    return (
+      isObj(p) &&
+      Array.isArray(p.segs) &&
+      p.segs.length > 0 &&
+      Array.isArray(p.bends) &&
+      p.bends.every(isObj) &&
+      (p.dims == null || (Array.isArray(p.dims) && p.dims.every(isObj)))
+    );
+  };
+  function shapeOk(d) {
+    var o = d.order;
+    if (
+      o != null &&
+      !(
+        isObj(o) &&
+        isObj(o.head) &&
+        (!('sample' in o) || typeof o.sample === 'boolean') &&
+        Array.isArray(o.items) &&
+        o.items.every(function (it) {
+          return isObj(it) && profOk(it.prof);
+        })
+      )
+    )
+      return false;
+    if (d.lib != null && !(Array.isArray(d.lib) && d.lib.every(profOk))) return false;
+    if (d.prof != null && !profOk(d.prof)) return false;
+    return ['item', 'price', 'sheet', 'angFreq'].every(function (k) {
+      return d[k] == null || isObj(d[k]);
+    });
+  }
+  // группы, которые sanitizeGroups 1.x оставит как есть (createdAt без значения она заполняет — это не потеря)
+  var GK = ['id', 'createdAt', 'name', 'code', 'kind'];
+  function groupsKept(o) {
+    if (o == null || o.groups == null) return true;
+    if (!Array.isArray(o.groups) || o.groups.length > 200) return false;
+    var seen = {};
+    return o.groups.every(function (g) {
+      if (!isObj(g) || typeof g.id !== 'string' || g.id === '' || g.id.length > 64 || seen['_' + g.id]) return false;
+      seen['_' + g.id] = 1;
+      return (
+        Object.keys(g).every(function (k) {
+          return GK.indexOf(k) >= 0;
+        }) &&
+        str(g.createdAt, 40) &&
+        str(g.name, 60) &&
+        str(g.code, 3, /\s/) &&
+        (g.kind == null || g.kind === 'open' || g.kind === 'plain')
+      );
+    });
+  }
+  function check() {
+    var raw, d;
+    try {
+      raw = localStorage.getItem(KEY);
+    } catch (e) {
+      return 'other';
+    }
+    if (raw === null) return '';
+    try {
+      d = JSON.parse(raw);
+    } catch (e) {
+      return 'other';
+    }
+    if (!isObj(d) || (d.v !== 1 && d.v !== 2)) return 'other';
+    return shapeOk(d) && groupsKept(d.order) ? '' : 'partial';
+  }
+  var state = check(),
+    dirty = false,
+    pdfTried = false;
+  var bar = document.getElementById('arcBar');
+  function render() {
+    var l = document.documentElement.lang,
+      t = T[l] || T.fi;
+    var f = function (s) {
+      return s.replace('{a}', ARC).replace(/\{v\}/g, CUR);
+    };
+    bar.setAttribute('lang', T[l] ? l : 'fi');
+    bar.querySelector('.t').textContent = f(t.title);
+    bar.querySelector('.ro').textContent = (dirty ? t.dirty + ' · ' : '') + f(t.ro);
+    var w = bar.querySelector('.w');
+    w.hidden = !state;
+    w.textContent = state ? f(pdfTried ? t.pdfOff : t[state]) : '';
+  }
+  render();
+  bar.dataset.state = state;
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  // Store.save() копии: записи нет, только отметка
+  window.__arcRO = function () {
+    if (!dirty) {
+      dirty = true;
+      bar.dataset.dirty = '1';
+      render();
+    }
+  };
+  // заказ открыт не полностью — PDF, PNG и «Отправить PDF» не создают документ (перехват до обработчика страницы)
+  document.addEventListener(
+    'click',
+    function (e) {
+      if (state !== 'partial' || !e.target.closest) return;
+      if (!e.target.closest('[data-act="pdf"],[data-act="png"],[data-act="sharePdf"]')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      pdfTried = true;
+      render();
+      var w = bar.querySelector('.w');
+      w.style.outline = '3px solid #ffd400';
+      setTimeout(function () {
+        w.style.outline = '';
+      }, 1500);
+    },
+    true
+  );
+})();
+</script>
+
 <header class="top">
   <div class="hrow">
     <h1 data-t="title">Заказ жестянки</h1>
@@ -894,7 +1065,7 @@ const UI_RU={
  add:'Добавить в заказ',
  saveItem:'Сохранить позицию {n}',
  saveLib:'Сохранить в шаблоны',
- tplSaved:'Шаблон «{n}» сохранён',
+ tplSaved:'Шаблон «{n}» добавлен, но не сохранён (старый вид)',
  added:'Добавлено в заказ: позиция {n}',
  updated:'Позиция {n} обновлена',
  myProfile:'Мой профиль',
@@ -967,10 +1138,10 @@ const UI_RU={
  tplImport:'Импорт шаблонов',
  tplExpS:'эксп.',
  tplImpS:'имп.',
- tplImported:'Добавлено шаблонов: {n}',
+ tplImported:'Добавлено шаблонов: {n} — не сохранены (старый вид)',
  tplBad:'Это не файл шаблонов',
  tplNone:'Сначала сохрани хотя бы один свой шаблон',
- localOnly:'Все данные хранятся только на этом устройстве',
+ localOnly:'Старый вид: изменения не сохраняются',
  sheetW:'Ширина листа, мм',
  sheetL:'Длина листа, мм',
  perSheetV:'{n} шт',
@@ -985,7 +1156,7 @@ const UI_RU={
  noLen:'нет длины',
  pdfOpen:'Открыть из PDF',
  pdfReplace:'Заменить текущий заказ?',
- pdfLoaded:'Заказ загружен из PDF, позиций: {n}',
+ pdfLoaded:'Заказ из PDF открыт только для просмотра, позиций: {n} — не сохранён',
  pdfBad:'В этом PDF нет данных заказа',
  tgtTo:'Добавить в',
  noGroup:'Без группы',
@@ -1163,7 +1334,7 @@ const UI_EN={
  add:'Add to order',
  saveItem:'Save item {n}',
  saveLib:'Save as template',
- tplSaved:'Template “{n}” saved',
+ tplSaved:'Template “{n}” added, but not saved (old look)',
  added:'Added to order: item {n}',
  updated:'Item {n} updated',
  myProfile:'My profile',
@@ -1236,10 +1407,10 @@ const UI_EN={
  tplImport:'Import templates',
  tplExpS:'exp.',
  tplImpS:'imp.',
- tplImported:'Templates added: {n}',
+ tplImported:'Templates added: {n} — not saved (old look)',
  tplBad:'This isn’t a templates file',
  tplNone:'Save at least one template of your own first',
- localOnly:'All data stays on this device only',
+ localOnly:'Old look: changes are not saved',
  sheetW:'Sheet width, mm',
  sheetL:'Sheet length, mm',
  perSheetV:'{n} pcs',
@@ -1254,7 +1425,7 @@ const UI_EN={
  noLen:'no length',
  pdfOpen:'Open from PDF',
  pdfReplace:'Replace the current order?',
- pdfLoaded:'Order loaded from PDF, items: {n}',
+ pdfLoaded:'Order from PDF opened for viewing only, items: {n} — not saved',
  pdfBad:'This PDF has no order data',
  tgtTo:'Add to',
  noGroup:'No group',
@@ -1432,7 +1603,7 @@ const UI_FI={
  add:'Lisää tilaukseen',
  saveItem:'Tallenna rivi {n}',
  saveLib:'Tallenna malliksi',
- tplSaved:'Malli ”{n}” tallennettu',
+ tplSaved:'Malli ”{n}” lisätty, mutta ei tallennettu (vanha näkymä)',
  added:'Lisätty tilaukseen: rivi {n}',
  updated:'Rivi {n} päivitetty',
  myProfile:'Oma profiili',
@@ -1505,10 +1676,10 @@ const UI_FI={
  tplImport:'Tuo mallit',
  tplExpS:'vie',
  tplImpS:'tuo',
- tplImported:'Malleja lisätty: {n}',
+ tplImported:'Malleja lisätty: {n} — ei tallennettu (vanha näkymä)',
  tplBad:'Tiedosto ei ole mallitiedosto',
  tplNone:'Tallenna ensin vähintään yksi oma malli',
- localOnly:'Kaikki tiedot tallentuvat vain tähän laitteeseen',
+ localOnly:'Vanha näkymä: muutoksia ei tallenneta',
  sheetW:'Levyn leveys, mm',
  sheetL:'Levyn pituus, mm',
  perSheetV:'{n} kpl',
@@ -1523,7 +1694,7 @@ const UI_FI={
  noLen:'pituus puuttuu',
  pdfOpen:'Avaa PDF:stä',
  pdfReplace:'Korvataanko nykyinen tilaus?',
- pdfLoaded:'Tilaus ladattu PDF:stä, rivejä: {n}',
+ pdfLoaded:'PDF:n tilaus avattu vain katseltavaksi, rivejä: {n} — ei tallennettu',
  pdfBad:'Tässä PDF:ssä ei ole tilaustietoja',
  tgtTo:'Lisää kohteeseen',
  noGroup:'Ei ryhmää',
@@ -1974,7 +2145,7 @@ function sketchRecognize(raw){
    second adapter with the same load/save shape plus sync, so the rest of the app stays as is. */
 const Store={
   load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}},
-  save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+  save(d){window.__arcRO&&window.__arcRO()}
 };
 const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,skMode:S.skMode,skGrid:S.skGrid,angFreq:S.angFreq,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
 /* every saved template, order and order line carries an id and timestamps, ready for a server database */

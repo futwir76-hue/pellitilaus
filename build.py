@@ -89,6 +89,51 @@ marker = '<script>\n{\n// ==== js/util.js ====\n'
 assert html.count(marker) == 1
 html = html.replace(marker, '<script>/* jsPDF 4.2.1, MIT licence, see LICENSE-jsPDF.txt */\n' + jspdf + '\n</script>\n' + marker)
 
+# «Старый вид (1.x)» — только просмотр (решение 45): 1.19.1 при загрузке урезает группы (sanitizeGroups) и не знает
+# защиту записи 2.1.4, поэтому её копия не пишет в общий pellitilaus.v1. Структура архива сверяется целиком: всё, что
+# в нём обращается к localStorage, должно быть ровно этим списком, иначе сборка падает (незащищённая копия не выйдет).
+RO_STORE = ['getItem(KEY)', "getItem(KEY+'.inst')", 'setItem(KEY,', "setItem(KEY+'.inst',"]
+RO_SAVE = ('save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}',
+           'save(d){window.__arcRO&&window.__arcRO()}')
+# сообщения 1.x, из которых следует, что работа сохранена (ru, en, fi): в копии — «не сохранено»
+RO_MSG = [
+    ("tplSaved:'Шаблон «{n}» сохранён'", "tplSaved:'Шаблон «{n}» добавлен, но не сохранён (старый вид)'"),
+    ("tplSaved:'Template “{n}” saved'", "tplSaved:'Template “{n}” added, but not saved (old look)'"),
+    ("tplSaved:'Malli ”{n}” tallennettu'", "tplSaved:'Malli ”{n}” lisätty, mutta ei tallennettu (vanha näkymä)'"),
+    ("tplImported:'Добавлено шаблонов: {n}'", "tplImported:'Добавлено шаблонов: {n} — не сохранены (старый вид)'"),
+    ("tplImported:'Templates added: {n}'", "tplImported:'Templates added: {n} — not saved (old look)'"),
+    ("tplImported:'Malleja lisätty: {n}'", "tplImported:'Malleja lisätty: {n} — ei tallennettu (vanha näkymä)'"),
+    ("pdfLoaded:'Заказ загружен из PDF, позиций: {n}'",
+     "pdfLoaded:'Заказ из PDF открыт только для просмотра, позиций: {n} — не сохранён'"),
+    ("pdfLoaded:'Order loaded from PDF, items: {n}'", "pdfLoaded:'Order from PDF opened for viewing only, items: {n} — not saved'"),
+    ("pdfLoaded:'Tilaus ladattu PDF:stä, rivejä: {n}'",
+     "pdfLoaded:'PDF:n tilaus avattu vain katseltavaksi, rivejä: {n} — ei tallennettu'"),
+    ("localOnly:'Все данные хранятся только на этом устройстве'", "localOnly:'Старый вид: изменения не сохраняются'"),
+    ("localOnly:'All data stays on this device only'", "localOnly:'Old look: changes are not saved'"),
+    ("localOnly:'Kaikki tiedot tallentuvat vain tähän laitteeseen'", "localOnly:'Vanha näkymä: muutoksia ei tallenneta'"),
+]
+def read_only(old, pv):
+    assert old.count("KEY='pellitilaus.v1'") == 1, f'{pv}: нет ключа pellitilaus.v1'
+    calls = sorted(re.findall(r"localStorage\.((?:get|set)Item\(KEY(?:\+'[^']*')?[,)])", old))
+    assert calls == sorted(RO_STORE) and old.count('localStorage') == len(RO_STORE) + 1, \
+        f'{pv}: обращения к localStorage не совпадают с ожидаемыми — копия «только просмотр» не собрана: {calls}'
+    for a in ('sessionStorage', 'indexedDB', 'Storage.prototype'):
+        assert a not in old, f'{pv}: {a}'
+    assert old.count(RO_SAVE[0]) == 1, f'{pv}: Store.save() не найден'
+    old = old.replace(*RO_SAVE)
+    for a, b in RO_MSG:
+        assert old.count(a) == 1, f'{pv}: сообщение не найдено: {a}'
+        old = old.replace(a, b)
+    for a in ('data-act="pdf"', 'data-act="png"', 'data-act="sharePdf"'):
+        assert old.count(a) == 1, f'{pv}: кнопка {a}'
+    return old
+# копии архивов — до очистки docs/: структура архива не совпала → сборка падает, прежний docs/ не тронут
+arc_html, ro_js = {}, src('archive/readonly.js')
+assert '</script' not in ro_js
+for pv in sorted({v for v in (prev, old1) if v}):
+    old = open(os.path.join(ARC, pv + '.html'), encoding='utf-8').read()
+    arc_html[pv] = read_only(old, pv) if pv == old1 else old
+
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(os.path.join(OUT, 'icons'))
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(html)
@@ -99,13 +144,25 @@ for name in os.listdir(os.path.join(SRC, 'icons')):
     shutil.copy(os.path.join(SRC, 'icons', name), os.path.join(OUT, 'icons', name))
 shutil.copy(os.path.join(VEN, 'LICENSE-jsPDF.txt'), OUT)
 for pv in sorted({v for v in (prev, old1) if v}):
-    old = open(os.path.join(ARC, pv + '.html'), encoding='utf-8').read()
+    old = arc_html[pv]
     reg = "navigator.serviceWorker.register('sw.js')"
     assert old.count(reg) == 1
-    bar = ('<div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;'
-           'padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center">'
-           f'<span>v{pv} · vanha versio · old version · старая версия</span>'
-           '<a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v' + version + '</a></div>')
+    if pv == old1:
+        ro = ro_js.replace('__ARC__', pv).replace('__VERSION__', version)
+        bar = ('<div id="arcBar" role="region" aria-label="v' + pv + '" style="position:sticky;top:0;z-index:99;'
+               'background:#d2341a;color:#fff;font:600 14px/1.35 Arial,sans-serif;padding:8px 12px">'
+               '<div style="display:flex;gap:12px;justify-content:space-between;align-items:center">'
+               f'<span class="t">v{pv} · vain katselu · view only · только просмотр</span>'
+               '<a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v' + version + '</a></div>'
+               '<div class="ro" style="font-weight:400"></div>'
+               '<div class="w" hidden style="margin-top:6px;padding:4px 8px;background:#fff;color:#a01800;border-radius:4px">'
+               '</div></div>\n<script>\n' + ro + '</script>\n')
+    else:
+        bar = ('<div style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 15px Arial,sans-serif;'
+               'padding:10px 14px;display:flex;gap:12px;justify-content:space-between;align-items:center">'
+               f'<span>v{pv} · vanha versio · old version · старая версия</span>'
+               '<a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v' + version + '</a></div>')
+    assert old.count('<body>') == 1
     old = (old.replace(reg, 'Promise.resolve()').replace('href="manifest.webmanifest"', 'href="../../manifest.webmanifest"')
            .replace('href="icons/', 'href="../../icons/').replace('<body>', '<body>' + bar, 1))
     os.makedirs(os.path.join(OUT, 'v', pv))
