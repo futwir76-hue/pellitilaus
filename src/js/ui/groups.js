@@ -3,8 +3,12 @@
 function renderTarget() {
   const g = grpById(S.item.g),
     open = g && g.kind === 'open';
-  if (S.item.g && !g) S.item.g = '';
+  // группа правленой позиции не найдена (старые данные) — оставить ссылку, пока не выбрано другое (2.1.5)
+  const ei = S.item.g && !g ? editPos() : -1,
+    gone = ei >= 0 && S.order.items[ei].g === S.item.g;
+  if (S.item.g && !g && !gone) S.item.g = '';
   const opts =
+    (gone ? `<option value="${esc(S.item.g)}" selected>${esc(t('grpGone'))}</option>` : '') +
     `<option value="">${esc(t('noGroup'))}</option>` +
     grpList()
       .map(
@@ -13,7 +17,10 @@ function renderTarget() {
       )
       .join('') +
     `<option value="__new">${esc(t('newGroup'))}…</option>`;
-  if (g && !(num(S.item.o) > 0)) S.item.o = open ? Math.max(1, grpNext(g.id) - 1) : grpNext(g.id);
+  if (g && !(num(S.item.o) > 0)) {
+    const nx = open ? Math.max(1, grpNext(g.id) - 1) : grpNext(g.id);
+    S.item.o = nx <= MAXN.o ? nx : '';
+  }
   if (open && !SIDES.includes(S.item.side)) S.item.side = SIDES[0];
   const o = Math.max(1, Math.round(num(S.item.o))) || 1;
   $('#tgt').innerHTML =
@@ -53,7 +60,7 @@ function gFormHtml(bs) {
   return `<div class="gform${bs ? '' : ' panel'}">${bs ? '' : `<h2>${esc(gfTitle(f))}</h2>`}
   <div class="skmode" role="group" aria-label="${esc(t('gKind'))}"><button data-act="gKind" data-k="open" aria-pressed="${f.kind === 'open'}">${esc(t('gOpen'))}</button><button data-act="gKind" data-k="plain" aria-pressed="${f.kind !== 'open'}">${esc(t('gPlain'))}</button></div>
   <div class="g2"><label class="fl"><span>${esc(t('gName'))}</span><input id="gfName" list="gnames" autocomplete="off" value="${esc(f.name)}"></label>
-  <label class="fl"><span>${esc(t('gCode'))}</span><input id="gfCode" maxlength="3" autocomplete="off" autocapitalize="characters" value="${esc(f.code)}"></label></div>
+  <label class="fl"><span>${esc(t('gCode'))}</span><input id="gfCode" autocomplete="off" autocapitalize="characters" value="${esc(f.code)}"></label></div>
   <p class="hint">${esc(t('gCodeHint'))}</p>
   <div class="acts"><button class="btn pri" data-act="gSave">${esc(t('gSave'))}</button><button class="btn" data-act="gCancel">${esc(t('cancel'))}</button></div></div>`;
 }
@@ -86,7 +93,12 @@ Object.assign(A, {
     A.add();
   },
   opNext() {
-    S.item.o = grpNext(S.item.g);
+    const nx = grpNext(S.item.g);
+    if (nx > MAXN.o) {
+      toast(t('maxONext', { n: MAXN.o }));
+      return;
+    }
+    S.item.o = nx;
     S.item.side = SIDES[0];
     renderTarget();
     persist();
@@ -112,9 +124,25 @@ Object.assign(A, {
       toast(t('gNeedName'));
       return;
     }
-    const code = f.code.replace(/\s+/g, '').slice(0, TXT.gcode);
+    const code = f.code.replace(/\s+/g, ''),
+      g0 = f.id ? grpById(f.id) : null;
+    // правила 2.1.5: не больше MAXN.groups; старое длинное название или код можно оставить, но не удлинить
+    if (!g0 && !S.order.sample && grpList().length >= MAXN.groups) {
+      toast(t('maxGroups', { n: MAXN.groups }));
+      return;
+    }
+    if (!txtOk(name, TXT.gname, g0 && g0.name)) {
+      fieldErr('gfName');
+      toast(t('maxTxt', { f: t('rf_gname'), n: TXT.gname }));
+      return;
+    }
+    if (!txtOk(code, TXT.gcode, g0 && g0.code)) {
+      fieldErr('gfCode');
+      toast(t('maxTxt', { f: t('rf_gcode'), n: TXT.gcode }));
+      return;
+    }
     if (f.id) {
-      const g = grpById(f.id);
+      const g = g0;
       if (g) {
         g.name = name;
         g.code = code;
@@ -167,6 +195,10 @@ Object.assign(A, {
   // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером (видно в нижней полосе)
   gAdd(i, b) {
     const id = b.dataset.g;
+    if (!b.dataset.o && grpNext(id) > MAXN.o) {
+      toast(t('maxONext', { n: MAXN.o }));
+      return;
+    }
     S.item.g = id;
     S.item.o = b.dataset.o || grpNext(id);
     if (!b.dataset.o) S.item.side = SIDES[0];
@@ -181,6 +213,20 @@ Object.assign(A, {
       o = num(b.dataset.o),
       n = grpNext(id),
       src = S.order.items.filter(it => it.g === id && num(it.o) === o);
+    // правила 2.1.5: проём копируется целиком или никак — всё проверяется до первой вставки
+    if (n > MAXN.o) {
+      toast(t('maxONext', { n: MAXN.o }));
+      return;
+    }
+    if (S.order.items.length + src.length > MAXN.items) {
+      toast(t('maxItems', { n: MAXN.items }));
+      return;
+    }
+    const bad = src.map(it => itemIssues(JSON.parse(JSON.stringify(it)))).flat();
+    if (bad.length) {
+      toast(t('copyBad', { r: issuesText(bad) }));
+      return;
+    }
     src.forEach(it => {
       const c = clone(it);
       c.id = uid();
@@ -209,15 +255,34 @@ $('#tgt').addEventListener('change', e => {
 });
 $('#tgt').addEventListener('input', e => {
   if (e.target.id !== 'iop') return;
-  S.item.o = e.target.value;
+  // в состояние — только допустимый номер (1…MAXN.o, целое) или пусто (= следующий)
+  const v = e.target.value,
+    ok = !String(v).trim() || numOk(strictNum(v), 1, MAXN.o, true);
+  if (liveIn(e.target, S.item.o, ok)) S.item.o = String(v).trim() ? strictNum(v) : '';
   renderSides();
   persist();
 });
+$('#tgt').addEventListener('change', e => {
+  if (e.target.id !== 'iop') return;
+  const v = e.target.value,
+    ok = !String(v).trim() || numOk(strictNum(v), 1, MAXN.o, true),
+    v0 = liveOut(e.target, ok, t('maxO', { n: MAXN.o }));
+  if (v0 !== undefined) {
+    S.item.o = v0;
+    renderSides();
+    persist();
+  }
+});
 document.addEventListener('input', e => {
   if (!S.gf) return;
-  if (e.target.id === 'gfName') S.gf.name = e.target.value;
-  else if (e.target.id === 'gfCode') S.gf.code = e.target.value.toUpperCase();
-  else return;
+  const g0 = S.gf.id ? grpById(S.gf.id) : null;
+  if (e.target.id === 'gfName') {
+    S.gf.name = e.target.value;
+    e.target.classList.toggle('bad', !txtOk(S.gf.name.trim(), TXT.gname, g0 && g0.name));
+  } else if (e.target.id === 'gfCode') {
+    S.gf.code = e.target.value.toUpperCase();
+    e.target.classList.toggle('bad', !txtOk(S.gf.code.replace(/\s+/g, ''), TXT.gcode, g0 && g0.code));
+  } else return;
   e.target.closest('label').classList.remove('err');
 });
 $('#rows').addEventListener(

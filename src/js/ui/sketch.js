@@ -818,16 +818,19 @@ $('#skCard').addEventListener('input', e => {
   const k = e.target.dataset.sk;
   if (!k || !SK.prof) return;
   const i = +e.target.dataset.i,
-    v = e.target.value;
-  if (v.trim() === '' || !(num(v, -1) >= 0)) return;
+    v = e.target.value,
+    n = strictNum(v), // правила 2.1.5: «12abc» — не 12; сверх предела — не записывается
+    ok = numOk(n, 0, k === 'L' || k === 'EL' ? LIM.seg : 180);
+  e.target.classList.toggle('bad', !!v.trim() && !ok);
+  if (!ok) return;
   if (k === 'EL') {
-    SK.el[SK.edge] = num(v);
+    SK.el[SK.edge] = n;
     skBuild();
   } else if (k === 'EA') {
-    SK.ea[SK.edge] = Math.min(180, num(v));
+    SK.ea[SK.edge] = n;
     skBuild();
-  } else if (k === 'L') skSetLen(i, v);
-  else skSetAng(i, v);
+  } else if (k === 'L') skSetLen(i, n);
+  else skSetAng(i, n);
 });
 new ResizeObserver(() => {
   if (!$('#v-draw').hidden) {
@@ -1016,6 +1019,11 @@ Object.assign(A, {
     const p = skOut();
     if (!p) {
       toast(t('skNeedDraw'));
+      return;
+    }
+    const bad = profIssues(JSON.parse(JSON.stringify(p)));
+    if (bad.length) {
+      toast(t('skBad', { r: issuesText(bad) }));
       return;
     }
     push();

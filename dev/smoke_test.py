@@ -9,6 +9,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 защиту от потери данных (dev/smoke_safety.py): правка по id, демо-заказ, ошибки записи и чтения хранилища,
 «Начать заново», отмена отправки, даты шаблонов;
 подвал не перекрыт нижней панелью (dev/smoke_footer.py): все вкладки, размеры окна, языки, имитация безопасной области.
+правила ввода (dev/smoke_rules.py): строгие числа, длинный текст, пределы 500 / 99999, копия проёма, отсутствующая группа.
 
 Нужно: pip install playwright, браузер Chrome/Chromium
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
@@ -17,6 +18,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 import asyncio, functools, hashlib, json, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
 from smoke_safety import safety
 from smoke_footer import footer
+from smoke_rules import rules
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -651,6 +653,7 @@ async def run(url):
         await fixtures(browser, url)
         await safety(browser, url, check)  # защита от потери данных (2.1.4): dev/smoke_safety.py
         await footer(browser, url, check)  # подвал не под нижней панелью (2.1.5): dev/smoke_footer.py
+        await rules(browser, url, check)  # правила ввода (2.1.5): dev/smoke_rules.py
         await browser.close()
 
 

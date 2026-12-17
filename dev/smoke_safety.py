@@ -544,16 +544,18 @@ async def safety(browser, url, check):
     check(b == '' and len(gs) == 201 and gs[2]['name'] == long_name and [g['id'] for g in gs] == [g['id'] for g in s1['order']['groups']],
           f'{tag}: 201 группа и длинное название — сохраняются полностью', f'групп {len(gs)}, полоса {b!r}')
     await ctx.close()
-    # интерфейс сам позволяет создать больше 200 групп — и они переживают перезагрузку
+    # интерфейс создаёт не больше 200 групп (правила 2.1.5): 201-я — отказ с пределом; 200 переживают перезагрузку
     ctx, page = await page_with(data([item('x', 1000)]))
     await page.evaluate("location.hash='order'")
     await page.evaluate(MANY_GROUPS, 201)
     n1 = len((await stored(page))['order']['groups'])
+    tst = await page.evaluate("document.querySelector('#toast').textContent")
     await page.reload()
     await page.wait_for_timeout(800)
     await put_len(page, 1200)
     n2 = len((await stored(page))['order']['groups'])
-    check(n1 == 201 and n2 == 201, f'{tag}: 201 группа, созданная в интерфейсе, сохраняется после перезагрузки', f'{n1} → {n2}')
+    check(n1 == 200 and n2 == 200 and '200' in tst,
+          f'{tag}: в интерфейсе 200 групп создаются, 201-я — отказ; 200 сохраняются после перезагрузки', f'{n1} → {n2}, {tst!r}')
     await ctx.close()
 
     check(not errors, 'защита данных: нет ошибок в консоли', '; '.join(errors)[:300])

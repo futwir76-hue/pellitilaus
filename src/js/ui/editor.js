@@ -255,6 +255,7 @@ function renderItem() {
   $('#shW').value = S.sheet.w;
   $('#shL').value = S.sheet.l;
   $('#shOv').value = shOv();
+  ['shW', 'shL', 'shOv', ...ITEM_LIVE].forEach(id => liveReset($('#' + id)));
   $('#ilen').value = it.len;
   $('#iqty').value = it.qty;
   $('#icol').value = it.color;
@@ -413,7 +414,12 @@ $('#dims').addEventListener('change', e => {
   }
   if (tg.dataset.dv == null) return;
   const d = p.dims[+tg.dataset.dv],
-    T = num(tg.value, -1);
+    T = strictNum(tg.value);
+  if (isNaN(T) || T < 0) {
+    toast(t('numBad', { v: tg.value }));
+    tg.value = dimShow(d);
+    return;
+  }
   if (Math.abs(T - dimVal(p, d)) < 0.05) {
     tg.value = dimShow(d);
     return;
@@ -421,6 +427,12 @@ $('#dims').addEventListener('change', e => {
   const r = dimSolve(p, d, T);
   if (!r) {
     toast(t('dimFail', { v: fmtD(T) }));
+    tg.value = dimShow(d);
+    return;
+  }
+  // сторона, которую подгоняет размер, — в пределах (или не больше прежней, уже сверх предела) (2.1.5)
+  if (r.j != null && !numOk(r.L, 0, LIM.seg, false, p.segs[r.j])) {
+    toast(t('maxSeg', { n: LIM.seg }));
     tg.value = dimShow(d);
     return;
   }
@@ -550,12 +562,17 @@ card.addEventListener('focusin', e => {
     PS.keep = { j, d0: dirOf(S.prof, j) };
   }
 });
+// сторона и угол (2.1.5): в профиль — только число в пределах; иначе поле красное, в профиле — значение до правки
+const sideOk = (tg, o) => numOk(tg.value, 0, tg.dataset.k === 'L' ? LIM.seg : 180, false, o);
 card.addEventListener('input', e => {
   const tg = e.target,
     i = +tg.dataset.i;
-  if (tg.dataset.k === 'L') S.prof.segs[i] = tg.value;
-  else if (tg.dataset.k === 'A') {
-    S.prof.bends[i].a = tg.value;
+  if (tg.dataset.k === 'L') {
+    const o = F0.has(tg) ? F0.get(tg) : S.prof.segs[i];
+    S.prof.segs[i] = liveIn(tg, S.prof.segs[i], sideOk(tg, o)) ? strictNum(tg.value) : o;
+  } else if (tg.dataset.k === 'A') {
+    const o = F0.has(tg) ? F0.get(tg) : S.prof.bends[i].a;
+    S.prof.bends[i].a = liveIn(tg, S.prof.bends[i].a, sideOk(tg, o)) ? strictNum(tg.value) : o;
     keepRot();
     const v = num(tg.value, -1);
     card
@@ -570,11 +587,16 @@ card.addEventListener('change', e => {
   const tg = e.target,
     i = +tg.dataset.i;
   if (!tg.dataset.k) return;
-  if (tg.dataset.k === 'L') S.prof.segs[i] = num(tg.value);
+  const L = tg.dataset.k === 'L',
+    o = F0.has(tg) ? F0.get(tg) : L ? S.prof.segs[i] : S.prof.bends[i].a,
+    good = sideOk(tg, o),
+    hint = isNaN(strictNum(tg.value)) ? t('numBad', { v: tg.value }) : L ? t('maxSeg', { n: LIM.seg }) : t('maxAng');
+  liveOut(tg, good, hint);
+  const v = good ? strictNum(tg.value) : o;
+  if (L) S.prof.segs[i] = v;
   else if (tg.dataset.k === 'A') {
-    const a = Math.min(180, Math.max(0, num(tg.value, 90)));
-    S.prof.bends[i].a = a;
-    tg.value = a;
+    S.prof.bends[i].a = v;
+    tg.value = v;
     keepRot();
   }
   if (snap && snap !== JSON.stringify(S.prof)) S.hist.push(snap);
@@ -587,45 +609,95 @@ card.addEventListener('focusout', e => {
       if (!card.contains(document.activeElement)) renderCard();
     }, 0);
 });
+// название профиля (2.1.5): не длиннее TXT.name или прежнего; длиннее — поле красное, в профиле прежнее
 $('#pname').addEventListener('input', e => {
-  S.prof.name = e.target.value;
+  const el = e.target,
+    o = F0.has(el) ? F0.get(el) : S.prof.name;
+  S.prof.name = liveIn(el, S.prof.name, txtOk(el.value, TXT.name, o)) ? el.value : o;
   persist();
   renderBar();
 });
+$('#pname').addEventListener('change', e => {
+  const el = e.target;
+  liveOut(
+    el,
+    txtOk(el.value, TXT.name, F0.has(el) ? F0.get(el) : S.prof.name),
+    t('maxTxt', { f: t('rf_name'), n: TXT.name })
+  );
+});
+/* поля позиции (2.1.5): длина и количество — строго число (пусто — черновик без значения), количество целое;
+   цвет и примечание — не длиннее предела или прежнего; толщина и «частей» — выбор из списка */
+const ITEM_LIVE = ['ilen', 'iqty', 'icol', 'inote'];
 const itemKeys = { ilen: 'len', iqty: 'qty', icol: 'color', ithk: 't', inote: 'note', iparts: 'parts' };
-for (const id in itemKeys)
-  $('#' + id).addEventListener('input', e => {
-    S.item[itemKeys[id]] = e.target.value;
-    e.target.closest('label').classList.remove('err');
+const itemOk = {
+  ilen: (v, o) => v.trim() === '' || numOk(v, 0, LIM.len, false, o),
+  iqty: (v, o) => v.trim() === '' || numOk(v, 1, LIM.qty, true, o),
+  icol: (v, o) => txtOk(v, TXT.color, o),
+  inote: (v, o) => txtOk(v, TXT.note, o),
+};
+const itemHint = (id, v) =>
+  (id === 'ilen' || id === 'iqty') && isNaN(strictNum(v))
+    ? t('numBad', { v })
+    : id === 'ilen'
+      ? t('maxLen', { n: fmt(LIM.len, 0) })
+      : id === 'iqty'
+        ? t('qtyInt', { n: LIM.qty })
+        : t('maxTxt', { f: t(id === 'icol' ? 'rf_color' : 'rf_note'), n: id === 'icol' ? TXT.color : TXT.note });
+const itemVal = (id, v) => ((id === 'ilen' || id === 'iqty') && v.trim() !== '' ? strictNum(v) : v);
+for (const id in itemKeys) {
+  const k = itemKeys[id],
+    el = $('#' + id),
+    ok = itemOk[id] || (() => true),
+    o0 = () => (F0.has(el) ? F0.get(el) : S.item[k]);
+  el.addEventListener('input', () => {
+    const o = o0();
+    S.item[k] = liveIn(el, S.item[k], ok(el.value, o)) ? itemVal(id, el.value) : o;
+    el.closest('label').classList.remove('err');
     renderRead();
     persist();
   });
+  // неверное остаётся в поле с красной рамкой (в состоянии — значение до правки), «Добавить» о нём скажет
+  if (itemOk[id])
+    el.addEventListener('change', () => {
+      if (ok(el.value, o0())) liveOut(el, true);
+      else toast(itemHint(id, el.value));
+    });
+}
+// материал: своё название не длиннее TXT.mat (раньше обрезалось молча); известное — ключом
 $('#imat').addEventListener('input', e => {
-  S.item.mat = matKey(e.target.value);
+  const el = e.target,
+    o = F0.has(el) ? F0.get(el) : S.item.mat;
+  S.item.mat = liveIn(el, S.item.mat, el.value.trim().length <= TXT.mat) ? matKey(el.value) : o;
   persist();
 });
 $('#imat').addEventListener('change', e => {
+  liveOut(e.target, e.target.value.trim().length <= TXT.mat, t('maxTxt', { f: t('rf_mat'), n: TXT.mat }));
   e.target.value = matName(S.item.mat);
 });
 for (const [id, k] of [
   ['shW', 'w'],
   ['shL', 'l'],
-])
-  $('#' + id).addEventListener('input', e => {
-    const v = num(e.target.value);
-    if (v > 0) {
-      S.sheet[k] = v;
+]) {
+  // размер листа (2.1.5): строго число больше 0, верхнего предела нет; иначе прежнее с подсказкой
+  const el = $('#' + id);
+  el.addEventListener('input', () => {
+    if (liveIn(el, S.sheet[k], strictNum(el.value) > 0)) {
+      S.sheet[k] = strictNum(el.value);
       renderRead();
       renderTotals();
       persist();
     }
   });
+  el.addEventListener('change', () => liveOut(el, strictNum(el.value) > 0, t('sheetBad')));
+}
+// нахлёст стыка: 0…1000 мм (как раньше), неверное — подсказка (раньше молча не применялось)
 $('#shOv').addEventListener('input', e => {
-  const v = num(e.target.value, -1);
-  if (e.target.value.trim() !== '' && v >= 0 && v <= 1000) {
-    S.sheet.ov = v;
+  const el = e.target;
+  if (liveIn(el, shOv(), numOk(el.value, 0, 1000))) {
+    S.sheet.ov = strictNum(el.value);
     renderRead();
     renderOrder();
     persist();
   }
 });
+$('#shOv').addEventListener('change', e => liveOut(e.target, numOk(e.target.value, 0, 1000), t('ovBad', { n: 1000 })));

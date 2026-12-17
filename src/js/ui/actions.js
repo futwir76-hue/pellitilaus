@@ -5,6 +5,40 @@ function fieldErr(id) {
   el.focus();
   el.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
+/* Поля с автосохранением (2.1.5, решение 44): в состояние — а значит, и в хранилище при любом persist() — попадает
+   только допустимое значение. Пока человек печатает недопустимое, поле красное, а в состоянии остаётся значение до
+   начала правки поля (не промежуточное); при уходе из поля недопустимое заменяется этим значением с подсказкой.
+   F0 — значение в состоянии до начала правки поля. */
+const F0 = new WeakMap();
+// при вводе: good — можно записать; возвращает, что положить в состояние
+function liveIn(el, cur, good) {
+  if (!F0.has(el)) F0.set(el, cur);
+  el.classList.toggle('bad', !good);
+  return good;
+}
+// при уходе из поля (change): good — всё в порядке; иначе — прежнее значение в поле и подсказка; возвращает прежнее
+function liveOut(el, good, hint) {
+  const had = F0.has(el),
+    v0 = F0.get(el);
+  F0.delete(el);
+  el.classList.remove('bad');
+  if (good) return undefined;
+  if (had) el.value = v0 ?? '';
+  if (hint) toast(hint);
+  return v0;
+}
+// поле заново заполнено из состояния — правка закончена
+function liveReset(el) {
+  F0.delete(el);
+  el.classList.remove('bad');
+}
+// профиль после изменения q (было before): новые или выросшие проблемы — подсказка и false
+function profWorse(q, before, msg) {
+  const l = newIssues(profIssues(q), profIssues(before));
+  if (!l.length) return false;
+  toast(msg ? t(msg, { r: issuesText(l) }) : issuesText(l));
+  return true;
+}
 let toastT = 0;
 function toast(m) {
   const el = $('#toast');
@@ -63,6 +97,12 @@ function libSave(p) {
   if (!pname(p)) p.name = t('myProfile');
   const n = pname(p),
     j = S.lib.findIndex(x => pname(x) === n);
+  // те же правила, что у импорта шаблонов (2.1.5): замена одноимённого — не хуже прежнего
+  const bad = newIssues(profIssues(JSON.parse(JSON.stringify(p))), j >= 0 ? profIssues(S.lib[j]) : []);
+  if (bad.length) {
+    toast(t('tplSaveBad', { r: issuesText(bad) }));
+    return;
+  }
   if (j >= 0) {
     p.id = S.lib[j].id;
     p.createdAt = S.lib[j].createdAt;
@@ -141,15 +181,26 @@ function edgeToggle(e, kind) {
     toast(t('nekShort', nekTip()));
     return;
   }
-  push();
+  const before = JSON.stringify(p);
   if (cur) edgeDel(p, i);
   if (kind && cur !== kind) edgeAdd(p, e, kind);
+  // стороне не больше LIM.seg, сторон не больше MAXN.segs (или не хуже прежнего) — иначе ничего не меняется (2.1.5)
+  if (profWorse(p, JSON.parse(before))) {
+    S.prof = JSON.parse(before);
+    return;
+  }
+  S.hist.push(before);
+  if (S.hist.length > 60) S.hist.shift();
   profChanged(true);
 }
 const A = {
   // новая сторона — после последней основной (перед загибом / подгибом на конце), сразу выбрана
   // как в 1.19: новая сторона 50 мм в самый конец (и после загиба на конце), угол 90°, направление как у последнего гиба
   addSide() {
+    if (S.prof.segs.length >= MAXN.segs) {
+      toast(t('maxSides', { n: MAXN.segs }));
+      return;
+    }
     push();
     const p = S.prof,
       last = p.bends[p.segs.length - 2];
@@ -363,32 +414,51 @@ const A = {
     libSave(clone(S.prof));
   },
   add() {
-    const Lv = num(S.item.len),
-      Qv = num(S.item.qty);
+    // правила 2.1.5 (решение 44): позиция — по rules.js; правка старой позиции — не хуже прежней; не больше MAXN.items
+    // неверное значение в поле позиции не попало в состояние — сказать о нём, а не добавлять прежнее
+    for (const id of ITEM_LIVE) {
+      const el = $('#' + id);
+      if (el.classList.contains('bad')) {
+        fieldErr(id);
+        toast(itemHint(id, el.value));
+        return;
+      }
+    }
+    const ei0 = editPos(),
+      old = ei0 >= 0 ? S.order.items[ei0] : null,
+      unch = k => !!old && strictNum(S.item[k]) === strictNum(old[k]),
+      Lv = strictNum(S.item.len),
+      Qv = strictNum(S.item.qty);
     if (!(Lv > 0)) {
       fieldErr('ilen');
-      toast(t('needLen'));
+      toast(isNaN(Lv) && String(S.item.len ?? '').trim() ? t('numBad', { v: S.item.len }) : t('needLen'));
       return;
     }
     if (!(Qv >= 1)) {
       fieldErr('iqty');
-      toast(t('needQty'));
+      toast(isNaN(Qv) && String(S.item.qty ?? '').trim() ? t('numBad', { v: S.item.qty }) : t('needQty'));
       return;
     }
-    if (Lv > LIM.len) {
+    if (!unch('len') && !numOk(Lv, 0, LIM.len, false, old && old.len)) {
       fieldErr('ilen');
       toast(t('maxLen', { n: fmt(LIM.len, 0) }));
       return;
     }
-    if (Qv > LIM.qty) {
+    if (!unch('qty') && !numOk(Qv, 1, LIM.qty, true, old && old.qty)) {
       fieldErr('iqty');
-      toast(t('maxQty', { n: LIM.qty }));
+      toast(t('qtyInt', { n: LIM.qty }));
       return;
     }
+    const nItems = S.order.sample ? 0 : S.order.items.length;
+    if (!old && nItems >= MAXN.items) {
+      toast(S.editId ? t('editFull', { n: MAXN.items }) : t('maxItems', { n: MAXN.items }));
+      return;
+    }
+    const sv = v => (isNaN(strictNum(v)) ? v : strictNum(v)); // неверное остаётся как есть — его покажет проверка
     const it = {
       prof: clone(S.prof),
-      len: num(S.item.len),
-      qty: Math.max(1, num(S.item.qty, 1)),
+      len: Lv,
+      qty: Qv,
       color: S.item.color,
       t: num(S.item.t, 0.5),
       note: S.item.note,
@@ -397,16 +467,34 @@ const A = {
     if (mt) it.mat = mt;
     const pt = Math.round(num(S.item.parts));
     if (pt >= 2 && pt <= 9) it.parts = pt;
-    it.prof.segs = it.prof.segs.map(v => num(v));
-    it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: num(b.a), d: b.d }));
-    realOrder();
+    it.prof.segs = it.prof.segs.map(sv);
+    it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: sv(b.a), d: b.d }));
     const g = grpById(S.item.g),
-      open = !!g && g.kind === 'open';
+      open = !!g && g.kind === 'open',
+      gone = !g && !!S.item.g && !!old && old.g === S.item.g; // группа правленой позиции не найдена — оставить
     if (g) {
       it.g = g.id;
-      it.o = Math.max(1, Math.round(num(S.item.o))) || grpNext(g.id);
+      const o0 = String(S.item.o ?? '').trim();
+      it.o = o0 === '' ? grpNext(g.id) : sv(S.item.o);
+      if (o0 === '' && it.o > MAXN.o) {
+        toast(t('maxONext', { n: MAXN.o }));
+        return;
+      }
       if (open && SIDES.includes(S.item.side)) it.side = S.item.side;
+    } else if (gone) {
+      it.g = old.g;
+      if (old.o != null) it.o = old.o;
+      if (old.side != null) it.side = old.side;
     }
+    const bad = newIssues(
+      itemIssues(JSON.parse(JSON.stringify(it))),
+      old ? itemIssues(JSON.parse(JSON.stringify(old))) : []
+    );
+    if (bad.length) {
+      toast(t('itemBad', { r: issuesText(bad) }));
+      return;
+    }
+    realOrder();
     const wasEdit = !!S.editId,
       ei = editPos();
     let msg;
@@ -416,7 +504,7 @@ const A = {
       it.createdAt = old.createdAt || now();
       it.updatedAt = now();
       S.order.items[ei] = it;
-      msg = t('updated', { n: itemLabel(it) || ei + 1 });
+      msg = t('updated', { n: itemLabel(it) || ei + 1 }) + (gone ? ' · ' + t('grpKept') : '');
     } else {
       it.id = uid();
       it.createdAt = now();
@@ -431,7 +519,7 @@ const A = {
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same = sameAs(it.prof, it.id);
     toast(msg + (same ? ' · ' + t('sameHint', { l: same }) : ''));
-    if (g && !open) S.item.o = grpNext(g.id);
+    if (g && !open) S.item.o = grpNext(g.id) <= MAXN.o ? grpNext(g.id) : ''; // 99999 сохранена, следующего нет
     if (open && it.side) S.item.side = SIDES[(SIDES.indexOf(it.side) + 1) % SIDES.length];
     S.item.len = '';
     S.item.qty = 1;
@@ -484,6 +572,16 @@ const A = {
     location.hash = 'profile';
   },
   dup(i) {
+    // копия добавляет позицию: не больше MAXN.items, и не копируем старую позицию сверх пределов (2.1.5)
+    if (!S.order.sample && S.order.items.length >= MAXN.items) {
+      toast(t('maxItems', { n: MAXN.items }));
+      return;
+    }
+    const bad = itemIssues(JSON.parse(JSON.stringify(S.order.items[i])));
+    if (bad.length) {
+      toast(t('copyBad', { r: issuesText(bad) }));
+      return;
+    }
     const c = clone(S.order.items[i]);
     c.id = uid();
     c.createdAt = now();
@@ -542,9 +640,18 @@ const A = {
     OS.open = OS.open === x.id ? null : x.id;
     renderOrder();
   },
+  // ± шт (2.1.5): к ближайшему целому в направлении нажатия (2,5 → 3 или 2); не меньше 1; «+» не выше LIM.qty
+  // (старое сверх предела можно только уменьшать); пустое или не число — 1
   qStep(i, b) {
-    const x = S.order.items[i];
-    x.qty = Math.max(1, Math.round(num(x.qty, 1)) + num(b.dataset.d));
+    const x = S.order.items[i],
+      q = strictNum(x.qty),
+      up = num(b.dataset.d) > 0,
+      n = isNaN(q) ? 1 : Math.max(1, up ? Math.floor(q) + 1 : Math.ceil(q) - 1);
+    if (up && n > LIM.qty) {
+      toast(t('maxQty', { n: LIM.qty }));
+      return;
+    }
+    x.qty = n;
     renderOrder();
     persist();
   },

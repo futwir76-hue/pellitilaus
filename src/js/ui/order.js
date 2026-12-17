@@ -150,8 +150,13 @@ function opPickHtml() {
 }
 // первый ввод в шапку примера — настоящий заказ: демо-позиции и демо-значения уходят, введённое остаётся
 // (поле в фокусе renderOrder не трогает — ввод продолжается)
-for (const [k, id] of HEAD)
+// правила 2.1.5: длиннее TXT.head не записывается (старый длинный текст можно оставить или сократить)
+const headStart = (el, k) => (F0.has(el) ? F0.get(el) : S.order.sample ? '' : (S.order.head[k] ?? ''));
+for (const [k, id] of HEAD) {
   $('#' + id).addEventListener('input', e => {
+    const el = e.target,
+      st = headStart(el, k);
+    if (!liveIn(el, st, txtOk(el.value, TXT.head, st))) return;
     const was = realOrder();
     S.order.head[k] = e.target.value;
     if (was) {
@@ -161,13 +166,44 @@ for (const [k, id] of HEAD)
     } else renderOHead();
     persist();
   });
+  $('#' + id).addEventListener('change', e => {
+    const el = e.target,
+      st = headStart(el, k),
+      v0 = liveOut(el, txtOk(el.value, TXT.head, st), t('maxTxt', { f: t('rf_head'), n: TXT.head }));
+    if (v0 === undefined || S.order.sample) return;
+    S.order.head[k] = v0;
+    renderOHead();
+    persist();
+  });
+}
+// «шт» в списке: в состояние — только целое 1…LIM.qty (или не больше старого значения сверх предела)
+function qtyShow(el, q) {
+  const r = el.closest('.orow');
+  if (r) r.querySelector('.olen small').textContent = '× ' + fmt(num(q)) + ' ' + t('pcsShort');
+}
 $('#rows').addEventListener('input', e => {
   const i = e.target.dataset.q;
   if (i == null) return;
-  S.order.items[+i].qty = e.target.value;
+  const it = S.order.items[+i],
+    st = F0.has(e.target) ? F0.get(e.target) : it.qty;
+  if (!liveIn(e.target, it.qty, numOk(e.target.value, 1, LIM.qty, true, st))) return;
+  it.qty = strictNum(e.target.value);
   renderTotals();
-  const r = e.target.closest('.orow');
-  if (r) r.querySelector('.olen small').textContent = '× ' + fmt(num(e.target.value)) + ' ' + t('pcsShort');
+  qtyShow(e.target, it.qty);
+  persist();
+});
+$('#rows').addEventListener('change', e => {
+  const i = e.target.dataset.q;
+  if (i == null) return;
+  const it = S.order.items[+i],
+    st = F0.has(e.target) ? F0.get(e.target) : it.qty,
+    v = e.target.value,
+    hint = isNaN(strictNum(v)) && String(v).trim() ? t('numBad', { v }) : t('qtyInt', { n: LIM.qty }),
+    v0 = liveOut(e.target, numOk(v, 1, LIM.qty, true, st), hint);
+  if (v0 === undefined) return;
+  it.qty = v0;
+  renderTotals();
+  qtyShow(e.target, v0);
   persist();
 });
 $('#pMode').addEventListener('change', e => {

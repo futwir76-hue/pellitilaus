@@ -154,6 +154,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .fig.pick{cursor:crosshair;outline:3px solid var(--hv);outline-offset:-3px}
 label.fl.err{color:var(--paint)}
 label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
+/* недопустимое значение в поле, пока его печатают (2.1.5): в данные не попадает */
+input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
 .warnt{color:var(--paint);font-weight:600}
 /* подвал — последний на странице: запас под ним = нижняя панель (10 + 50 + 10 px) + 16 px + безопасная область (2.1.5) */
 .foot{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) calc(86px + var(--sab));font-size:13px;color:var(--mute)}

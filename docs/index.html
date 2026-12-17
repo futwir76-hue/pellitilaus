@@ -175,6 +175,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .fig.pick{cursor:crosshair;outline:3px solid var(--hv);outline-offset:-3px}
 label.fl.err{color:var(--paint)}
 label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
+/* недопустимое значение в поле, пока его печатают (2.1.5): в данные не попадает */
+input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
 .warnt{color:var(--paint);font-weight:600}
 /* подвал — последний на странице: запас под ним = нижняя панель (10 + 50 + 10 px) + 16 px + безопасная область (2.1.5) */
 .foot{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) calc(86px + var(--sab));font-size:13px;color:var(--mute)}
@@ -5005,6 +5007,7 @@ function renderItem() {
   $('#shW').value = S.sheet.w;
   $('#shL').value = S.sheet.l;
   $('#shOv').value = shOv();
+  ['shW', 'shL', 'shOv', ...ITEM_LIVE].forEach(id => liveReset($('#' + id)));
   $('#ilen').value = it.len;
   $('#iqty').value = it.qty;
   $('#icol').value = it.color;
@@ -5163,7 +5166,12 @@ $('#dims').addEventListener('change', e => {
   }
   if (tg.dataset.dv == null) return;
   const d = p.dims[+tg.dataset.dv],
-    T = num(tg.value, -1);
+    T = strictNum(tg.value);
+  if (isNaN(T) || T < 0) {
+    toast(t('numBad', { v: tg.value }));
+    tg.value = dimShow(d);
+    return;
+  }
   if (Math.abs(T - dimVal(p, d)) < 0.05) {
     tg.value = dimShow(d);
     return;
@@ -5171,6 +5179,12 @@ $('#dims').addEventListener('change', e => {
   const r = dimSolve(p, d, T);
   if (!r) {
     toast(t('dimFail', { v: fmtD(T) }));
+    tg.value = dimShow(d);
+    return;
+  }
+  // сторона, которую подгоняет размер, — в пределах (или не больше прежней, уже сверх предела) (2.1.5)
+  if (r.j != null && !numOk(r.L, 0, LIM.seg, false, p.segs[r.j])) {
+    toast(t('maxSeg', { n: LIM.seg }));
     tg.value = dimShow(d);
     return;
   }
@@ -5300,12 +5314,17 @@ card.addEventListener('focusin', e => {
     PS.keep = { j, d0: dirOf(S.prof, j) };
   }
 });
+// сторона и угол (2.1.5): в профиль — только число в пределах; иначе поле красное, в профиле — значение до правки
+const sideOk = (tg, o) => numOk(tg.value, 0, tg.dataset.k === 'L' ? LIM.seg : 180, false, o);
 card.addEventListener('input', e => {
   const tg = e.target,
     i = +tg.dataset.i;
-  if (tg.dataset.k === 'L') S.prof.segs[i] = tg.value;
-  else if (tg.dataset.k === 'A') {
-    S.prof.bends[i].a = tg.value;
+  if (tg.dataset.k === 'L') {
+    const o = F0.has(tg) ? F0.get(tg) : S.prof.segs[i];
+    S.prof.segs[i] = liveIn(tg, S.prof.segs[i], sideOk(tg, o)) ? strictNum(tg.value) : o;
+  } else if (tg.dataset.k === 'A') {
+    const o = F0.has(tg) ? F0.get(tg) : S.prof.bends[i].a;
+    S.prof.bends[i].a = liveIn(tg, S.prof.bends[i].a, sideOk(tg, o)) ? strictNum(tg.value) : o;
     keepRot();
     const v = num(tg.value, -1);
     card
@@ -5320,11 +5339,16 @@ card.addEventListener('change', e => {
   const tg = e.target,
     i = +tg.dataset.i;
   if (!tg.dataset.k) return;
-  if (tg.dataset.k === 'L') S.prof.segs[i] = num(tg.value);
+  const L = tg.dataset.k === 'L',
+    o = F0.has(tg) ? F0.get(tg) : L ? S.prof.segs[i] : S.prof.bends[i].a,
+    good = sideOk(tg, o),
+    hint = isNaN(strictNum(tg.value)) ? t('numBad', { v: tg.value }) : L ? t('maxSeg', { n: LIM.seg }) : t('maxAng');
+  liveOut(tg, good, hint);
+  const v = good ? strictNum(tg.value) : o;
+  if (L) S.prof.segs[i] = v;
   else if (tg.dataset.k === 'A') {
-    const a = Math.min(180, Math.max(0, num(tg.value, 90)));
-    S.prof.bends[i].a = a;
-    tg.value = a;
+    S.prof.bends[i].a = v;
+    tg.value = v;
     keepRot();
   }
   if (snap && snap !== JSON.stringify(S.prof)) S.hist.push(snap);
@@ -5337,48 +5361,98 @@ card.addEventListener('focusout', e => {
       if (!card.contains(document.activeElement)) renderCard();
     }, 0);
 });
+// название профиля (2.1.5): не длиннее TXT.name или прежнего; длиннее — поле красное, в профиле прежнее
 $('#pname').addEventListener('input', e => {
-  S.prof.name = e.target.value;
+  const el = e.target,
+    o = F0.has(el) ? F0.get(el) : S.prof.name;
+  S.prof.name = liveIn(el, S.prof.name, txtOk(el.value, TXT.name, o)) ? el.value : o;
   persist();
   renderBar();
 });
+$('#pname').addEventListener('change', e => {
+  const el = e.target;
+  liveOut(
+    el,
+    txtOk(el.value, TXT.name, F0.has(el) ? F0.get(el) : S.prof.name),
+    t('maxTxt', { f: t('rf_name'), n: TXT.name })
+  );
+});
+/* поля позиции (2.1.5): длина и количество — строго число (пусто — черновик без значения), количество целое;
+   цвет и примечание — не длиннее предела или прежнего; толщина и «частей» — выбор из списка */
+const ITEM_LIVE = ['ilen', 'iqty', 'icol', 'inote'];
 const itemKeys = { ilen: 'len', iqty: 'qty', icol: 'color', ithk: 't', inote: 'note', iparts: 'parts' };
-for (const id in itemKeys)
-  $('#' + id).addEventListener('input', e => {
-    S.item[itemKeys[id]] = e.target.value;
-    e.target.closest('label').classList.remove('err');
+const itemOk = {
+  ilen: (v, o) => v.trim() === '' || numOk(v, 0, LIM.len, false, o),
+  iqty: (v, o) => v.trim() === '' || numOk(v, 1, LIM.qty, true, o),
+  icol: (v, o) => txtOk(v, TXT.color, o),
+  inote: (v, o) => txtOk(v, TXT.note, o),
+};
+const itemHint = (id, v) =>
+  (id === 'ilen' || id === 'iqty') && isNaN(strictNum(v))
+    ? t('numBad', { v })
+    : id === 'ilen'
+      ? t('maxLen', { n: fmt(LIM.len, 0) })
+      : id === 'iqty'
+        ? t('qtyInt', { n: LIM.qty })
+        : t('maxTxt', { f: t(id === 'icol' ? 'rf_color' : 'rf_note'), n: id === 'icol' ? TXT.color : TXT.note });
+const itemVal = (id, v) => ((id === 'ilen' || id === 'iqty') && v.trim() !== '' ? strictNum(v) : v);
+for (const id in itemKeys) {
+  const k = itemKeys[id],
+    el = $('#' + id),
+    ok = itemOk[id] || (() => true),
+    o0 = () => (F0.has(el) ? F0.get(el) : S.item[k]);
+  el.addEventListener('input', () => {
+    const o = o0();
+    S.item[k] = liveIn(el, S.item[k], ok(el.value, o)) ? itemVal(id, el.value) : o;
+    el.closest('label').classList.remove('err');
     renderRead();
     persist();
   });
+  // неверное остаётся в поле с красной рамкой (в состоянии — значение до правки), «Добавить» о нём скажет
+  if (itemOk[id])
+    el.addEventListener('change', () => {
+      if (ok(el.value, o0())) liveOut(el, true);
+      else toast(itemHint(id, el.value));
+    });
+}
+// материал: своё название не длиннее TXT.mat (раньше обрезалось молча); известное — ключом
 $('#imat').addEventListener('input', e => {
-  S.item.mat = matKey(e.target.value);
+  const el = e.target,
+    o = F0.has(el) ? F0.get(el) : S.item.mat;
+  S.item.mat = liveIn(el, S.item.mat, el.value.trim().length <= TXT.mat) ? matKey(el.value) : o;
   persist();
 });
 $('#imat').addEventListener('change', e => {
+  liveOut(e.target, e.target.value.trim().length <= TXT.mat, t('maxTxt', { f: t('rf_mat'), n: TXT.mat }));
   e.target.value = matName(S.item.mat);
 });
 for (const [id, k] of [
   ['shW', 'w'],
   ['shL', 'l'],
-])
-  $('#' + id).addEventListener('input', e => {
-    const v = num(e.target.value);
-    if (v > 0) {
-      S.sheet[k] = v;
+]) {
+  // размер листа (2.1.5): строго число больше 0, верхнего предела нет; иначе прежнее с подсказкой
+  const el = $('#' + id);
+  el.addEventListener('input', () => {
+    if (liveIn(el, S.sheet[k], strictNum(el.value) > 0)) {
+      S.sheet[k] = strictNum(el.value);
       renderRead();
       renderTotals();
       persist();
     }
   });
+  el.addEventListener('change', () => liveOut(el, strictNum(el.value) > 0, t('sheetBad')));
+}
+// нахлёст стыка: 0…1000 мм (как раньше), неверное — подсказка (раньше молча не применялось)
 $('#shOv').addEventListener('input', e => {
-  const v = num(e.target.value, -1);
-  if (e.target.value.trim() !== '' && v >= 0 && v <= 1000) {
-    S.sheet.ov = v;
+  const el = e.target;
+  if (liveIn(el, shOv(), numOk(el.value, 0, 1000))) {
+    S.sheet.ov = strictNum(el.value);
     renderRead();
     renderOrder();
     persist();
   }
 });
+$('#shOv').addEventListener('change', e => liveOut(e.target, numOk(e.target.value, 0, 1000), t('ovBad', { n: 1000 })));
 // ==== js/ui/order.js ====
 /* Вкладка «Заказ» (2.0.0): данные заказа и стоимость — свёрнутые блоки, итоги строкой (касание — 6 плиток),
    позиция — одна строка (касание раскрывает «− шт +», «Изменить», «Копия», 🗑 и подробности), группы сворачиваются. */
@@ -5532,8 +5606,13 @@ function opPickHtml() {
 }
 // первый ввод в шапку примера — настоящий заказ: демо-позиции и демо-значения уходят, введённое остаётся
 // (поле в фокусе renderOrder не трогает — ввод продолжается)
-for (const [k, id] of HEAD)
+// правила 2.1.5: длиннее TXT.head не записывается (старый длинный текст можно оставить или сократить)
+const headStart = (el, k) => (F0.has(el) ? F0.get(el) : S.order.sample ? '' : (S.order.head[k] ?? ''));
+for (const [k, id] of HEAD) {
   $('#' + id).addEventListener('input', e => {
+    const el = e.target,
+      st = headStart(el, k);
+    if (!liveIn(el, st, txtOk(el.value, TXT.head, st))) return;
     const was = realOrder();
     S.order.head[k] = e.target.value;
     if (was) {
@@ -5543,13 +5622,44 @@ for (const [k, id] of HEAD)
     } else renderOHead();
     persist();
   });
+  $('#' + id).addEventListener('change', e => {
+    const el = e.target,
+      st = headStart(el, k),
+      v0 = liveOut(el, txtOk(el.value, TXT.head, st), t('maxTxt', { f: t('rf_head'), n: TXT.head }));
+    if (v0 === undefined || S.order.sample) return;
+    S.order.head[k] = v0;
+    renderOHead();
+    persist();
+  });
+}
+// «шт» в списке: в состояние — только целое 1…LIM.qty (или не больше старого значения сверх предела)
+function qtyShow(el, q) {
+  const r = el.closest('.orow');
+  if (r) r.querySelector('.olen small').textContent = '× ' + fmt(num(q)) + ' ' + t('pcsShort');
+}
 $('#rows').addEventListener('input', e => {
   const i = e.target.dataset.q;
   if (i == null) return;
-  S.order.items[+i].qty = e.target.value;
+  const it = S.order.items[+i],
+    st = F0.has(e.target) ? F0.get(e.target) : it.qty;
+  if (!liveIn(e.target, it.qty, numOk(e.target.value, 1, LIM.qty, true, st))) return;
+  it.qty = strictNum(e.target.value);
   renderTotals();
-  const r = e.target.closest('.orow');
-  if (r) r.querySelector('.olen small').textContent = '× ' + fmt(num(e.target.value)) + ' ' + t('pcsShort');
+  qtyShow(e.target, it.qty);
+  persist();
+});
+$('#rows').addEventListener('change', e => {
+  const i = e.target.dataset.q;
+  if (i == null) return;
+  const it = S.order.items[+i],
+    st = F0.has(e.target) ? F0.get(e.target) : it.qty,
+    v = e.target.value,
+    hint = isNaN(strictNum(v)) && String(v).trim() ? t('numBad', { v }) : t('qtyInt', { n: LIM.qty }),
+    v0 = liveOut(e.target, numOk(v, 1, LIM.qty, true, st), hint);
+  if (v0 === undefined) return;
+  it.qty = v0;
+  renderTotals();
+  qtyShow(e.target, v0);
   persist();
 });
 $('#pMode').addEventListener('change', e => {
@@ -5651,6 +5761,40 @@ function fieldErr(id) {
   el.focus();
   el.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
+/* Поля с автосохранением (2.1.5, решение 44): в состояние — а значит, и в хранилище при любом persist() — попадает
+   только допустимое значение. Пока человек печатает недопустимое, поле красное, а в состоянии остаётся значение до
+   начала правки поля (не промежуточное); при уходе из поля недопустимое заменяется этим значением с подсказкой.
+   F0 — значение в состоянии до начала правки поля. */
+const F0 = new WeakMap();
+// при вводе: good — можно записать; возвращает, что положить в состояние
+function liveIn(el, cur, good) {
+  if (!F0.has(el)) F0.set(el, cur);
+  el.classList.toggle('bad', !good);
+  return good;
+}
+// при уходе из поля (change): good — всё в порядке; иначе — прежнее значение в поле и подсказка; возвращает прежнее
+function liveOut(el, good, hint) {
+  const had = F0.has(el),
+    v0 = F0.get(el);
+  F0.delete(el);
+  el.classList.remove('bad');
+  if (good) return undefined;
+  if (had) el.value = v0 ?? '';
+  if (hint) toast(hint);
+  return v0;
+}
+// поле заново заполнено из состояния — правка закончена
+function liveReset(el) {
+  F0.delete(el);
+  el.classList.remove('bad');
+}
+// профиль после изменения q (было before): новые или выросшие проблемы — подсказка и false
+function profWorse(q, before, msg) {
+  const l = newIssues(profIssues(q), profIssues(before));
+  if (!l.length) return false;
+  toast(msg ? t(msg, { r: issuesText(l) }) : issuesText(l));
+  return true;
+}
 let toastT = 0;
 function toast(m) {
   const el = $('#toast');
@@ -5709,6 +5853,12 @@ function libSave(p) {
   if (!pname(p)) p.name = t('myProfile');
   const n = pname(p),
     j = S.lib.findIndex(x => pname(x) === n);
+  // те же правила, что у импорта шаблонов (2.1.5): замена одноимённого — не хуже прежнего
+  const bad = newIssues(profIssues(JSON.parse(JSON.stringify(p))), j >= 0 ? profIssues(S.lib[j]) : []);
+  if (bad.length) {
+    toast(t('tplSaveBad', { r: issuesText(bad) }));
+    return;
+  }
   if (j >= 0) {
     p.id = S.lib[j].id;
     p.createdAt = S.lib[j].createdAt;
@@ -5787,15 +5937,26 @@ function edgeToggle(e, kind) {
     toast(t('nekShort', nekTip()));
     return;
   }
-  push();
+  const before = JSON.stringify(p);
   if (cur) edgeDel(p, i);
   if (kind && cur !== kind) edgeAdd(p, e, kind);
+  // стороне не больше LIM.seg, сторон не больше MAXN.segs (или не хуже прежнего) — иначе ничего не меняется (2.1.5)
+  if (profWorse(p, JSON.parse(before))) {
+    S.prof = JSON.parse(before);
+    return;
+  }
+  S.hist.push(before);
+  if (S.hist.length > 60) S.hist.shift();
   profChanged(true);
 }
 const A = {
   // новая сторона — после последней основной (перед загибом / подгибом на конце), сразу выбрана
   // как в 1.19: новая сторона 50 мм в самый конец (и после загиба на конце), угол 90°, направление как у последнего гиба
   addSide() {
+    if (S.prof.segs.length >= MAXN.segs) {
+      toast(t('maxSides', { n: MAXN.segs }));
+      return;
+    }
     push();
     const p = S.prof,
       last = p.bends[p.segs.length - 2];
@@ -6009,32 +6170,51 @@ const A = {
     libSave(clone(S.prof));
   },
   add() {
-    const Lv = num(S.item.len),
-      Qv = num(S.item.qty);
+    // правила 2.1.5 (решение 44): позиция — по rules.js; правка старой позиции — не хуже прежней; не больше MAXN.items
+    // неверное значение в поле позиции не попало в состояние — сказать о нём, а не добавлять прежнее
+    for (const id of ITEM_LIVE) {
+      const el = $('#' + id);
+      if (el.classList.contains('bad')) {
+        fieldErr(id);
+        toast(itemHint(id, el.value));
+        return;
+      }
+    }
+    const ei0 = editPos(),
+      old = ei0 >= 0 ? S.order.items[ei0] : null,
+      unch = k => !!old && strictNum(S.item[k]) === strictNum(old[k]),
+      Lv = strictNum(S.item.len),
+      Qv = strictNum(S.item.qty);
     if (!(Lv > 0)) {
       fieldErr('ilen');
-      toast(t('needLen'));
+      toast(isNaN(Lv) && String(S.item.len ?? '').trim() ? t('numBad', { v: S.item.len }) : t('needLen'));
       return;
     }
     if (!(Qv >= 1)) {
       fieldErr('iqty');
-      toast(t('needQty'));
+      toast(isNaN(Qv) && String(S.item.qty ?? '').trim() ? t('numBad', { v: S.item.qty }) : t('needQty'));
       return;
     }
-    if (Lv > LIM.len) {
+    if (!unch('len') && !numOk(Lv, 0, LIM.len, false, old && old.len)) {
       fieldErr('ilen');
       toast(t('maxLen', { n: fmt(LIM.len, 0) }));
       return;
     }
-    if (Qv > LIM.qty) {
+    if (!unch('qty') && !numOk(Qv, 1, LIM.qty, true, old && old.qty)) {
       fieldErr('iqty');
-      toast(t('maxQty', { n: LIM.qty }));
+      toast(t('qtyInt', { n: LIM.qty }));
       return;
     }
+    const nItems = S.order.sample ? 0 : S.order.items.length;
+    if (!old && nItems >= MAXN.items) {
+      toast(S.editId ? t('editFull', { n: MAXN.items }) : t('maxItems', { n: MAXN.items }));
+      return;
+    }
+    const sv = v => (isNaN(strictNum(v)) ? v : strictNum(v)); // неверное остаётся как есть — его покажет проверка
     const it = {
       prof: clone(S.prof),
-      len: num(S.item.len),
-      qty: Math.max(1, num(S.item.qty, 1)),
+      len: Lv,
+      qty: Qv,
       color: S.item.color,
       t: num(S.item.t, 0.5),
       note: S.item.note,
@@ -6043,16 +6223,34 @@ const A = {
     if (mt) it.mat = mt;
     const pt = Math.round(num(S.item.parts));
     if (pt >= 2 && pt <= 9) it.parts = pt;
-    it.prof.segs = it.prof.segs.map(v => num(v));
-    it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: num(b.a), d: b.d }));
-    realOrder();
+    it.prof.segs = it.prof.segs.map(sv);
+    it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: sv(b.a), d: b.d }));
     const g = grpById(S.item.g),
-      open = !!g && g.kind === 'open';
+      open = !!g && g.kind === 'open',
+      gone = !g && !!S.item.g && !!old && old.g === S.item.g; // группа правленой позиции не найдена — оставить
     if (g) {
       it.g = g.id;
-      it.o = Math.max(1, Math.round(num(S.item.o))) || grpNext(g.id);
+      const o0 = String(S.item.o ?? '').trim();
+      it.o = o0 === '' ? grpNext(g.id) : sv(S.item.o);
+      if (o0 === '' && it.o > MAXN.o) {
+        toast(t('maxONext', { n: MAXN.o }));
+        return;
+      }
       if (open && SIDES.includes(S.item.side)) it.side = S.item.side;
+    } else if (gone) {
+      it.g = old.g;
+      if (old.o != null) it.o = old.o;
+      if (old.side != null) it.side = old.side;
     }
+    const bad = newIssues(
+      itemIssues(JSON.parse(JSON.stringify(it))),
+      old ? itemIssues(JSON.parse(JSON.stringify(old))) : []
+    );
+    if (bad.length) {
+      toast(t('itemBad', { r: issuesText(bad) }));
+      return;
+    }
+    realOrder();
     const wasEdit = !!S.editId,
       ei = editPos();
     let msg;
@@ -6062,7 +6260,7 @@ const A = {
       it.createdAt = old.createdAt || now();
       it.updatedAt = now();
       S.order.items[ei] = it;
-      msg = t('updated', { n: itemLabel(it) || ei + 1 });
+      msg = t('updated', { n: itemLabel(it) || ei + 1 }) + (gone ? ' · ' + t('grpKept') : '');
     } else {
       it.id = uid();
       it.createdAt = now();
@@ -6077,7 +6275,7 @@ const A = {
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same = sameAs(it.prof, it.id);
     toast(msg + (same ? ' · ' + t('sameHint', { l: same }) : ''));
-    if (g && !open) S.item.o = grpNext(g.id);
+    if (g && !open) S.item.o = grpNext(g.id) <= MAXN.o ? grpNext(g.id) : ''; // 99999 сохранена, следующего нет
     if (open && it.side) S.item.side = SIDES[(SIDES.indexOf(it.side) + 1) % SIDES.length];
     S.item.len = '';
     S.item.qty = 1;
@@ -6130,6 +6328,16 @@ const A = {
     location.hash = 'profile';
   },
   dup(i) {
+    // копия добавляет позицию: не больше MAXN.items, и не копируем старую позицию сверх пределов (2.1.5)
+    if (!S.order.sample && S.order.items.length >= MAXN.items) {
+      toast(t('maxItems', { n: MAXN.items }));
+      return;
+    }
+    const bad = itemIssues(JSON.parse(JSON.stringify(S.order.items[i])));
+    if (bad.length) {
+      toast(t('copyBad', { r: issuesText(bad) }));
+      return;
+    }
     const c = clone(S.order.items[i]);
     c.id = uid();
     c.createdAt = now();
@@ -6188,9 +6396,18 @@ const A = {
     OS.open = OS.open === x.id ? null : x.id;
     renderOrder();
   },
+  // ± шт (2.1.5): к ближайшему целому в направлении нажатия (2,5 → 3 или 2); не меньше 1; «+» не выше LIM.qty
+  // (старое сверх предела можно только уменьшать); пустое или не число — 1
   qStep(i, b) {
-    const x = S.order.items[i];
-    x.qty = Math.max(1, Math.round(num(x.qty, 1)) + num(b.dataset.d));
+    const x = S.order.items[i],
+      q = strictNum(x.qty),
+      up = num(b.dataset.d) > 0,
+      n = isNaN(q) ? 1 : Math.max(1, up ? Math.floor(q) + 1 : Math.ceil(q) - 1);
+    if (up && n > LIM.qty) {
+      toast(t('maxQty', { n: LIM.qty }));
+      return;
+    }
+    x.qty = n;
     renderOrder();
     persist();
   },
@@ -6319,8 +6536,12 @@ Store.ui = storeBar;
 function renderTarget() {
   const g = grpById(S.item.g),
     open = g && g.kind === 'open';
-  if (S.item.g && !g) S.item.g = '';
+  // группа правленой позиции не найдена (старые данные) — оставить ссылку, пока не выбрано другое (2.1.5)
+  const ei = S.item.g && !g ? editPos() : -1,
+    gone = ei >= 0 && S.order.items[ei].g === S.item.g;
+  if (S.item.g && !g && !gone) S.item.g = '';
   const opts =
+    (gone ? `<option value="${esc(S.item.g)}" selected>${esc(t('grpGone'))}</option>` : '') +
     `<option value="">${esc(t('noGroup'))}</option>` +
     grpList()
       .map(
@@ -6329,7 +6550,10 @@ function renderTarget() {
       )
       .join('') +
     `<option value="__new">${esc(t('newGroup'))}…</option>`;
-  if (g && !(num(S.item.o) > 0)) S.item.o = open ? Math.max(1, grpNext(g.id) - 1) : grpNext(g.id);
+  if (g && !(num(S.item.o) > 0)) {
+    const nx = open ? Math.max(1, grpNext(g.id) - 1) : grpNext(g.id);
+    S.item.o = nx <= MAXN.o ? nx : '';
+  }
   if (open && !SIDES.includes(S.item.side)) S.item.side = SIDES[0];
   const o = Math.max(1, Math.round(num(S.item.o))) || 1;
   $('#tgt').innerHTML =
@@ -6369,7 +6593,7 @@ function gFormHtml(bs) {
   return `<div class="gform${bs ? '' : ' panel'}">${bs ? '' : `<h2>${esc(gfTitle(f))}</h2>`}
   <div class="skmode" role="group" aria-label="${esc(t('gKind'))}"><button data-act="gKind" data-k="open" aria-pressed="${f.kind === 'open'}">${esc(t('gOpen'))}</button><button data-act="gKind" data-k="plain" aria-pressed="${f.kind !== 'open'}">${esc(t('gPlain'))}</button></div>
   <div class="g2"><label class="fl"><span>${esc(t('gName'))}</span><input id="gfName" list="gnames" autocomplete="off" value="${esc(f.name)}"></label>
-  <label class="fl"><span>${esc(t('gCode'))}</span><input id="gfCode" maxlength="3" autocomplete="off" autocapitalize="characters" value="${esc(f.code)}"></label></div>
+  <label class="fl"><span>${esc(t('gCode'))}</span><input id="gfCode" autocomplete="off" autocapitalize="characters" value="${esc(f.code)}"></label></div>
   <p class="hint">${esc(t('gCodeHint'))}</p>
   <div class="acts"><button class="btn pri" data-act="gSave">${esc(t('gSave'))}</button><button class="btn" data-act="gCancel">${esc(t('cancel'))}</button></div></div>`;
 }
@@ -6402,7 +6626,12 @@ Object.assign(A, {
     A.add();
   },
   opNext() {
-    S.item.o = grpNext(S.item.g);
+    const nx = grpNext(S.item.g);
+    if (nx > MAXN.o) {
+      toast(t('maxONext', { n: MAXN.o }));
+      return;
+    }
+    S.item.o = nx;
     S.item.side = SIDES[0];
     renderTarget();
     persist();
@@ -6428,9 +6657,25 @@ Object.assign(A, {
       toast(t('gNeedName'));
       return;
     }
-    const code = f.code.replace(/\s+/g, '').slice(0, TXT.gcode);
+    const code = f.code.replace(/\s+/g, ''),
+      g0 = f.id ? grpById(f.id) : null;
+    // правила 2.1.5: не больше MAXN.groups; старое длинное название или код можно оставить, но не удлинить
+    if (!g0 && !S.order.sample && grpList().length >= MAXN.groups) {
+      toast(t('maxGroups', { n: MAXN.groups }));
+      return;
+    }
+    if (!txtOk(name, TXT.gname, g0 && g0.name)) {
+      fieldErr('gfName');
+      toast(t('maxTxt', { f: t('rf_gname'), n: TXT.gname }));
+      return;
+    }
+    if (!txtOk(code, TXT.gcode, g0 && g0.code)) {
+      fieldErr('gfCode');
+      toast(t('maxTxt', { f: t('rf_gcode'), n: TXT.gcode }));
+      return;
+    }
     if (f.id) {
-      const g = grpById(f.id);
+      const g = g0;
       if (g) {
         g.name = name;
         g.code = code;
@@ -6483,6 +6728,10 @@ Object.assign(A, {
   // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером (видно в нижней полосе)
   gAdd(i, b) {
     const id = b.dataset.g;
+    if (!b.dataset.o && grpNext(id) > MAXN.o) {
+      toast(t('maxONext', { n: MAXN.o }));
+      return;
+    }
     S.item.g = id;
     S.item.o = b.dataset.o || grpNext(id);
     if (!b.dataset.o) S.item.side = SIDES[0];
@@ -6497,6 +6746,20 @@ Object.assign(A, {
       o = num(b.dataset.o),
       n = grpNext(id),
       src = S.order.items.filter(it => it.g === id && num(it.o) === o);
+    // правила 2.1.5: проём копируется целиком или никак — всё проверяется до первой вставки
+    if (n > MAXN.o) {
+      toast(t('maxONext', { n: MAXN.o }));
+      return;
+    }
+    if (S.order.items.length + src.length > MAXN.items) {
+      toast(t('maxItems', { n: MAXN.items }));
+      return;
+    }
+    const bad = src.map(it => itemIssues(JSON.parse(JSON.stringify(it)))).flat();
+    if (bad.length) {
+      toast(t('copyBad', { r: issuesText(bad) }));
+      return;
+    }
     src.forEach(it => {
       const c = clone(it);
       c.id = uid();
@@ -6525,15 +6788,34 @@ $('#tgt').addEventListener('change', e => {
 });
 $('#tgt').addEventListener('input', e => {
   if (e.target.id !== 'iop') return;
-  S.item.o = e.target.value;
+  // в состояние — только допустимый номер (1…MAXN.o, целое) или пусто (= следующий)
+  const v = e.target.value,
+    ok = !String(v).trim() || numOk(strictNum(v), 1, MAXN.o, true);
+  if (liveIn(e.target, S.item.o, ok)) S.item.o = String(v).trim() ? strictNum(v) : '';
   renderSides();
   persist();
 });
+$('#tgt').addEventListener('change', e => {
+  if (e.target.id !== 'iop') return;
+  const v = e.target.value,
+    ok = !String(v).trim() || numOk(strictNum(v), 1, MAXN.o, true),
+    v0 = liveOut(e.target, ok, t('maxO', { n: MAXN.o }));
+  if (v0 !== undefined) {
+    S.item.o = v0;
+    renderSides();
+    persist();
+  }
+});
 document.addEventListener('input', e => {
   if (!S.gf) return;
-  if (e.target.id === 'gfName') S.gf.name = e.target.value;
-  else if (e.target.id === 'gfCode') S.gf.code = e.target.value.toUpperCase();
-  else return;
+  const g0 = S.gf.id ? grpById(S.gf.id) : null;
+  if (e.target.id === 'gfName') {
+    S.gf.name = e.target.value;
+    e.target.classList.toggle('bad', !txtOk(S.gf.name.trim(), TXT.gname, g0 && g0.name));
+  } else if (e.target.id === 'gfCode') {
+    S.gf.code = e.target.value.toUpperCase();
+    e.target.classList.toggle('bad', !txtOk(S.gf.code.replace(/\s+/g, ''), TXT.gcode, g0 && g0.code));
+  } else return;
   e.target.closest('label').classList.remove('err');
 });
 $('#rows').addEventListener(
@@ -8212,16 +8494,19 @@ $('#skCard').addEventListener('input', e => {
   const k = e.target.dataset.sk;
   if (!k || !SK.prof) return;
   const i = +e.target.dataset.i,
-    v = e.target.value;
-  if (v.trim() === '' || !(num(v, -1) >= 0)) return;
+    v = e.target.value,
+    n = strictNum(v), // правила 2.1.5: «12abc» — не 12; сверх предела — не записывается
+    ok = numOk(n, 0, k === 'L' || k === 'EL' ? LIM.seg : 180);
+  e.target.classList.toggle('bad', !!v.trim() && !ok);
+  if (!ok) return;
   if (k === 'EL') {
-    SK.el[SK.edge] = num(v);
+    SK.el[SK.edge] = n;
     skBuild();
   } else if (k === 'EA') {
-    SK.ea[SK.edge] = Math.min(180, num(v));
+    SK.ea[SK.edge] = n;
     skBuild();
-  } else if (k === 'L') skSetLen(i, v);
-  else skSetAng(i, v);
+  } else if (k === 'L') skSetLen(i, n);
+  else skSetAng(i, n);
 });
 new ResizeObserver(() => {
   if (!$('#v-draw').hidden) {
@@ -8410,6 +8695,11 @@ Object.assign(A, {
     const p = skOut();
     if (!p) {
       toast(t('skNeedDraw'));
+      return;
+    }
+    const bad = profIssues(JSON.parse(JSON.stringify(p)));
+    if (bad.length) {
+      toast(t('skBad', { r: issuesText(bad) }));
       return;
     }
     push();
