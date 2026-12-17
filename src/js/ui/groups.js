@@ -112,7 +112,7 @@ Object.assign(A, {
       toast(t('gNeedName'));
       return;
     }
-    const code = f.code.replace(/\s+/g, '').slice(0, 3);
+    const code = f.code.replace(/\s+/g, '').slice(0, TXT.gcode);
     if (f.id) {
       const g = grpById(f.id);
       if (g) {

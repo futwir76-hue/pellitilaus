@@ -48,16 +48,16 @@ function sanitizeGroups(raw) {
   if (!Array.isArray(raw)) return [];
   const seen = new Set();
   return raw
-    .slice(0, 200)
+    .slice(0, MAXN.groups)
     .map(g =>
-      g && typeof g.id === 'string' && g.id.length <= 64 && !seen.has(g.id) && (seen.add(g.id), true)
+      g && typeof g.id === 'string' && g.id.length <= TXT.id && !seen.has(g.id) && (seen.add(g.id), true)
         ? {
             id: g.id,
-            createdAt: typeof g.createdAt === 'string' ? g.createdAt.slice(0, 40) : now(),
-            name: String(g.name ?? '').slice(0, 60),
+            createdAt: typeof g.createdAt === 'string' ? g.createdAt.slice(0, TXT.date) : now(),
+            name: String(g.name ?? '').slice(0, TXT.gname),
             code: String(g.code ?? '')
               .replace(/\s+/g, '')
-              .slice(0, 3),
+              .slice(0, TXT.gcode),
             kind: g.kind === 'open' ? 'open' : 'plain',
           }
         : null
@@ -66,10 +66,10 @@ function sanitizeGroups(raw) {
 }
 // поля позиции, которые относятся к группе (к уже проверенной позиции it из сырых данных raw)
 function itemGroupFields(it, raw) {
-  if (raw && typeof raw.g === 'string' && raw.g && raw.g.length <= 64) {
+  if (raw && typeof raw.g === 'string' && raw.g && raw.g.length <= TXT.id) {
     it.g = raw.g;
     const o = Math.round(num(raw.o));
-    if (o > 0) it.o = Math.min(o, 99999);
+    if (o > 0) it.o = Math.min(o, MAXN.o);
     if (SIDES.includes(raw.side)) it.side = raw.side;
   }
   return it;

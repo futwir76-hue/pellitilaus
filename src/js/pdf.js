@@ -597,13 +597,13 @@ $('#pdfFile').addEventListener('change', async e => {
     if (!m) throw 0;
     const d = JSON.parse(b64urlDecode(m[2]));
     if (!d || d.kind !== 'order' || !d.order || !Array.isArray(d.order.items)) throw 0;
-    const items = d.order.items.slice(0, 500).map(sanitizeItem).filter(Boolean),
+    const items = d.order.items.slice(0, MAXN.items).map(sanitizeItem).filter(Boolean),
       h = d.order.head || {},
       head = {};
-    for (const k of HEAD.map(x => x[0])) head[k] = str(h[k], 300);
+    for (const k of HEAD.map(x => x[0])) head[k] = str(h[k], TXT.head);
     S.order = withIds({
-      id: typeof d.order.id === 'string' ? d.order.id.slice(0, 64) : uid(),
-      createdAt: typeof d.order.createdAt === 'string' ? d.order.createdAt.slice(0, 40) : now(),
+      id: typeof d.order.id === 'string' ? d.order.id.slice(0, TXT.id) : uid(),
+      createdAt: typeof d.order.createdAt === 'string' ? d.order.createdAt.slice(0, TXT.date) : now(),
       head,
       groups: sanitizeGroups(d.order.groups),
       items,

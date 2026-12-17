@@ -7,6 +7,9 @@ const esc = s =>
   );
 // пределы чисел (dev/SECURITY.md, раздел 0): защита от зависания на огромных числах из PDF или с клавиатуры
 const LIM = { len: 30000, qty: 999, seg: 3000, t0: 0.3, t1: 5 };
+// длины текстов (знаков) и количества — одни для ввода и импорта (этап 1.1, шаг 4); id и даты — служебные поля
+const TXT = { name: 80, key: 20, color: 40, mat: 40, note: 200, head: 300, gname: 60, gcode: 3, id: 64, date: 40 };
+const MAXN = { items: 500, groups: 200, segs: 40, dims: 12, o: 99999, parts: 9 };
 const num = (v, d = 0) => {
   const n = parseFloat(String(v ?? '').replace(',', '.'));
   return isFinite(n) ? n : d;

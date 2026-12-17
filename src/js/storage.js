@@ -211,19 +211,21 @@ const str = (v, n) => String(v ?? '').slice(0, n);
 function sanitizeProf(raw) {
   if (!raw || !Array.isArray(raw.segs) || !raw.segs.length) return null;
   const p = {
-    key: typeof raw.key === 'string' ? raw.key.slice(0, 20) : '',
-    name: str(raw.name, 80),
-    segs: raw.segs.slice(0, 40).map(v => Math.min(LIM.seg, Math.max(0, num(v)))),
+    key: typeof raw.key === 'string' ? raw.key.slice(0, TXT.key) : '',
+    name: str(raw.name, TXT.name),
+    segs: raw.segs.slice(0, MAXN.segs).map(v => Math.min(LIM.seg, Math.max(0, num(v)))),
     bends: (Array.isArray(raw.bends) ? raw.bends : [])
-      .slice(0, 39)
+      .slice(0, MAXN.segs - 1)
       .map(b => ({ a: Math.min(180, Math.max(0, num(b && b.a, 90))), d: b && b.d < 0 ? -1 : 1 })),
     paint: raw.paint < 0 ? -1 : 1,
     rot: num(raw.rot) % 360,
   };
   if (Array.isArray(raw.dims))
-    p.dims = raw.dims.slice(0, 12).map(d => ({ a: d && d.a, b: d && d.b, ax: d && d.ax, s: d && d.s, k: d && d.k }));
+    p.dims = raw.dims
+      .slice(0, MAXN.dims)
+      .map(d => ({ a: d && d.a, b: d && d.b, ax: d && d.ax, s: d && d.s, k: d && d.k }));
   fixProf(p);
-  if (typeof raw.id === 'string' && raw.id.length <= 64) p.id = raw.id;
+  if (typeof raw.id === 'string' && raw.id.length <= TXT.id) p.id = raw.id;
   return p;
 }
 function sanitizeItem(raw) {
@@ -233,16 +235,16 @@ function sanitizeItem(raw) {
     prof,
     len: Math.min(LIM.len, Math.max(0, num(raw.len))),
     qty: Math.min(LIM.qty, Math.max(1, Math.round(num(raw.qty, 1)))),
-    color: str(raw.color, 40),
+    color: str(raw.color, TXT.color),
     t: Math.min(LIM.t1, Math.max(LIM.t0, num(raw.t, T_DEF) || T_DEF)),
-    note: str(raw.note, 200),
+    note: str(raw.note, TXT.note),
   };
   const mt = matKey(raw.mat);
   if (mt) it.mat = mt;
-  if (typeof raw.id === 'string' && raw.id.length <= 64) it.id = raw.id;
-  if (typeof raw.createdAt === 'string') it.createdAt = raw.createdAt.slice(0, 40);
+  if (typeof raw.id === 'string' && raw.id.length <= TXT.id) it.id = raw.id;
+  if (typeof raw.createdAt === 'string') it.createdAt = raw.createdAt.slice(0, TXT.date);
   const pt = Math.round(num(raw.parts));
-  if (pt >= 2 && pt <= 9) it.parts = pt;
+  if (pt >= 2 && pt <= MAXN.parts) it.parts = pt;
   return itemGroupFields(it, raw);
 }
 // дата из файла: строка ISO 8601 с часовым поясом (как пишет toISOString), иначе '' (2.1.4). Поля сверяются с календарём:

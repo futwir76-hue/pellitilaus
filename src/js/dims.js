@@ -27,7 +27,7 @@ function fixDims(p) {
       return o;
     })
     .filter(d => d.a >= 0 && d.b <= n && d.a < d.b)
-    .slice(0, 12);
+    .slice(0, MAXN.dims);
   if (!p.dims.length) delete p.dims;
 }
 const dimVec = (ax, w) => (ax === 'h' ? Math.abs(w[0]) : ax === 'v' ? Math.abs(w[1]) : Math.hypot(w[0], w[1]));

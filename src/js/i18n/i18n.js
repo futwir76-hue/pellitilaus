@@ -31,7 +31,7 @@ for (const k in MATS_RU) MATS[k] = { ru: MATS_RU[k], en: MATS_EN[k], fi: MATS_FI
 function matKey(v) {
   const s = String(v ?? '')
       .trim()
-      .slice(0, 40),
+      .slice(0, TXT.mat),
     l = s.toLowerCase();
   if (!s) return '';
   if (MATS[s]) return s;
