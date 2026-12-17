@@ -738,6 +738,70 @@ async def rules(browser, url, check):
               f'{m1!r} [{d1}], {m2!r} [{d2}], {n}')
         await ctx.close()
 
+    # аудит №9: вставка длинного нечислового текста — в сообщении фрагмент, строка не закрывает форму и ✕;
+    # кнопка нажимается по-настоящему (касание не перехвачено строкой), исправили — ровно одна позиция
+    long_cases = [(390, 430, '#ilen', 800, data(), '1000'), (360, 640, '#ilen', 1200, data(), '1000'),
+                  (390, 844, '#ilen', 1500, data(), '1000'), (390, 430, '#iqty', 840, data(item=ready), '3')]
+    for w, h, fld, n, raw, fix in long_cases:
+        ctx, page = await page_at(raw, w, h)
+        await order_sheet(page)
+        s0 = (await stored(page, reload=False))['item']
+        await page.evaluate("document.querySelector('#bAdd').addEventListener('click',()=>window.__n=(window.__n||0)+1)")
+        await paste(page, fld, 'z' * n)
+        await page.click('#bAdd')  # прямо из поля: возврат к прежнему и отказ с причиной
+        await page.wait_for_timeout(700)
+        m, ok, d = await seen(page, '#bsOrder', fld, '#bAdd')
+        x = await page.evaluate(VIS, '#bsOrder .bsh [data-act=bsClose]')
+        hm = await page.evaluate("document.querySelector('#bsOrder .bsmsg').offsetHeight")
+        s1 = (await stored(page, reload=False))['item']
+        m2 = ''
+        if fld == '#ilen':  # длина — черновик, текст в поле остаётся: касание «Добавить» доходит до кнопки, тот же отказ
+            try:
+                await page.tap('#bAdd', timeout=3000)
+                await page.wait_for_timeout(700)
+                m2 = (await seen(page, '#bsOrder'))[0] + f" / нажатий {await page.evaluate('window.__n')}"
+            except Exception as e:
+                m2 = 'tap: ' + str(e).splitlines()[0][:80]
+        try:  # поле закрыто строкой — исправить нельзя: проверка не пройдёт, прогон продолжится
+            await typing(page, fld, fix)
+            await add_click(page)
+        except Exception as e:
+            m2 += ' / исправить: ' + str(e).splitlines()[0][:60]
+        s = await stored(page)
+        check('не число' in m and '…' in m and len(m) < 80 and ok and x == 'ok' and hm <= 82
+              and s1.get('len') == s0.get('len') and s1.get('qty') == s0.get('qty')
+              and (fld != '#ilen' or m2 == m + ' / нажатий 2') and n_items(s) == 1,
+              f'{tag}: {w}×{h} — вставка {n} знаков в {fld}: причина коротко, поле, «Добавить» и ✕ доступны; '
+              'исправили — одна позиция',
+              f'{m!r} [{d}, ✕ {x}, {hm}px], {m2!r}, позиций {n_items(s)}')
+        await ctx.close()
+
+    # строка не выше 4 строк при любом тексте (страховка для сообщений, где есть введённое)
+    ctx, page = await page_at(data(), 390, 430)
+    await order_sheet(page)
+    await add_click(page)
+    await page.evaluate("document.querySelector('#bsOrder .bsmsg').textContent='слово '.repeat(600)")
+    hm = await page.evaluate("document.querySelector('#bsOrder .bsmsg').offsetHeight")
+    v = [await page.evaluate(VIS, s) for s in ('#bsOrder .bsh [data-act=bsClose]', '#ilen', '#iqty')]
+    await page.click('#bsOrder .bsh [data-act=bsClose]', timeout=3000)
+    check(hm <= 82 and v == ['ok', 'ok', 'ok'], f'{tag}: 390×430 — очень длинный текст: строка не выше 4 строк, ✕ и поля видны',
+          f'{hm}px, {v}')
+    await ctx.close()
+
+    # без панели: «шт» в списке заказа и сторона профиля — во всплывающем сообщении тоже фрагмент
+    ctx, page = await page_at(data([item('x', 1000)]))
+    await inp(page, '#L0', 'z' * 1500, change=True)
+    t1 = await toast(page)
+    await page.evaluate("location.hash='order'")
+    await page.wait_for_timeout(150)
+    await tap(page, '[data-act="oRow"][data-i="0"]')
+    await inp(page, 'input[data-q="0"]', 'q' * 1500, change=True)
+    t2 = await toast(page)
+    s = await stored(page)
+    check(all('…' in x and len(x) < 80 for x in (t1, t2)) and s['prof']['segs'][0] == 50 and s['order']['items'][0]['qty'] == 1,
+          f'{tag}: без панели — сторона и «шт» списка, вставка 1500: в сообщении фрагмент, данные прежние', [t1, t2])
+    await ctx.close()
+
     # ---------- 6в. группа, № и сторона правленой позиции (аудит 2.1.5, замечание 8) ----------
     tag = 'правка: группа и сторона'
 

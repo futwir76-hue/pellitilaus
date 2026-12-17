@@ -91,6 +91,7 @@ const NAMES_OUT = [
   'numOk',
   'issueText',
   'issuesText',
+  'valShort',
   'HEADK',
   'TXT',
   'MAXN',
@@ -1435,6 +1436,24 @@ section('правила ввода и импорта (rules.js, этап 1.1, ш
   ok(tx === 'позиция 3: сторона: 5000, максимум 3000', 'текст проблемы', tx);
   const lt = M.issuesText([1, 2, 3, 4, 5].map(i => ({ f: 'qty', k: 'int', v: 2.5, i })));
   ok(lt.endsWith('и ещё 2') && lt.split(';').length === 4, 'несколько проблем: первые три и «и ещё»', lt);
+  // аудит №9: введённое — в сообщение не целиком
+  const long = 'x'.repeat(1500);
+  ok(
+    M.valShort('12abc') === '12abc' &&
+      M.valShort(long) === 'x'.repeat(19) + '…' &&
+      M.valShort(' a\n\n b ') === 'a b' &&
+      M.valShort('😀'.repeat(30)).length === 19 * 2 + 1 &&
+      M.valShort(5000) === '5000' &&
+      M.valShort(undefined) === undefined,
+    'valShort: короткое как есть, длинное — 20 знаков с «…», пробелы — один, эмодзи целиком'
+  );
+  const tl = M.issueText({ f: 'len', k: 'num', v: long, i: 1 }),
+    tg = M.issueText({ f: 'gname', k: 'bad', v: long, g: 'G'.repeat(500) });
+  ok(tl.length < 60 && tg.length < 100 && tl.includes('…'), 'текст проблемы: длинное значение и имя — фрагментом', [
+    tl,
+    tg,
+  ]);
+  ok(M.issueText({ f: 'items', k: 'none' }) === 'позиций: нет данных', 'текст проблемы без значения — без «undefined»');
   ok(
     ['ru', 'en', 'fi'].every(
       l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).filter(k => /^r[fk]_/.test(k)).length === 46

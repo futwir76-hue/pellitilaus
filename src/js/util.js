@@ -41,6 +41,13 @@ const uid = () => {
 };
 const now = () => new Date().toISOString();
 const LOCALE = { ru: 'ru-RU', en: 'en-GB', fi: 'fi-FI' };
+// введённое человеком — в сообщение не целиком (2.1.5, аудит №9): вставка в 1500 знаков в строке панели закрывала форму.
+// Пробелы и переводы строк — один пробел; длиннее n знаков — начало и «…». Значение в поле и данных не трогается
+const valShort = (v, n = 20) => {
+  if (v == null) return v;
+  const a = Array.from(String(v).replace(/\s+/g, ' ').trim());
+  return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join('');
+};
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? v[k] : m));
 const fmt = (n, dec = 0, lang = S.lang) =>
   Number(n || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { minimumFractionDigits: dec, maximumFractionDigits: dec });

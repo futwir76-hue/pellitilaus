@@ -206,7 +206,7 @@ $('#rows').addEventListener('change', e => {
   const it = S.order.items[+i],
     st = F0.has(e.target) ? F0.get(e.target) : it.qty,
     v = e.target.value,
-    hint = isNaN(strictNum(v)) && String(v).trim() ? t('numBad', { v }) : t('qtyInt', { n: LIM.qty }),
+    hint = isNaN(strictNum(v)) && String(v).trim() ? t('numBad', { v: valShort(v) }) : t('qtyInt', { n: LIM.qty }),
     v0 = liveOut(e.target, numOk(v, 1, LIM.qty, true, st), hint);
   if (v0 === undefined) return;
   it.qty = v0;

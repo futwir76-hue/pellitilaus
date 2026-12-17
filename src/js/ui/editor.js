@@ -416,7 +416,7 @@ $('#dims').addEventListener('change', e => {
   const d = p.dims[+tg.dataset.dv],
     T = strictNum(tg.value);
   if (isNaN(T) || T < 0) {
-    toast(t('numBad', { v: tg.value }));
+    toast(t('numBad', { v: valShort(tg.value) }));
     tg.value = dimShow(d);
     return;
   }
@@ -590,7 +590,11 @@ card.addEventListener('change', e => {
   const L = tg.dataset.k === 'L',
     o = F0.has(tg) ? F0.get(tg) : L ? S.prof.segs[i] : S.prof.bends[i].a,
     good = sideOk(tg, o),
-    hint = isNaN(strictNum(tg.value)) ? t('numBad', { v: tg.value }) : L ? t('maxSeg', { n: LIM.seg }) : t('maxAng');
+    hint = isNaN(strictNum(tg.value))
+      ? t('numBad', { v: valShort(tg.value) })
+      : L
+        ? t('maxSeg', { n: LIM.seg })
+        : t('maxAng');
   liveOut(tg, good, hint);
   const v = good ? strictNum(tg.value) : o;
   if (L) S.prof.segs[i] = v;
@@ -637,7 +641,7 @@ const itemOk = {
 };
 const itemHint = (id, v) =>
   (id === 'ilen' || id === 'iqty') && isNaN(strictNum(v))
-    ? t('numBad', { v })
+    ? t('numBad', { v: valShort(v) })
     : id === 'ilen'
       ? t('maxLen', { n: fmt(LIM.len, 0) })
       : id === 'iqty'

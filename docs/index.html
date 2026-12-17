@@ -261,7 +261,8 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 .bsh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;position:sticky;top:-10px;background:var(--sheet);padding-top:4px;z-index:1}
 .bsh h2{flex:1 1 0;min-width:0;margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
 /* сообщение открытой панели (2.1.5): под заголовком, вместе с ним видно при любой прокрутке; плавающее закрыла бы панель */
-.bsmsg{flex:1 0 100%;margin:-4px 0 0;color:var(--paint);font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+/* не выше 4 строк — заголовок липкий и не должен закрыть форму (аудит №9); длиннее — прокрутка в самой строке */
+.bsmsg{flex:1 0 100%;max-height:5.4em;overflow-y:auto;margin:-4px 0 0;color:var(--paint);font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 .bsmsg.ok{color:var(--ink)}
 .bs .btn.x,.btn.x{flex:none;width:44px;min-width:44px;padding:0;justify-content:center;font-size:18px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
@@ -993,6 +994,13 @@ const uid = () => {
 };
 const now = () => new Date().toISOString();
 const LOCALE = { ru: 'ru-RU', en: 'en-GB', fi: 'fi-FI' };
+// введённое человеком — в сообщение не целиком (2.1.5, аудит №9): вставка в 1500 знаков в строке панели закрывала форму.
+// Пробелы и переводы строк — один пробел; длиннее n знаков — начало и «…». Значение в поле и данных не трогается
+const valShort = (v, n = 20) => {
+  if (v == null) return v;
+  const a = Array.from(String(v).replace(/\s+/g, ' ').trim());
+  return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join('');
+};
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? v[k] : m));
 const fmt = (n, dec = 0, lang = S.lang) =>
   Number(n || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -4399,8 +4407,14 @@ function numOk(v, lo, hi, int, old) {
 // текст проблемы для человека: «позиция 3: сторона 5000, максимум 3000»
 function issueText(x) {
   const f = t('rf_' + x.f),
-    s = t('rk_' + x.k, { f, v: x.v, m: x.m });
-  const at = x.i ? t('rAtItem', { n: x.i }) : x.g ? t('rAtGroup', { n: x.g }) : x.tp ? t('rAtTpl', { n: x.tp }) : '';
+    s = t('rk_' + x.k, { f, v: valShort(x.v), m: x.m });
+  const at = x.i
+    ? t('rAtItem', { n: x.i })
+    : x.g
+      ? t('rAtGroup', { n: valShort(x.g) })
+      : x.tp
+        ? t('rAtTpl', { n: valShort(x.tp) })
+        : '';
   return at ? at + ': ' + s : s;
 }
 // несколько проблем одной строкой: первые n и «и ещё k»
@@ -5180,7 +5194,7 @@ $('#dims').addEventListener('change', e => {
   const d = p.dims[+tg.dataset.dv],
     T = strictNum(tg.value);
   if (isNaN(T) || T < 0) {
-    toast(t('numBad', { v: tg.value }));
+    toast(t('numBad', { v: valShort(tg.value) }));
     tg.value = dimShow(d);
     return;
   }
@@ -5354,7 +5368,11 @@ card.addEventListener('change', e => {
   const L = tg.dataset.k === 'L',
     o = F0.has(tg) ? F0.get(tg) : L ? S.prof.segs[i] : S.prof.bends[i].a,
     good = sideOk(tg, o),
-    hint = isNaN(strictNum(tg.value)) ? t('numBad', { v: tg.value }) : L ? t('maxSeg', { n: LIM.seg }) : t('maxAng');
+    hint = isNaN(strictNum(tg.value))
+      ? t('numBad', { v: valShort(tg.value) })
+      : L
+        ? t('maxSeg', { n: LIM.seg })
+        : t('maxAng');
   liveOut(tg, good, hint);
   const v = good ? strictNum(tg.value) : o;
   if (L) S.prof.segs[i] = v;
@@ -5401,7 +5419,7 @@ const itemOk = {
 };
 const itemHint = (id, v) =>
   (id === 'ilen' || id === 'iqty') && isNaN(strictNum(v))
-    ? t('numBad', { v })
+    ? t('numBad', { v: valShort(v) })
     : id === 'ilen'
       ? t('maxLen', { n: fmt(LIM.len, 0) })
       : id === 'iqty'
@@ -5682,7 +5700,7 @@ $('#rows').addEventListener('change', e => {
   const it = S.order.items[+i],
     st = F0.has(e.target) ? F0.get(e.target) : it.qty,
     v = e.target.value,
-    hint = isNaN(strictNum(v)) && String(v).trim() ? t('numBad', { v }) : t('qtyInt', { n: LIM.qty }),
+    hint = isNaN(strictNum(v)) && String(v).trim() ? t('numBad', { v: valShort(v) }) : t('qtyInt', { n: LIM.qty }),
     v0 = liveOut(e.target, numOk(v, 1, LIM.qty, true, st), hint);
   if (v0 === undefined) return;
   it.qty = v0;
@@ -6306,12 +6324,12 @@ const A = {
       Qv = strictNum(S.item.qty);
     if (!keep('len') && !(Lv > 0)) {
       fieldErr('ilen');
-      toast(isNaN(Lv) && String(S.item.len ?? '').trim() ? t('numBad', { v: S.item.len }) : t('needLen'));
+      toast(isNaN(Lv) && String(S.item.len ?? '').trim() ? t('numBad', { v: valShort(S.item.len) }) : t('needLen'));
       return;
     }
     if (!keep('qty') && !(Qv >= 1)) {
       fieldErr('iqty');
-      toast(isNaN(Qv) && String(S.item.qty ?? '').trim() ? t('numBad', { v: S.item.qty }) : t('needQty'));
+      toast(isNaN(Qv) && String(S.item.qty ?? '').trim() ? t('numBad', { v: valShort(S.item.qty) }) : t('needQty'));
       return;
     }
     if (!unch('len') && !numOk(Lv, 0, LIM.len, false, old && old.len)) {
@@ -8736,7 +8754,11 @@ function skApply(k, i, n) {
 }
 const skFieldOk = (k, v) => numOk(v, 0, k === 'L' || k === 'EL' ? LIM.seg : 180);
 const skFieldHint = (k, v) =>
-  isNaN(strictNum(v)) ? t('numBad', { v }) : k === 'L' || k === 'EL' ? t('maxSeg', { n: LIM.seg }) : t('maxAng');
+  isNaN(strictNum(v))
+    ? t('numBad', { v: valShort(v) })
+    : k === 'L' || k === 'EL'
+      ? t('maxSeg', { n: LIM.seg })
+      : t('maxAng');
 $('#skCard').addEventListener('input', e => {
   const k = e.target.dataset.sk;
   if (!k || !SK.prof) return;

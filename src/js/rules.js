@@ -308,8 +308,14 @@ function numOk(v, lo, hi, int, old) {
 // текст проблемы для человека: «позиция 3: сторона 5000, максимум 3000»
 function issueText(x) {
   const f = t('rf_' + x.f),
-    s = t('rk_' + x.k, { f, v: x.v, m: x.m });
-  const at = x.i ? t('rAtItem', { n: x.i }) : x.g ? t('rAtGroup', { n: x.g }) : x.tp ? t('rAtTpl', { n: x.tp }) : '';
+    s = t('rk_' + x.k, { f, v: valShort(x.v), m: x.m });
+  const at = x.i
+    ? t('rAtItem', { n: x.i })
+    : x.g
+      ? t('rAtGroup', { n: valShort(x.g) })
+      : x.tp
+        ? t('rAtTpl', { n: valShort(x.tp) })
+        : '';
   return at ? at + ': ' + s : s;
 }
 // несколько проблем одной строкой: первые n и «и ещё k»

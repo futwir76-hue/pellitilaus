@@ -840,7 +840,11 @@ function skApply(k, i, n) {
 }
 const skFieldOk = (k, v) => numOk(v, 0, k === 'L' || k === 'EL' ? LIM.seg : 180);
 const skFieldHint = (k, v) =>
-  isNaN(strictNum(v)) ? t('numBad', { v }) : k === 'L' || k === 'EL' ? t('maxSeg', { n: LIM.seg }) : t('maxAng');
+  isNaN(strictNum(v))
+    ? t('numBad', { v: valShort(v) })
+    : k === 'L' || k === 'EL'
+      ? t('maxSeg', { n: LIM.seg })
+      : t('maxAng');
 $('#skCard').addEventListener('input', e => {
   const k = e.target.dataset.sk;
   if (!k || !SK.prof) return;

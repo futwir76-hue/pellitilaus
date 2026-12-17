@@ -522,12 +522,12 @@ const A = {
       Qv = strictNum(S.item.qty);
     if (!keep('len') && !(Lv > 0)) {
       fieldErr('ilen');
-      toast(isNaN(Lv) && String(S.item.len ?? '').trim() ? t('numBad', { v: S.item.len }) : t('needLen'));
+      toast(isNaN(Lv) && String(S.item.len ?? '').trim() ? t('numBad', { v: valShort(S.item.len) }) : t('needLen'));
       return;
     }
     if (!keep('qty') && !(Qv >= 1)) {
       fieldErr('iqty');
-      toast(isNaN(Qv) && String(S.item.qty ?? '').trim() ? t('numBad', { v: S.item.qty }) : t('needQty'));
+      toast(isNaN(Qv) && String(S.item.qty ?? '').trim() ? t('numBad', { v: valShort(S.item.qty) }) : t('needQty'));
       return;
     }
     if (!unch('len') && !numOk(Lv, 0, LIM.len, false, old && old.len)) {
