@@ -12,6 +12,7 @@ python3 build.py && python3 dev/smoke_rules.py
 Импорт PDF (всё или ничего): отказ по каждому правилу, более новая версия, расхождение версий, блокировка
 хранилища, ошибка записи — заказ и localStorage побайтно прежние; старые PDF без новых полей и границы — принимаются.
 Импорт шаблонов (всё или ничего): одноимённые в файле, новая версия, один неверный, блокировка, ошибка записи.
+Предупреждение перед PDF («Отправить», «Скачать») и экспортом шаблонов, если файл не откроется обратно.
 Все данные вымышленные и живут только в отдельном контексте браузера каждого сценария.
 """
 import asyncio, base64, copy, json, os, sys, tempfile
@@ -414,6 +415,46 @@ async def rules(browser, url, check):
         chips = await page.evaluate("document.querySelector('#bsMenuB').textContent.includes('Hyvä')")
         check(after == before and not chips and tt and 'Добавлено шаблонов' not in tt, f'{tag}: {nm} — отказ, библиотека прежняя', repr(tt))
         await ctx.close()
+
+    # ---------- 9. предупреждение перед PDF и экспортом шаблонов (вариант Б) ----------
+    tag = 'предупреждение'
+
+    async def sheet(page):
+        return await page.evaluate("""(()=>{const b=document.querySelector('#bsMenu');
+          return b&&!b.hidden?document.querySelector('#bsMenuT').textContent+' | '+document.querySelector('#bsMenuB').textContent:''})()""")
+
+    for act_ in ('pdf', 'sendPdf'):
+        ctx, page = await page_with(data([item('a', 1000, qty=2.5)]))
+        await act(page, act_)
+        w = await sheet(page)
+        await tap(page, '#bsMenu [data-act="bsClose"]')
+        await page.wait_for_timeout(1500)
+        dl0 = await page.evaluate("window.__dl")
+        await act(page, act_)
+        await tap(page, '#bsMenu [data-act="warnGo"]')
+        await page.wait_for_timeout(4000)
+        dl1 = await page.evaluate("window.__dl")
+        stt = await page.evaluate("document.querySelector('#status').textContent+' '+document.querySelector('#toast').textContent")
+        check('PDF' in w and ('2,5' in w or '2.5' in w) and dl0 == 0 and (dl1 == 1 or act_ == 'sendPdf') and 'Готов' not in w,
+              f'{tag}: «{act_}» со старым «шт» 2,5 — панель с причиной; «Отмена» — без файла; «Создать» — файл',
+              f'{w[-90:]!r}, скачиваний {dl0} → {dl1}, {stt[:60]!r}')
+        await ctx.close()
+    ctx, page = await page_with(data([item('a', 1000)]))
+    await act(page, 'pdf')
+    w = await sheet(page)
+    await page.wait_for_timeout(4000)
+    dl = await page.evaluate("window.__dl")
+    check(not w and dl == 1, f'{tag}: обычный заказ — PDF без предупреждения', f'{w!r}, скачиваний {dl}')
+    await ctx.close()
+    ctx, page = await page_with(data([], [dict(prof('Vanha'), segs=[5000, 50])]))
+    await act(page, 'tplExport')
+    w = await sheet(page)
+    await tap(page, '#bsMenu [data-act="warnGo"]')
+    await page.wait_for_timeout(1000)
+    dl = await page.evaluate("window.__dl")
+    check('5000' in w and dl == 1, f'{tag}: экспорт библиотеки со стороной 5000 — панель; «Сохранить» — файл',
+          f'{w[:110]!r}, скачиваний {dl}')
+    await ctx.close()
 
     check(not errors, 'правила ввода: нет ошибок в консоли', '; '.join(errors)[:300])
 

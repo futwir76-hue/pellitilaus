@@ -5847,6 +5847,22 @@ function closeBs(quiet) {
       BS.from.focus({ preventScroll: true });
     } catch (e) {}
 }
+/* предупреждение перед созданием файла (2.1.5, решение 44, вариант Б): в данных значения вне пределов (старые
+   данные) — этот файл приложение полностью не откроет. Нижняя панель с причинами остаётся, пока её не закроют
+   (сообщения «Готовлю…» её не скрывают); «Создать» — прежнее действие отдельным нажатием (отправка возможна) */
+let warnGo = null;
+function warnFirst(issues, k, go) {
+  if (!issues.length) return go();
+  warnGo = go;
+  openBs(
+    'bsMenu',
+    t(k + 'T'),
+    `<p class="hint">${esc(t(k + 'H'))}</p><p class="warnt">${esc(issuesText(issues, 5))}</p>` +
+      `<div class="acts"><button class="btn pri" data-act="warnGo" data-close="1">${esc(t(k + 'Go'))}</button>` +
+      `<button class="btn" data-act="bsClose">${esc(t('cancel'))}</button></div>`,
+    'warn'
+  );
+}
 const menuHtml = items =>
   `<div class="menu">${items.map(([act, key, x]) => `<button class="btn" data-act="${act}" data-close="1"${x || ''}>${esc(t(key))}</button>`).join('')}</div>`;
 document.addEventListener('keydown', e => {
@@ -6442,16 +6458,22 @@ const A = {
     );
   },
   sendPdf() {
-    exportFile('pdf', canShareFiles());
+    warnFirst(orderIssues(), 'pdfWarn', () => exportFile('pdf', canShareFiles()));
   },
   pdf() {
-    exportFile('pdf');
+    warnFirst(orderIssues(), 'pdfWarn', () => exportFile('pdf'));
+  },
+  warnGo() {
+    const go = warnGo;
+    warnGo = null;
+    if (go) go();
   },
   png() {
     exportFile('png');
   },
   tplExport() {
-    tplExport();
+    const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib }));
+    warnFirst(S.lib.length ? tplFileIssues(lib) : [], 'tplWarn', tplExport);
   },
   tplImport() {
     $('#tplFile').click();
