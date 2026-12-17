@@ -4,39 +4,122 @@
    как в собранной странице, и проверяет: тексты на трёх языках, развёртку, детали из листа, гибы от края,
    габаритные размеры, геометрию и чертёж, распознавание наброска, хранение и миграцию. Нужен только Node. */
 'use strict';
-const fs = require('fs'), path = require('path');
-const ROOT = path.dirname(__dirname), SRC = path.join(ROOT, 'src');
+const fs = require('fs'),
+  path = require('path');
+const ROOT = path.dirname(__dirname),
+  SRC = path.join(ROOT, 'src');
 
-const order = [...fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8').matchAll(/'(js\/[\w/.-]+\.js)'/g)].map(m => m[1]);
+const order = [...fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8').matchAll(/'(js\/[\w/.-]+\.js)'/g)].map(
+  m => m[1]
+);
 const last = order.indexOf('js/storage.js');
 if (last < 0) throw new Error('в build.py нет js/storage.js');
 const PURE = order.slice(0, last + 1);
 const code = PURE.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
-const NAMES_OUT = ['S', 'storeCheck', 'isoDate', 'tplDates', 'editPos', 'UI_RU', 'UI_EN', 'UI_FI', 'SH', 'NAMES', 'PRESETS', 'preset', 'num', 'fmtD', 'geom', 'isSym', 'levelRot', 'vtx',
-  'svgProfile', 'pageSvg', 'blank', 'perSheet', 'itemCalc', 'totals', 'bendMarks', 'marksText', 'sidesText', 'angText', 'fixDims',
-  'dimVal', 'dimSolve', 'dimShift', 'sketchRecognize', 'apply', 'dataObj', 'sanitizeProf', 'sanitizeItem', 'fixProf', 'DATA_V', 'KEY',
-  'itemLabel', 'orderedItems', 'grpNext', 'sameProf', 'sameAs', 'sanitizeGroups', 'withIds', 'splitLen', 'partLabels', 'sheetOf', 'shapeList', 'shapeSheets', 'nestOrder', 'nestPack', 'matKey', 'matName', 'MATS', 'sanitizeItem', 'dirOf', 'longIdx', 'keepLong', 'scrSvg'];
+const NAMES_OUT = [
+  'S',
+  'storeCheck',
+  'isoDate',
+  'tplDates',
+  'editPos',
+  'UI_RU',
+  'UI_EN',
+  'UI_FI',
+  'SH',
+  'NAMES',
+  'PRESETS',
+  'preset',
+  'num',
+  'fmtD',
+  'geom',
+  'isSym',
+  'levelRot',
+  'vtx',
+  'svgProfile',
+  'pageSvg',
+  'blank',
+  'perSheet',
+  'itemCalc',
+  'totals',
+  'bendMarks',
+  'marksText',
+  'sidesText',
+  'angText',
+  'fixDims',
+  'dimVal',
+  'dimSolve',
+  'dimShift',
+  'sketchRecognize',
+  'apply',
+  'dataObj',
+  'sanitizeProf',
+  'sanitizeItem',
+  'fixProf',
+  'DATA_V',
+  'KEY',
+  'itemLabel',
+  'orderedItems',
+  'grpNext',
+  'sameProf',
+  'sameAs',
+  'sanitizeGroups',
+  'withIds',
+  'splitLen',
+  'partLabels',
+  'sheetOf',
+  'shapeList',
+  'shapeSheets',
+  'nestOrder',
+  'nestPack',
+  'matKey',
+  'matName',
+  'MATS',
+  'sanitizeItem',
+  'dirOf',
+  'longIdx',
+  'keepLong',
+  'scrSvg',
+];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 const M = new Function(code + `\nreturn {${NAMES_OUT.join(',')}};`)();
 
-let fails = 0, oks = 0;
+let fails = 0,
+  oks = 0;
 const ok = (cond, name, detail) => {
-  if (cond) oks++; else { fails++; console.log('FAIL ' + name + (detail !== undefined ? '  [' + JSON.stringify(detail) + ']' : '')); }
+  if (cond) oks++;
+  else {
+    fails++;
+    console.log('FAIL ' + name + (detail !== undefined ? '  [' + JSON.stringify(detail) + ']' : ''));
+  }
 };
 const near = (a, b, e = 1e-6) => typeof a === 'number' && Math.abs(a - b) <= e;
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const P = key => { const i = M.PRESETS.findIndex(p => p.key === key); return M.preset(i); };
+const P = key => {
+  const i = M.PRESETS.findIndex(p => p.key === key);
+  return M.preset(i);
+};
 const section = s => console.log('— ' + s);
 const { S } = M;
 
 section('тексты: три языка');
 const keys = o => Object.keys(o).sort().join();
-ok(keys(M.UI_RU) === keys(M.UI_EN) && keys(M.UI_RU) === keys(M.UI_FI), 'UI: одинаковые ключи ru/en/fi',
-  ['ru', 'en', 'fi'].map(l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).length));
+ok(
+  keys(M.UI_RU) === keys(M.UI_EN) && keys(M.UI_RU) === keys(M.UI_FI),
+  'UI: одинаковые ключи ru/en/fi',
+  ['ru', 'en', 'fi'].map(l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).length)
+);
 ok(keys(M.SH.ru) === keys(M.SH.en) && keys(M.SH.ru) === keys(M.SH.fi), 'SH: одинаковые ключи ru/en/fi');
 for (const k of [...M.PRESETS.map(p => p.key), 'sSill', 'sCorner', 'sCap'])
-  ok(M.NAMES[k] && ['ru', 'en', 'fi'].every(l => typeof M.NAMES[k][l] === 'string' && M.NAMES[k][l]), 'NAMES: есть ' + k + ' на трёх языках');
-for (const [l, w] of [['fi', '3 levyä'], ['en', '3 sheets'], ['ru', '3 листа']]) ok(M.SH[l].sheetsWord(3) === w, 'склонение листов ' + l);
+  ok(
+    M.NAMES[k] && ['ru', 'en', 'fi'].every(l => typeof M.NAMES[k][l] === 'string' && M.NAMES[k][l]),
+    'NAMES: есть ' + k + ' на трёх языках'
+  );
+for (const [l, w] of [
+  ['fi', '3 levyä'],
+  ['en', '3 sheets'],
+  ['ru', '3 листа'],
+])
+  ok(M.SH[l].sheetsWord(3) === w, 'склонение листов ' + l);
 
 section('развёртка');
 const BL = { angle: 100, corner: 220, ucap: 110, z: 100, sill: 220, stepDrip: 320, hat: 190 };
@@ -51,217 +134,691 @@ ok(M.perSheet(110, 1000) === 22, '110×1000 → 22 шт', M.perSheet(110, 1000))
 ok(M.perSheet(200, 1200) === 12, '200×1200 → 12 шт (полосы поперёк выгоднее)', M.perSheet(200, 1200));
 ok(M.perSheet(320, 3000) === 0 && M.perSheet(0, 100) === 0 && M.perSheet(100, 0) === 0, 'длиннее листа или ноль → 0');
 let c = M.itemCalc({ prof: P('sill'), len: 1800, qty: 6, t: 0.5 });
-ok(c.per === 5 && c.sheets === 2 && near(c.jm, 10.8) && near(c.m2, 2.376) && near(c.kg, 2.376 * 0.5 * 7.85) && !c.noLen && !c.tooLong,
-  'позиция: отлив 1800 × 6 → 2 листа, 2,376 м²', c);
+ok(
+  c.per === 5 &&
+    c.sheets === 2 &&
+    near(c.jm, 10.8) &&
+    near(c.m2, 2.376) &&
+    near(c.kg, 2.376 * 0.5 * 7.85) &&
+    !c.noLen &&
+    !c.tooLong,
+  'позиция: отлив 1800 × 6 → 2 листа, 2,376 м²',
+  c
+);
 c = M.itemCalc({ prof: P('stepDrip'), len: 3000, qty: 2, t: 0.6 });
-ok(!c.tooLong && c.n === 2 && c.pl === 1600 && c.ov === 200 && c.per === 3 && c.sheets === 2 && near(c.jm, 6.4),
-  'длиннее листа: 3000 → 2 × 1600 (нахлёст 200), 4 части → 2 листа, пог. м с нахлёстом', c);
-for (const [L, n, pl] of [[2500, 1, 2500], [3400, 2, 1800], [4800, 2, 2500], [4801, 3, 1734], [6000, 3, 2134]]) {
-  const sp = M.splitLen(L); ok(sp && sp.n === n && sp.pl === pl && sp.pl <= 2500, `деление ${L} → ${n} × ${pl}`, sp); }
-ok(M.splitLen(2400, 2).n === 2 && M.splitLen(2400, 2).pl === 1300, 'вручную 2 части: 2400 → 2 × 1300 (влезает в лист, но делим)');
-ok(M.splitLen(6000, 2).n === 3 && M.splitLen(2400, '').n === 1 && M.splitLen(2400, 1).n === 1, 'вручную меньше нужного — берётся нужное; пусто или 1 — авто');
+ok(
+  !c.tooLong && c.n === 2 && c.pl === 1600 && c.ov === 200 && c.per === 3 && c.sheets === 2 && near(c.jm, 6.4),
+  'длиннее листа: 3000 → 2 × 1600 (нахлёст 200), 4 части → 2 листа, пог. м с нахлёстом',
+  c
+);
+for (const [L, n, pl] of [
+  [2500, 1, 2500],
+  [3400, 2, 1800],
+  [4800, 2, 2500],
+  [4801, 3, 1734],
+  [6000, 3, 2134],
+]) {
+  const sp = M.splitLen(L);
+  ok(sp && sp.n === n && sp.pl === pl && sp.pl <= 2500, `деление ${L} → ${n} × ${pl}`, sp);
+}
+ok(
+  M.splitLen(2400, 2).n === 2 && M.splitLen(2400, 2).pl === 1300,
+  'вручную 2 части: 2400 → 2 × 1300 (влезает в лист, но делим)'
+);
+ok(
+  M.splitLen(6000, 2).n === 3 && M.splitLen(2400, '').n === 1 && M.splitLen(2400, 1).n === 1,
+  'вручную меньше нужного — берётся нужное; пусто или 1 — авто'
+);
 c = M.itemCalc({ prof: P('angle'), len: 2400, qty: 3, parts: 2 });
-ok(c.n === 2 && c.pl === 1300 && near(c.jm, 7.8) && c.sheets === Math.ceil(6 / M.perSheet(100, 1300)), 'позиция «Частей 2»: 3 шт → 6 частей по 1300', c);
-const sp2 = M.sanitizeItem({ prof: P('angle'), len: 1, qty: 1, parts: '3' }), sp3 = M.sanitizeItem({ prof: P('angle'), len: 1, qty: 1, parts: 12 });
+ok(
+  c.n === 2 && c.pl === 1300 && near(c.jm, 7.8) && c.sheets === Math.ceil(6 / M.perSheet(100, 1300)),
+  'позиция «Частей 2»: 3 шт → 6 частей по 1300',
+  c
+);
+const sp2 = M.sanitizeItem({ prof: P('angle'), len: 1, qty: 1, parts: '3' }),
+  sp3 = M.sanitizeItem({ prof: P('angle'), len: 1, qty: 1, parts: 12 });
 ok(sp2.parts === 3 && !('parts' in sp3), 'sanitizeItem: «Частей» 2–9');
-S.sheet = { w: 1250, l: 2500, ov: 100 }; ok(M.splitLen(3400).pl === 1750, 'свой нахлёст 100: 3400 → 2 × 1750');
-S.sheet = { w: 1250, l: 2500, ov: 1300 }; ok(M.splitLen(3400) === null && M.itemCalc({ prof: P('angle'), len: 3400, qty: 1 }).tooLong, 'нахлёст ≥ половины листа → «нужен стык», без деления');
+S.sheet = { w: 1250, l: 2500, ov: 100 };
+ok(M.splitLen(3400).pl === 1750, 'свой нахлёст 100: 3400 → 2 × 1750');
+S.sheet = { w: 1250, l: 2500, ov: 1300 };
+ok(
+  M.splitLen(3400) === null && M.itemCalc({ prof: P('angle'), len: 3400, qty: 1 }).tooLong,
+  'нахлёст ≥ половины листа → «нужен стык», без деления'
+);
 S.sheet = { w: 1250, l: 2500 };
 ok(M.itemCalc({ prof: P('angle'), len: '', qty: 1 }).noLen, 'позиция без длины');
-S.order = { items: [{ prof: P('sill'), len: 1800, qty: 6, t: 0.5 }, { prof: P('angle'), len: 2500, qty: 10, t: 0.5 }, { prof: P('stepDrip'), len: 3000, qty: 2, t: 0.5 }] };
+S.order = {
+  items: [
+    { prof: P('sill'), len: 1800, qty: 6, t: 0.5 },
+    { prof: P('angle'), len: 2500, qty: 10, t: 0.5 },
+    { prof: P('stepDrip'), len: 3000, qty: 2, t: 0.5 },
+  ],
+};
 let tt = M.totals();
-ok(tt.q === 18 && tt.sheets === 3 && near(tt.waste, (1 - tt.m2 / (3 * 3.125)) * 100) && !tt.unknown && near(tt.jm, 10.8 + 25 + 6.4), 'итоги: штуки, листы по общему раскрою (6,9 м² → 3 листа), отход, пог. м', tt);
+ok(
+  tt.q === 18 &&
+    tt.sheets === 3 &&
+    near(tt.waste, (1 - tt.m2 / (3 * 3.125)) * 100) &&
+    !tt.unknown &&
+    near(tt.jm, 10.8 + 25 + 6.4),
+  'итоги: штуки, листы по общему раскрою (6,9 м² → 3 листа), отход, пог. м',
+  tt
+);
 S.sheet = { w: 1000, l: 2000 };
 ok(M.perSheet(220, 1800) === 4, 'другой лист 1000×2000 → 4 шт', M.perSheet(220, 1800));
 S.sheet = { w: 1250, l: 2500 };
 
 section('гибы от края');
-ok(eq(M.bendMarks(P('sill')), [{ pos: 30, A: 95, up: true }, { pos: 180, A: 75, up: false }, { pos: 210, A: 0, up: false }]), 'отлив: места, углы, направление', M.bendMarks(P('sill')));
-ok(M.marksText(P('sill'), 'taite', 'fi', 'taivutus') === '30 ↑ taivutus 85° (95°)  ·  180 ↓ taivutus 105° (75°)  ·  210 ↓ taite', 'отлив: гиб на станке, внутренний в скобках, загиб через пробел (fi)', M.marksText(P('sill'), 'taite', 'fi', 'taivutus'));
-ok(M.marksText(P('angle'), 'hem', 'en', 'bend') === '50 ↓ bend 90°', 'уголок: окраска снаружи → ↓', M.marksText(P('angle'), 'hem', 'en', 'bend'));
-ok(eq(M.bendMarks(P('stepDrip')).map(m => [m.pos, m.A, m.up]), [[10, 0, false], [30, 150, true], [40, 150, false], [160, 90, false], [290, 90, true], [310, 150, false]]),
-  'Г-отлив: шесть гибов', M.bendMarks(P('stepDrip')));
-ok(eq(M.bendMarks(P('hat')).map(m => m.pos), [30, 70, 120, 160]), 'шляпа: 30 / 70 / 120 / 160');
-ok(eq(M.bendMarks({ segs: [50, 50, 50], bends: [{ a: 180, d: 1 }, { a: 90, d: 1 }], paint: 1 }).map(m => m.pos), [100]), 'угол 180° — не гиб');
+ok(
+  eq(M.bendMarks(P('sill')), [
+    { pos: 30, A: 95, up: true },
+    { pos: 180, A: 75, up: false },
+    { pos: 210, A: 0, up: false },
+  ]),
+  'отлив: места, углы, направление',
+  M.bendMarks(P('sill'))
+);
+ok(
+  M.marksText(P('sill'), 'taite', 'fi', 'taivutus') ===
+    '30 ↑ taivutus 85° (95°)  ·  180 ↓ taivutus 105° (75°)  ·  210 ↓ taite',
+  'отлив: гиб на станке, внутренний в скобках, загиб через пробел (fi)',
+  M.marksText(P('sill'), 'taite', 'fi', 'taivutus')
+);
+ok(
+  M.marksText(P('angle'), 'hem', 'en', 'bend') === '50 ↓ bend 90°',
+  'уголок: окраска снаружи → ↓',
+  M.marksText(P('angle'), 'hem', 'en', 'bend')
+);
+ok(
+  eq(
+    M.bendMarks(P('stepDrip')).map(m => [m.pos, m.A, m.up]),
+    [
+      [10, 0, false],
+      [30, 150, true],
+      [40, 150, false],
+      [160, 90, false],
+      [290, 90, true],
+      [310, 150, false],
+    ]
+  ),
+  'Г-отлив: шесть гибов',
+  M.bendMarks(P('stepDrip'))
+);
+ok(
+  eq(
+    M.bendMarks(P('hat')).map(m => m.pos),
+    [30, 70, 120, 160]
+  ),
+  'шляпа: 30 / 70 / 120 / 160'
+);
+ok(
+  eq(
+    M.bendMarks({
+      segs: [50, 50, 50],
+      bends: [
+        { a: 180, d: 1 },
+        { a: 90, d: 1 },
+      ],
+      paint: 1,
+    }).map(m => m.pos),
+    [100]
+  ),
+  'угол 180° — не гиб'
+);
 ok(M.marksText({ segs: [80], bends: [], paint: 1 }, 'hem', 'en', 'bend') === '—', 'без гибов — прочерк');
-ok(M.marksText({ segs: [12.5, 40], bends: [{ a: 90, d: 1 }], paint: 1 }, 'hem', 'ru', 'гиб') === '12,5 ↑ гиб 90°', 'дробные мм с запятой, 90° без скобок (ru)');
-{ const t = M.marksText({ segs: [70, 50, 40, 30, 10], bends: [{ a: 120, d: 1 }, { a: 90, d: 1 }, { a: 45, d: -1 }, { a: 0, d: 1 }], paint: 1 }, 'загиб', 'ru', 'гиб');
-  ok(t === '70 ↑ гиб 60° (120°)  ·  120 ↑ гиб 90°  ·  160 ↓ гиб 135° (45°)  ·  190 ↑ загиб', '120° / 90° / 45° / загиб', t); }
-{ const t = M.marksText({ segs: [10, 60, 10], bends: [{ a: 165, d: 1 }, { a: 165, d: -1 }], paint: 1 }, 'hem', 'en', 'bend');
-  ok(t === '10 ↑ bend 15° (165°)  ·  70 ↓ bend 15° (165°)', 'подгиб 165° — гиб 15°, внутренний в скобках', t); }
+ok(
+  M.marksText({ segs: [12.5, 40], bends: [{ a: 90, d: 1 }], paint: 1 }, 'hem', 'ru', 'гиб') === '12,5 ↑ гиб 90°',
+  'дробные мм с запятой, 90° без скобок (ru)'
+);
+{
+  const t = M.marksText(
+    {
+      segs: [70, 50, 40, 30, 10],
+      bends: [
+        { a: 120, d: 1 },
+        { a: 90, d: 1 },
+        { a: 45, d: -1 },
+        { a: 0, d: 1 },
+      ],
+      paint: 1,
+    },
+    'загиб',
+    'ru',
+    'гиб'
+  );
+  ok(
+    t === '70 ↑ гиб 60° (120°)  ·  120 ↑ гиб 90°  ·  160 ↓ гиб 135° (45°)  ·  190 ↑ загиб',
+    '120° / 90° / 45° / загиб',
+    t
+  );
+}
+{
+  const t = M.marksText(
+    {
+      segs: [10, 60, 10],
+      bends: [
+        { a: 165, d: 1 },
+        { a: 165, d: -1 },
+      ],
+      paint: 1,
+    },
+    'hem',
+    'en',
+    'bend'
+  );
+  ok(t === '10 ↑ bend 15° (165°)  ·  70 ↓ bend 15° (165°)', 'подгиб 165° — гиб 15°, внутренний в скобках', t);
+}
 
 section('геометрия и чертёж');
 const V = M.vtx(P('angle'));
 ok(V.length === 3 && near(V[2][0], 50) && near(V[2][1], 50), 'уголок: вершины (0,0) (50,0) (50,50)', V);
 ok(M.isSym(P('hat')) && M.isSym(P('ucap')) && !M.isSym(P('sill')), 'симметрия: шляпа и П да, отлив нет');
-const lv = M.geom({ ...P('sill'), rot: M.levelRot(P('sill')) }).G[1].h * 180 / Math.PI;
-ok(near(((lv % 180) + 180) % 180, 0, .01) || near(((lv % 180) + 180) % 180, 180, .01), 'выровнять отлив: длинная сторона (2-я) горизонтально', lv);
-for (const lang of ['fi', 'en', 'ru']) for (const p of M.PRESETS) {
-  const svg = M.svgProfile({ ...p, dims: [{ a: 0, b: p.segs.length, ax: 'h' }] }, 400, 300, { ...M.pageSvg, lang });
-  ok(svg.startsWith('<svg') && svg.endsWith('</svg>') && !/NaN|undefined|Infinity/.test(svg) && svg.includes('>' + M.fmtD(p.segs[1], lang) + '<'),
-    `чертёж ${p.key} (${lang}): SVG без NaN, с размерами`);
-}
+const lv = (M.geom({ ...P('sill'), rot: M.levelRot(P('sill')) }).G[1].h * 180) / Math.PI;
+ok(
+  near(((lv % 180) + 180) % 180, 0, 0.01) || near(((lv % 180) + 180) % 180, 180, 0.01),
+  'выровнять отлив: длинная сторона (2-я) горизонтально',
+  lv
+);
+for (const lang of ['fi', 'en', 'ru'])
+  for (const p of M.PRESETS) {
+    const svg = M.svgProfile({ ...p, dims: [{ a: 0, b: p.segs.length, ax: 'h' }] }, 400, 300, { ...M.pageSvg, lang });
+    ok(
+      svg.startsWith('<svg') &&
+        svg.endsWith('</svg>') &&
+        !/NaN|undefined|Infinity/.test(svg) &&
+        svg.includes('>' + M.fmtD(p.segs[1], lang) + '<'),
+      `чертёж ${p.key} (${lang}): SVG без NaN, с размерами`
+    );
+  }
 
 section('габаритные размеры');
 const ang = () => ({ ...P('angle'), dims: [] });
 let p = ang();
-ok(near(M.dimVal(p, { a: 0, b: 2, ax: 'h' }), 50) && near(M.dimVal(p, { a: 0, b: 2, ax: 'v' }), 50) && near(M.dimVal(p, { a: 0, b: 2, ax: 'd' }), Math.SQRT2 * 50),
-  'уголок 50×50: ↔ 50, ↕ 50, ↗ 70,7');
-const applyR = (p, r) => { const q = JSON.parse(JSON.stringify(p)); if (r.j != null) q.segs[r.j] = r.L; if (r.k != null) { if (r.k < 0) q.rot = r.A; else q.bends[r.k].a = r.A; } return q; };
+ok(
+  near(M.dimVal(p, { a: 0, b: 2, ax: 'h' }), 50) &&
+    near(M.dimVal(p, { a: 0, b: 2, ax: 'v' }), 50) &&
+    near(M.dimVal(p, { a: 0, b: 2, ax: 'd' }), Math.SQRT2 * 50),
+  'уголок 50×50: ↔ 50, ↕ 50, ↗ 70,7'
+);
+const applyR = (p, r) => {
+  const q = JSON.parse(JSON.stringify(p));
+  if (r.j != null) q.segs[r.j] = r.L;
+  if (r.k != null) {
+    if (r.k < 0) q.rot = r.A;
+    else q.bends[r.k].a = r.A;
+  }
+  return q;
+};
 let r = M.dimSolve(p, { a: 0, b: 2, ax: 'h' }, 60);
 ok(eq(r, { j: 0, L: 60 }), 'ввод ↔ 60: меняется сторона 1 (сторона 2 на ↔ не влияет)', r);
 r = M.dimSolve(p, { a: 0, b: 2, ax: 'd' }, 100);
-ok(r && near(M.dimVal(applyR(p, r), { a: 0, b: 2, ax: 'd' }), 100, .1), 'ввод ↗ 100: размер стал 100', r);
+ok(r && near(M.dimVal(applyR(p, r), { a: 0, b: 2, ax: 'd' }), 100, 0.1), 'ввод ↗ 100: размер стал 100', r);
 r = M.dimSolve(p, { a: 0, b: 2, ax: 'v', s: 1 }, 35);
 ok(eq(r, { j: 1, L: 35 }), 'ввод ↕ 35, выбрана сторона 2', r);
 ok(M.dimSolve(p, { a: 1, b: 2, ax: 'h' }, 30) === null, 'невозможно: ↔ на вертикальной стороне → null');
 ok(M.dimSolve(p, { a: 0, b: 2, ax: 'h' }, -1) === null, 'отрицательное число → null');
 r = M.dimSolve(p, { a: 0, b: 2, ax: 'h', k: 0 }, 25);
-ok(r && r.k === 0 && r.j == null && near(M.dimVal(applyR(p, r), { a: 0, b: 2, ax: 'h' }), 25, .1), '«Меняется: угол» — ↔ 25 углом гиба, длины те же', r);
-p = { ...ang(), dims: [{ a: 0, b: 2, ax: 'h' }, { a: 0, b: 2, ax: 'v' }] };
+ok(
+  r && r.k === 0 && r.j == null && near(M.dimVal(applyR(p, r), { a: 0, b: 2, ax: 'h' }), 25, 0.1),
+  '«Меняется: угол» — ↔ 25 углом гиба, длины те же',
+  r
+);
+p = {
+  ...ang(),
+  dims: [
+    { a: 0, b: 2, ax: 'h' },
+    { a: 0, b: 2, ax: 'v' },
+  ],
+};
 r = M.dimSolve(p, p.dims[0], 20);
-ok(r && r.j === 1 && r.k === 0 && near(r.L, 58.3, .15) && near(M.dimVal(applyR(p, r), p.dims[0]), 20, .15) && near(M.dimVal(applyR(p, r), p.dims[1]), 50, .15),
-  'пара ↔+↕: ↔ 20 при ↕ 50 → сторона 58,3 и угол', r);
-p = { segs: [20, 30], bends: [{ a: 90, d: 1 }], paint: 1, rot: 0, dims: [{ a: 0, b: 1, ax: 'h' }, { a: 0, b: 1, ax: 'v' }] };
+ok(
+  r &&
+    r.j === 1 &&
+    r.k === 0 &&
+    near(r.L, 58.3, 0.15) &&
+    near(M.dimVal(applyR(p, r), p.dims[0]), 20, 0.15) &&
+    near(M.dimVal(applyR(p, r), p.dims[1]), 50, 0.15),
+  'пара ↔+↕: ↔ 20 при ↕ 50 → сторона 58,3 и угол',
+  r
+);
+p = {
+  segs: [20, 30],
+  bends: [{ a: 90, d: 1 }],
+  paint: 1,
+  rot: 0,
+  dims: [
+    { a: 0, b: 1, ax: 'h' },
+    { a: 0, b: 1, ax: 'v' },
+  ],
+};
 r = M.dimSolve(p, p.dims[1], 20);
-ok(r && r.j === 0 && r.k === -1 && near(r.L, 28.3, .001) && near(r.A, 45, .001), 'пара на первой стороне: 20 × 20 → 28,3 мм, вид 45°', r);
-p = { segs: [10, 20, 30], bends: [{ a: 90, d: 1 }, { a: 90, d: 1 }], dims: [{ a: 3, b: 1, ax: 'x' }, { a: 0, b: 9, ax: 'h' }, { a: 1, b: 1, ax: 'v' }, null, { a: 0, b: 3, ax: 'd', s: 2 }] };
+ok(
+  r && r.j === 0 && r.k === -1 && near(r.L, 28.3, 0.001) && near(r.A, 45, 0.001),
+  'пара на первой стороне: 20 × 20 → 28,3 мм, вид 45°',
+  r
+);
+p = {
+  segs: [10, 20, 30],
+  bends: [
+    { a: 90, d: 1 },
+    { a: 90, d: 1 },
+  ],
+  dims: [
+    { a: 3, b: 1, ax: 'x' },
+    { a: 0, b: 9, ax: 'h' },
+    { a: 1, b: 1, ax: 'v' },
+    null,
+    { a: 0, b: 3, ax: 'd', s: 2 },
+  ],
+};
 M.fixDims(p);
-ok(eq(p.dims, [{ a: 1, b: 3, ax: 'h' }, { a: 0, b: 3, ax: 'd', s: 2 }]), 'fixDims: точки по порядку, неверные убраны', p.dims);
-M.dimShift(p, (k, ty) => ty >= 2 ? (k === 1 ? null : k > 1 ? k - 1 : k) : (k > 1 ? k - 1 : k));
-ok(eq(p.dims, [{ a: 1, b: 2, ax: 'h' }, { a: 0, b: 2, ax: 'd', s: 1 }]), 'dimShift: удалили сторону 2 — номера сдвинулись', p.dims);
+ok(
+  eq(p.dims, [
+    { a: 1, b: 3, ax: 'h' },
+    { a: 0, b: 3, ax: 'd', s: 2 },
+  ]),
+  'fixDims: точки по порядку, неверные убраны',
+  p.dims
+);
+M.dimShift(p, (k, ty) => (ty >= 2 ? (k === 1 ? null : k > 1 ? k - 1 : k) : k > 1 ? k - 1 : k));
+ok(
+  eq(p.dims, [
+    { a: 1, b: 2, ax: 'h' },
+    { a: 0, b: 2, ax: 'd', s: 1 },
+  ]),
+  'dimShift: удалили сторону 2 — номера сдвинулись',
+  p.dims
+);
 
 section('набросок пальцем');
-const L = []; for (let i = 0; i <= 50; i++) L.push([i * 4, 0]); for (let i = 1; i <= 50; i++) L.push([200, i * 4]);
+const L = [];
+for (let i = 0; i <= 50; i++) L.push([i * 4, 0]);
+for (let i = 1; i <= 50; i++) L.push([200, i * 4]);
 const sk = M.sketchRecognize(L);
-ok(sk && eq(sk.segs, [100, 100]) && eq(sk.bends, [{ a: 90, d: -1 }]) && sk.rot === 0, 'Г-линия → 2 стороны по 100, угол 90°', sk && [sk.segs, sk.bends, sk.rot]);
-ok(M.sketchRecognize([[0, 0], [5, 5]]) === null, 'слишком мелкий набросок → null');
+ok(
+  sk && eq(sk.segs, [100, 100]) && eq(sk.bends, [{ a: 90, d: -1 }]) && sk.rot === 0,
+  'Г-линия → 2 стороны по 100, угол 90°',
+  sk && [sk.segs, sk.bends, sk.rot]
+);
+ok(
+  M.sketchRecognize([
+    [0, 0],
+    [5, 5],
+  ]) === null,
+  'слишком мелкий набросок → null'
+);
 
 section('хранение и старые данные');
 ok(M.DATA_V === 2 && M.KEY === 'pellitilaus.v1', 'формат v2, ключ pellitilaus.v1');
 S.sheet = { w: 1250, l: 2500 };
-M.apply({ v: 1, coil: 1000, lang: 'ru', order: { head: { site: 'A' }, items: [{ prof: P('angle'), len: 1000, qty: 2 }] } });
-ok(S.sheet.w === 1000 && S.lang === 'ru' && S.order.id && S.order.createdAt && S.order.items[0].id && S.order.items[0].createdAt, 'миграция v1: coil → ширина листа, id и createdAt', S.sheet);
-const keep = { id: 'o1', createdAt: '2026-01-01T00:00:00Z', head: {}, items: [{ id: 'i1', createdAt: '2026-01-02T00:00:00Z', prof: P('z'), len: 1, qty: 1 }] };
+M.apply({
+  v: 1,
+  coil: 1000,
+  lang: 'ru',
+  order: { head: { site: 'A' }, items: [{ prof: P('angle'), len: 1000, qty: 2 }] },
+});
+ok(
+  S.sheet.w === 1000 &&
+    S.lang === 'ru' &&
+    S.order.id &&
+    S.order.createdAt &&
+    S.order.items[0].id &&
+    S.order.items[0].createdAt,
+  'миграция v1: coil → ширина листа, id и createdAt',
+  S.sheet
+);
+const keep = {
+  id: 'o1',
+  createdAt: '2026-01-01T00:00:00Z',
+  head: {},
+  items: [{ id: 'i1', createdAt: '2026-01-02T00:00:00Z', prof: P('z'), len: 1, qty: 1 }],
+};
 M.apply({ v: 2, order: keep, sheet: { w: 1500, l: 3000 } });
-ok(S.order.id === 'o1' && S.order.items[0].id === 'i1' && S.order.items[0].createdAt === '2026-01-02T00:00:00Z' && S.sheet.l === 3000, 'v2: id и createdAt сохраняются');
+ok(
+  S.order.id === 'o1' &&
+    S.order.items[0].id === 'i1' &&
+    S.order.items[0].createdAt === '2026-01-02T00:00:00Z' &&
+    S.sheet.l === 3000,
+  'v2: id и createdAt сохраняются'
+);
 const before = JSON.stringify(S.order);
-M.apply({ v: 99, order: { items: [] } }); M.apply(null);
+M.apply({ v: 99, order: { items: [] } });
+M.apply(null);
 ok(JSON.stringify(S.order) === before, 'неизвестная версия и пустые данные не трогают заказ');
 ok(M.dataObj().v === 2 && 'order' in M.dataObj() && 'lib' in M.dataObj(), 'dataObj: v 2, заказ и шаблоны');
-const sp = M.sanitizeProf({ segs: [-5, '20', 'x'], bends: [{ a: 300, d: -3 }, null], paint: 0, rot: 400, id: 'p', dims: [{ a: 0, b: 3, ax: 'v' }, { a: 0, b: 7 }] });
-ok(eq(sp, { key: '', name: '', segs: [0, 20, 0], bends: [{ a: 180, d: -1 }, { a: 90, d: 1 }], paint: 1, rot: 40, dims: [{ a: 0, b: 3, ax: 'v' }], id: 'p' }), 'sanitizeProf: мусор приводится к допустимому', sp);
+const sp = M.sanitizeProf({
+  segs: [-5, '20', 'x'],
+  bends: [{ a: 300, d: -3 }, null],
+  paint: 0,
+  rot: 400,
+  id: 'p',
+  dims: [
+    { a: 0, b: 3, ax: 'v' },
+    { a: 0, b: 7 },
+  ],
+});
+ok(
+  eq(sp, {
+    key: '',
+    name: '',
+    segs: [0, 20, 0],
+    bends: [
+      { a: 180, d: -1 },
+      { a: 90, d: 1 },
+    ],
+    paint: 1,
+    rot: 40,
+    dims: [{ a: 0, b: 3, ax: 'v' }],
+    id: 'p',
+  }),
+  'sanitizeProf: мусор приводится к допустимому',
+  sp
+);
 ok(M.sanitizeProf({ segs: [] }) === null && M.sanitizeItem({}) === null, 'пустой профиль или позиция → null');
-const si = M.sanitizeItem({ prof: P('angle'), len: '1200', qty: 0, color: 'RR 23', t: 'x', note: 'n'.repeat(300), id: 'i', createdAt: 'c' });
-ok(si.len === 1200 && si.qty === 1 && si.t === 0.5 && si.note.length === 200 && si.id === 'i' && si.createdAt === 'c', 'sanitizeItem: длина, мин. 1 шт, толщина по умолчанию, обрезка', si);
+const si = M.sanitizeItem({
+  prof: P('angle'),
+  len: '1200',
+  qty: 0,
+  color: 'RR 23',
+  t: 'x',
+  note: 'n'.repeat(300),
+  id: 'i',
+  createdAt: 'c',
+});
+ok(
+  si.len === 1200 && si.qty === 1 && si.t === 0.5 && si.note.length === 200 && si.id === 'i' && si.createdAt === 'c',
+  'sanitizeItem: длина, мин. 1 шт, толщина по умолчанию, обрезка',
+  si
+);
 
 section('группы деталей');
 {
-  const pa = P('angle'), pb = P('z');
-  S.order = { id: 'g0', createdAt: 'c', head: {}, groups: [{ id: 'gB', name: 'Ovet B', code: 'B', kind: 'open' }, { id: 'gK', name: 'Kulmat', code: '', kind: 'plain' }],
+  const pa = P('angle'),
+    pb = P('z');
+  S.order = {
+    id: 'g0',
+    createdAt: 'c',
+    head: {},
+    groups: [
+      { id: 'gB', name: 'Ovet B', code: 'B', kind: 'open' },
+      { id: 'gK', name: 'Kulmat', code: '', kind: 'plain' },
+    ],
     items: [
       { id: 'x1', prof: pb, len: 2000, qty: 1 },
       { id: 'x2', prof: pa, len: 980, qty: 1, g: 'gB', o: 12, side: 'Y' },
       { id: 'x3', prof: pa, len: 2100, qty: 1, g: 'gB', o: 12, side: 'V' },
       { id: 'x4', prof: pb, len: 2500, qty: 1, g: 'gK', o: 2 },
       { id: 'x5', prof: pa, len: 2100, qty: 1, g: 'gB', o: 3, side: 'O' },
-      { id: 'x6', prof: pa, len: 1, qty: 1, g: 'нет такой', o: 1 }] };
+      { id: 'x6', prof: pa, len: 1, qty: 1, g: 'нет такой', o: 1 },
+    ],
+  };
   const ord = M.orderedItems().map(e => e.it.id);
-  ok(eq(ord, ['x5', 'x3', 'x2', 'x4', 'x1', 'x6']), 'порядок: группы по порядку, проём, сторона V O Y A; без группы в конце', ord);
+  ok(
+    eq(ord, ['x5', 'x3', 'x2', 'x4', 'x1', 'x6']),
+    'порядок: группы по порядку, проём, сторона V O Y A; без группы в конце',
+    ord
+  );
   const it = id => S.order.items.find(x => x.id === id);
-  ok(M.itemLabel(it('x3')) === 'B12V' && M.itemLabel(it('x4')) === 'Kulmat 2' && M.itemLabel(it('x1')) === '' && M.itemLabel(it('x6')) === '',
-    'метки: B12V, Kulmat 2; без группы и с потерянной группой — пусто');
+  ok(
+    M.itemLabel(it('x3')) === 'B12V' &&
+      M.itemLabel(it('x4')) === 'Kulmat 2' &&
+      M.itemLabel(it('x1')) === '' &&
+      M.itemLabel(it('x6')) === '',
+    'метки: B12V, Kulmat 2; без группы и с потерянной группой — пусто'
+  );
   ok(M.grpNext('gB') === 13 && M.grpNext('gK') === 3 && M.grpNext('пусто') === 1, 'следующий номер проёма / детали');
   ok(M.sameProf(pa, JSON.parse(JSON.stringify(pa))) && !M.sameProf(pa, pb), 'одинаковая форма — точное сравнение');
-  const pa2 = JSON.parse(JSON.stringify(pa)); pa2.segs = pa2.segs.map(String);
+  const pa2 = JSON.parse(JSON.stringify(pa));
+  pa2.segs = pa2.segs.map(String);
   ok(M.sameProf(pa, pa2), 'одинаковая форма: число и строка «50» — одно и то же');
   ok(M.sameAs(pa, 'x5') === 'B12Y', 'подсказка «такой профиль уже есть»: первая метка в заказе', M.sameAs(pa, 'x5'));
-  const sg = M.sanitizeGroups([{ id: 'a', name: 'n'.repeat(80), code: ' A 1 2 3', kind: 'open' }, { id: 'a' }, null, { id: 5 }, { id: 'b', kind: 'x' }]);
-  ok(sg.length === 2 && sg[0].name.length === 60 && sg[0].code === 'A12' && sg[0].kind === 'open' && sg[1].kind === 'plain' && sg[1].createdAt,
-    'sanitizeGroups: дубли и мусор убраны, код ≤ 3 без пробелов', sg);
-  const si2 = M.sanitizeItem({ prof: pa, len: 1, qty: 1, g: 'gB', o: '7', side: 'O' }), si3 = M.sanitizeItem({ prof: pa, len: 1, qty: 1, g: '', o: 3, side: 'Q' });
-  ok(si2.g === 'gB' && si2.o === 7 && si2.side === 'O' && !('g' in si3) && !('o' in si3) && !('side' in si3), 'sanitizeItem: группа, проём и сторона сохраняются');
+  const sg = M.sanitizeGroups([
+    { id: 'a', name: 'n'.repeat(80), code: ' A 1 2 3', kind: 'open' },
+    { id: 'a' },
+    null,
+    { id: 5 },
+    { id: 'b', kind: 'x' },
+  ]);
+  ok(
+    sg.length === 2 &&
+      sg[0].name.length === 60 &&
+      sg[0].code === 'A12' &&
+      sg[0].kind === 'open' &&
+      sg[1].kind === 'plain' &&
+      sg[1].createdAt,
+    'sanitizeGroups: дубли и мусор убраны, код ≤ 3 без пробелов',
+    sg
+  );
+  const si2 = M.sanitizeItem({ prof: pa, len: 1, qty: 1, g: 'gB', o: '7', side: 'O' }),
+    si3 = M.sanitizeItem({ prof: pa, len: 1, qty: 1, g: '', o: 3, side: 'Q' });
+  ok(
+    si2.g === 'gB' && si2.o === 7 && si2.side === 'O' && !('g' in si3) && !('o' in si3) && !('side' in si3),
+    'sanitizeItem: группа, проём и сторона сохраняются'
+  );
   M.apply({ v: 2, order: JSON.parse(JSON.stringify(S.order)) });
-  ok(S.order.groups.length === 2 && it('x3').side === 'V' && it('x3').o === 12, 'apply: группы и метки переживают сохранение (без смены DATA_V)');
-  M.apply({ v: 2, order: { id: 'old', createdAt: 'c', head: {}, items: [{ id: 'q', createdAt: 'c', prof: pa, len: 1, qty: 1 }] } });
-  ok(!S.order.groups && M.orderedItems().length === 1 && M.itemLabel(S.order.items[0]) === '', 'старый заказ без групп открывается как раньше');
+  ok(
+    S.order.groups.length === 2 && it('x3').side === 'V' && it('x3').o === 12,
+    'apply: группы и метки переживают сохранение (без смены DATA_V)'
+  );
+  M.apply({
+    v: 2,
+    order: { id: 'old', createdAt: 'c', head: {}, items: [{ id: 'q', createdAt: 'c', prof: pa, len: 1, qty: 1 }] },
+  });
+  ok(
+    !S.order.groups && M.orderedItems().length === 1 && M.itemLabel(S.order.items[0]) === '',
+    'старый заказ без групп открывается как раньше'
+  );
 }
 
 section('стык длинной детали в группе');
-S.order = { id: 'j', createdAt: 'c', head: {}, groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }], items: [{ id: 'j1', prof: P('angle'), len: 3400, qty: 1, g: 'g', o: 12, side: 'V' }] };
+S.order = {
+  id: 'j',
+  createdAt: 'c',
+  head: {},
+  groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }],
+  items: [{ id: 'j1', prof: P('angle'), len: 3400, qty: 1, g: 'g', o: 12, side: 'V' }],
+};
 ok(M.partLabels(S.order.items[0], 2) === 'A12V/1, A12V/2', 'метки частей A12V/1, A12V/2');
 S.order.items.push({ id: 'j2', prof: P('angle'), len: 600, qty: 1, g: 'g', o: 12, side: 'V' });
-ok(M.itemLabel(S.order.items[0]) === 'A12V/1' && M.itemLabel(S.order.items[1]) === 'A12V/2', 'одна сторона двумя деталями: A12V/1, A12V/2');
+ok(
+  M.itemLabel(S.order.items[0]) === 'A12V/1' && M.itemLabel(S.order.items[1]) === 'A12V/2',
+  'одна сторона двумя деталями: A12V/1, A12V/2'
+);
 ok(M.partLabels(S.order.items[0], 2) === 'A12V/1.1, A12V/1.2', 'часть стороны, ещё и поделённая: A12V/1.1, A12V/1.2');
-ok(M.sheetOf({ w: 1250, l: 2500, ov: 150 }).ov === 150 && !('ov' in M.sheetOf({ w: 1250, l: 2500 })) && !('ov' in M.sheetOf({ w: 1, l: 1, ov: -5 })), 'sheetOf: нахлёст сохраняется, мусор — нет');
-M.apply({ v: 2, sheet: { w: 1250, l: 2500, ov: 250 } }); ok(S.sheet.ov === 250, 'apply: нахлёст из сохранённого');
+ok(
+  M.sheetOf({ w: 1250, l: 2500, ov: 150 }).ov === 150 &&
+    !('ov' in M.sheetOf({ w: 1250, l: 2500 })) &&
+    !('ov' in M.sheetOf({ w: 1, l: 1, ov: -5 })),
+  'sheetOf: нахлёст сохраняется, мусор — нет'
+);
+M.apply({ v: 2, sheet: { w: 1250, l: 2500, ov: 250 } });
+ok(S.sheet.ov === 250, 'apply: нахлёст из сохранённого');
 S.sheet = { w: 1250, l: 2500 };
 
 section('лист заказа по формам');
 {
-  const a = P('angle'), z = P('z');
-  S.order = { id: 's', createdAt: 'c', head: {}, groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }], items: [
-    { id: 's1', prof: a, len: 2100, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'V' },
-    { id: 's2', prof: z, len: 980, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'Y' },
-    { id: 's3', prof: JSON.parse(JSON.stringify(a)), len: 2080, qty: 1, color: 'ral 9010 ', t: 0.5, g: 'g', o: 2, side: 'V' },
-    { id: 's4', prof: a, len: 2100, qty: 1, color: 'RAL 9006', t: 0.5, g: 'g', o: 2, side: 'O' },
-    { id: 's5', prof: a, len: 2500, qty: 3, color: 'RAL 9010', t: 0.5 }] };
+  const a = P('angle'),
+    z = P('z');
+  S.order = {
+    id: 's',
+    createdAt: 'c',
+    head: {},
+    groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }],
+    items: [
+      { id: 's1', prof: a, len: 2100, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'V' },
+      { id: 's2', prof: z, len: 980, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'Y' },
+      {
+        id: 's3',
+        prof: JSON.parse(JSON.stringify(a)),
+        len: 2080,
+        qty: 1,
+        color: 'ral 9010 ',
+        t: 0.5,
+        g: 'g',
+        o: 2,
+        side: 'V',
+      },
+      { id: 's4', prof: a, len: 2100, qty: 1, color: 'RAL 9006', t: 0.5, g: 'g', o: 2, side: 'O' },
+      { id: 's5', prof: a, len: 2500, qty: 3, color: 'RAL 9010', t: 0.5 },
+    ],
+  };
   const sl = M.shapeList();
-  ok(sl.length === 3 && eq(sl[0].items.map(e => e.ref), ['A1V', 'A2V', '#5']) && eq(sl[1].items.map(e => e.ref), ['A1Y']) && eq(sl[2].items.map(e => e.ref), ['A2O']),
-    'одинаковые сечение + цвет + толщина — одна форма; другой цвет — своя форма; без метки — #№', sl.map(s => s.items.map(e => e.ref)));
-  ok(M.shapeSheets(sl[0]) === Math.ceil(2 / 12 + 3 / 12 - 1e-9) && M.totals().sheets === 2, 'листы по форме: доли складываются; итог — раскрой (RAL 9010 и 9006 — 2 листа)', M.totals());
+  ok(
+    sl.length === 3 &&
+      eq(
+        sl[0].items.map(e => e.ref),
+        ['A1V', 'A2V', '#5']
+      ) &&
+      eq(
+        sl[1].items.map(e => e.ref),
+        ['A1Y']
+      ) &&
+      eq(
+        sl[2].items.map(e => e.ref),
+        ['A2O']
+      ),
+    'одинаковые сечение + цвет + толщина — одна форма; другой цвет — своя форма; без метки — #№',
+    sl.map(s => s.items.map(e => e.ref))
+  );
+  ok(
+    M.shapeSheets(sl[0]) === Math.ceil(2 / 12 + 3 / 12 - 1e-9) && M.totals().sheets === 2,
+    'листы по форме: доли складываются; итог — раскрой (RAL 9010 и 9006 — 2 листа)',
+    M.totals()
+  );
 }
 
 section('материал');
 {
-  ok(M.matKey('Maalattu teräs') === 'paint' && M.matKey(' алюминий ') === 'alu' && M.matKey('Galvanised steel') === 'galv' && M.matKey('Corten') === 'Corten' && M.matKey('') === '',
-    'материал: название на любом языке → ключ, своё — текстом');
-  ok(M.matName('aluChk', 'fi') === 'Alumiini kyynellevy' && M.matName('Corten', 'ru') === 'Corten' && M.matName('', 'fi') === '', 'материал: название на языке листа');
-  ok(['ru', 'en', 'fi'].every(l => Object.keys(M.MATS).every(k => M.MATS[k][l])), 'материалы на трёх языках');
-  const si = M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1, mat: 'Alumiini' }), s0 = M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1 });
+  ok(
+    M.matKey('Maalattu teräs') === 'paint' &&
+      M.matKey(' алюминий ') === 'alu' &&
+      M.matKey('Galvanised steel') === 'galv' &&
+      M.matKey('Corten') === 'Corten' &&
+      M.matKey('') === '',
+    'материал: название на любом языке → ключ, своё — текстом'
+  );
+  ok(
+    M.matName('aluChk', 'fi') === 'Alumiini kyynellevy' &&
+      M.matName('Corten', 'ru') === 'Corten' &&
+      M.matName('', 'fi') === '',
+    'материал: название на языке листа'
+  );
+  ok(
+    ['ru', 'en', 'fi'].every(l => Object.keys(M.MATS).every(k => M.MATS[k][l])),
+    'материалы на трёх языках'
+  );
+  const si = M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1, mat: 'Alumiini' }),
+    s0 = M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1 });
   ok(si.mat === 'alu' && !('mat' in s0), 'sanitizeItem: материал ключом, старые позиции без материала');
-  ok(near(M.itemCalc({ prof: P('angle'), len: 1000, qty: 1, t: 1, mat: 'alu' }).kg, 0.1 * 1 * 2.7), 'вес алюминия — по его плотности');
+  ok(
+    near(M.itemCalc({ prof: P('angle'), len: 1000, qty: 1, t: 1, mat: 'alu' }).kg, 0.1 * 1 * 2.7),
+    'вес алюминия — по его плотности'
+  );
 }
 section('раскрой листа');
 {
   // проверка схемы: детали внутри листа и не налезают друг на друга
-  const sane = ns => ns.sheets.every(sh => { const r = [];
-    sh.strips.forEach(st => st.pcs.forEach(p => r.push([p.x, st.y, p.x + p.len, st.y + p.h])));
-    return r.every(a => a[0] >= -1e-6 && a[1] >= -1e-6 && a[2] <= sh.SL + 1e-6 && a[3] <= sh.SS + 1e-6) &&
-      r.every((a, i) => r.every((b, j) => i >= j || a[2] <= b[0] + 1e-6 || b[2] <= a[0] + 1e-6 || a[3] <= b[1] + 1e-6 || b[3] <= a[1] + 1e-6)) });
+  const sane = ns =>
+    ns.sheets.every(sh => {
+      const r = [];
+      sh.strips.forEach(st => st.pcs.forEach(p => r.push([p.x, st.y, p.x + p.len, st.y + p.h])));
+      return (
+        r.every(a => a[0] >= -1e-6 && a[1] >= -1e-6 && a[2] <= sh.SL + 1e-6 && a[3] <= sh.SS + 1e-6) &&
+        r.every((a, i) =>
+          r.every(
+            (b, j) => i >= j || a[2] <= b[0] + 1e-6 || b[2] <= a[0] + 1e-6 || a[3] <= b[1] + 1e-6 || b[3] <= a[1] + 1e-6
+          )
+        )
+      );
+    });
   const cnt = ns => ns.sheets.reduce((a, sh) => a + sh.strips.reduce((b, st) => b + st.pcs.length, 0), 0);
   S.sheet = { w: 1250, l: 2500 };
   S.order = { items: [{ id: 'n1', prof: P('angle'), len: 2500, qty: 12, color: 'RAL 9002', t: 0.5 }] };
   let ns = M.nestOrder();
-  ok(ns.sheets.length === 1 && cnt(ns) === 12 && near(ns.waste, 4) && sane(ns), '12 уголков 100×2500 — один лист, отход 4 %', ns.waste);
+  ok(
+    ns.sheets.length === 1 && cnt(ns) === 12 && near(ns.waste, 4) && sane(ns),
+    '12 уголков 100×2500 — один лист, отход 4 %',
+    ns.waste
+  );
   S.order = { items: [{ id: 'n1', prof: P('angle'), len: 2500, qty: 13, color: 'RAL 9002', t: 0.5 }] };
   ok(M.nestOrder().sheets.length === 2, '13 уголков — 2 листа');
   // разные материалы / цвета / толщины не смешиваются на одном листе
-  S.order = { items: [{ id: 'a', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9002', t: 0.5, mat: 'paint' },
-    { id: 'b', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9002', t: 0.5, mat: 'alu' },
-    { id: 'c', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9006', t: 0.5, mat: 'paint' },
-    { id: 'd', prof: P('angle'), len: 1000, qty: 1, color: 'ral 9002 ', t: 0.5, mat: 'paint' }] };
+  S.order = {
+    items: [
+      { id: 'a', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9002', t: 0.5, mat: 'paint' },
+      { id: 'b', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9002', t: 0.5, mat: 'alu' },
+      { id: 'c', prof: P('angle'), len: 1000, qty: 1, color: 'RAL 9006', t: 0.5, mat: 'paint' },
+      { id: 'd', prof: P('angle'), len: 1000, qty: 1, color: 'ral 9002 ', t: 0.5, mat: 'paint' },
+    ],
+  };
   ns = M.nestOrder();
-  ok(ns.sheets.length === 3 && ns.sheets.every(sh => new Set(sh.strips.flatMap(st => st.pcs.map(p => JSON.stringify([p.it.mat, p.it.color.trim().toUpperCase()])))).size === 1),
-    'материал и цвет — отдельные листы (регистр и пробелы в цвете не важны)', ns.sheets.length);
+  ok(
+    ns.sheets.length === 3 &&
+      ns.sheets.every(
+        sh =>
+          new Set(sh.strips.flatMap(st => st.pcs.map(p => JSON.stringify([p.it.mat, p.it.color.trim().toUpperCase()]))))
+            .size === 1
+      ),
+    'материал и цвет — отдельные листы (регистр и пробелы в цвете не важны)',
+    ns.sheets.length
+  );
   // длинная деталь — части со своими метками, обрезки идут на другие позиции
-  S.order = { groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }], items: [
-    { id: 'p1', prof: P('angle'), len: 3400, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'V' },
-    { id: 'p2', prof: P('angle'), len: 600, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'Y' }] };
+  S.order = {
+    groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }],
+    items: [
+      { id: 'p1', prof: P('angle'), len: 3400, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'V' },
+      { id: 'p2', prof: P('angle'), len: 600, qty: 1, color: 'RAL 9010', t: 0.5, g: 'g', o: 1, side: 'Y' },
+    ],
+  };
   ns = M.nestOrder();
   const lbs = ns.sheets.flatMap(sh => sh.strips.flatMap(st => st.pcs.map(p => p.lb))).sort();
-  ok(ns.sheets.length === 1 && eq(lbs, ['A1V/1', 'A1V/2', 'A1Y']) && sane(ns) && eq([...ns.byItem.get('p1')], [1]), 'части стыка A1V/1, A1V/2 и A1Y на одном листе', lbs);
+  ok(
+    ns.sheets.length === 1 && eq(lbs, ['A1V/1', 'A1V/2', 'A1Y']) && sane(ns) && eq([...ns.byItem.get('p1')], [1]),
+    'части стыка A1V/1, A1V/2 и A1Y на одном листе',
+    lbs
+  );
   // 40 дверей × 3 наличника: всё разложено, листов не меньше площади и заметно меньше, чем по позициям
-  const it40 = [];for (let d = 1; d <= 40; d++) for (const [side, len] of [['V', 2100 + d % 3 * 10], ['O', 2100], ['Y', 980 + d % 4 * 20]]) it40.push({ id: 'd' + d + side, prof: P(side === 'Y' ? 'z' : 'angle'), len, qty: 1, color: 'RR20', t: 0.5, g: 'g', o: d, side });
+  const it40 = [];
+  for (let d = 1; d <= 40; d++)
+    for (const [side, len] of [
+      ['V', 2100 + (d % 3) * 10],
+      ['O', 2100],
+      ['Y', 980 + (d % 4) * 20],
+    ])
+      it40.push({
+        id: 'd' + d + side,
+        prof: P(side === 'Y' ? 'z' : 'angle'),
+        len,
+        qty: 1,
+        color: 'RR20',
+        t: 0.5,
+        g: 'g',
+        o: d,
+        side,
+      });
   S.order = { groups: [{ id: 'g', name: 'Ovet', code: 'A', kind: 'open' }], items: it40 };
-  ns = M.nestOrder();const need = Math.ceil(ns.used / (1250 * 2500));
-  ok(cnt(ns) === 120 && sane(ns) && ns.sheets.length >= need && ns.sheets.length <= need + 1, '40 дверей: 120 деталей, листов ≈ по площади', [ns.sheets.length, need, Math.round(ns.waste)]);
+  ns = M.nestOrder();
+  const need = Math.ceil(ns.used / (1250 * 2500));
+  ok(
+    cnt(ns) === 120 && sane(ns) && ns.sheets.length >= need && ns.sheets.length <= need + 1,
+    '40 дверей: 120 деталей, листов ≈ по площади',
+    [ns.sheets.length, need, Math.round(ns.waste)]
+  );
   // поворот: детали 1200 × 600 (короче ширины листа) — полосы поперёк, если так выгоднее
   const wide = { segs: [600], bends: [], paint: 1, rot: 0 };
   S.order = { items: [{ id: 'w', prof: wide, len: 1200, qty: 4, color: '', t: 0.5 }] };
-  ns = M.nestOrder();ok(ns.sheets.length === 1 && cnt(ns) === 4 && sane(ns), '4 детали 600×1200 — один лист (2 × 2)', ns.sheets.map(s => s.dir));
-  ok(M.nestPack([{ b: 1300, l: 1300, lb: 'x' }], 2500, 1250) === null, 'деталь не влезает ни так, ни повёрнутой → null');
-  S.order = { items: [{ id: 'e', prof: P('angle'), len: '', qty: 1 }] };ok(M.nestOrder().sheets.length === 0 && M.totals().unknown, 'без длины — не раскладывается, итог «≥»');
+  ns = M.nestOrder();
+  ok(
+    ns.sheets.length === 1 && cnt(ns) === 4 && sane(ns),
+    '4 детали 600×1200 — один лист (2 × 2)',
+    ns.sheets.map(s => s.dir)
+  );
+  ok(
+    M.nestPack([{ b: 1300, l: 1300, lb: 'x' }], 2500, 1250) === null,
+    'деталь не влезает ни так, ни повёрнутой → null'
+  );
+  S.order = { items: [{ id: 'e', prof: P('angle'), len: '', qty: 1 }] };
+  ok(M.nestOrder().sheets.length === 0 && M.totals().unknown, 'без длины — не раскладывается, итог «≥»');
 }
 
 section('2.0.0: самая длинная сторона на месте при смене угла');
@@ -270,73 +827,161 @@ section('2.0.0: самая длинная сторона на месте при 
   // порог 40 / 160 / 40, rot 45 — длинная сторона (160) идёт под 45° + поворот первого гиба
   const p = { segs: [40, 160, 40], bends: B([135, 135], [-1, -1]), paint: 1, rot: 45 };
   ok(M.longIdx(p) === 1 && near(M.dirOf(p, 1), 0), 'направление длинной стороны: 45 − 45 = 0°', M.dirOf(p, 1));
-  M.keepLong(p, () => { p.bends[0].a = 90; });
-  ok(near(M.dirOf(p, 1), 0) && near(p.rot, 90), 'угол 135 → 90: длинная сторона та же, поворачивается короткая (rot 90)', p.rot);
-  M.keepLong(p, () => { p.bends[1].a = 120; });
+  M.keepLong(p, () => {
+    p.bends[0].a = 90;
+  });
+  ok(
+    near(M.dirOf(p, 1), 0) && near(p.rot, 90),
+    'угол 135 → 90: длинная сторона та же, поворачивается короткая (rot 90)',
+    p.rot
+  );
+  M.keepLong(p, () => {
+    p.bends[1].a = 120;
+  });
   ok(near(p.rot, 90), 'угол после длинной стороны: rot не меняется', p.rot);
-  M.keepLong(p, () => { p.bends[0].d *= -1; });
-  ok(near(((M.dirOf(p, 1) % 360) + 360) % 360, 0) && near(p.rot, 270), 'направление гиба ↶/↷: длинная сторона та же', p.rot);
+  M.keepLong(p, () => {
+    p.bends[0].d *= -1;
+  });
+  ok(
+    near(((M.dirOf(p, 1) % 360) + 360) % 360, 0) && near(p.rot, 270),
+    'направление гиба ↶/↷: длинная сторона та же',
+    p.rot
+  );
   const q = { segs: [100, 20], bends: B([90], [1]), paint: 1, rot: 10 };
-  M.keepLong(q, () => { q.bends[0].a = 45; });
+  M.keepLong(q, () => {
+    q.bends[0].a = 45;
+  });
   ok(near(q.rot, 10), 'длинная сторона первая — rot как был', q.rot);
   const r = { segs: [50, 50], bends: B([90], [1]), paint: 1, rot: 0 };
   ok(M.longIdx(r) === 0, 'при равных — первая');
-  M.keepLong(r, () => { r.segs[1] = 80; });
+  M.keepLong(r, () => {
+    r.segs[1] = 80;
+  });
   ok(near(r.rot, 0), 'длина стороны вид не крутит', r.rot);
   // загиб в начале: при перевороте ⇅ основная часть не прыгает
   const h = { segs: [10, 100, 30], bends: B([0, 90], [1, 1]), paint: 1, rot: 180 };
-  const d0 = M.dirOf(h, 1);M.keepLong(h, () => { h.bends[0].d *= -1; });
-  ok(near(((M.dirOf(h, 1) - d0) % 360 + 360) % 360, 0), 'загиб ⇅: длинная сторона та же', h.rot);
+  const d0 = M.dirOf(h, 1);
+  M.keepLong(h, () => {
+    h.bends[0].d *= -1;
+  });
+  ok(near((((M.dirOf(h, 1) - d0) % 360) + 360) % 360, 0), 'загиб ⇅: длинная сторона та же', h.rot);
 }
 
 section('2.0.0: чертёж на экране — выделение, тонкая окраска, заданный масштаб');
 {
-  const p = { segs: [50, 100, 50], bends: [{ a: 90, d: 1 }, { a: 90, d: 1 }], paint: 1, rot: 0 };
+  const p = {
+    segs: [50, 100, 50],
+    bends: [
+      { a: 90, d: 1 },
+      { a: 90, d: 1 },
+    ],
+    paint: 1,
+    rot: 0,
+  };
   const o = {};
   const s1 = M.svgProfile(p, 300, 200, { ...M.scrSvg, hl: 1, out: o });
-  ok(s1.includes('stroke:var(--sel);stroke-width:16') && s1.includes('stroke:var(--sel);stroke-width:3') && s1.includes('stroke-width:1.8;stroke-linecap'),
-    'выделение синее (ореол + линия), окраска 1,8 px');
+  ok(
+    s1.includes('stroke:var(--sel);stroke-width:16') &&
+      s1.includes('stroke:var(--sel);stroke-width:3') &&
+      s1.includes('stroke-width:1.8;stroke-linecap'),
+    'выделение синее (ореол + линия), окраска 1,8 px'
+  );
   ok(o.S && o.S.length === 3 && o.V.length === 4, 'out: вершины и отрезки сторон на экране');
-  const f = {}, s2 = M.svgProfile(p, 300, 200, { ...M.pageSvg, fix: { k: 2, ox: 10, oy: 150 }, out: f });
-  ok(near(f.V[0][0], 10) && near(f.V[0][1], 150) && near(f.V[1][0], 110) && near(f.V[2][1], -50), 'fix: масштаб и начало заданы снаружи', f.V);
+  const f = {},
+    s2 = M.svgProfile(p, 300, 200, { ...M.pageSvg, fix: { k: 2, ox: 10, oy: 150 }, out: f });
+  ok(
+    near(f.V[0][0], 10) && near(f.V[0][1], 150) && near(f.V[1][0], 110) && near(f.V[2][1], -50),
+    'fix: масштаб и начало заданы снаружи',
+    f.V
+  );
   const s3 = M.svgProfile(p, 300, 200, { ...M.pageSvg, hl: 1 });
-  ok(s3.includes('stroke:var(--hv);stroke-width:12') && !s3.includes('--sel'), 'без selc — прежний вид (лист заказа не меняется)');
+  ok(
+    s3.includes('stroke:var(--hv);stroke-width:12') && !s3.includes('--sel'),
+    'без selc — прежний вид (лист заказа не меняется)'
+  );
 }
 
 // пределы чисел (dev/SECURITY.md): огромные числа из PDF не подвешивают приложение
 {
   const big = M.sanitizeItem({ prof: { segs: [1e9, 50], bends: [{ a: 90, d: 1 }] }, len: 1e15, qty: 1e9, t: 99 });
-  ok(big.len === 30000 && big.qty === 999 && big.t === 5 && big.prof.segs[0] === 3000, 'sanitizeItem: пределы длины, шт, толщины, стороны');
+  ok(
+    big.len === 30000 && big.qty === 999 && big.t === 5 && big.prof.segs[0] === 3000,
+    'sanitizeItem: пределы длины, шт, толщины, стороны'
+  );
   ok(M.sanitizeItem({ prof: P('angle'), len: 1000, qty: 1, t: 0 }).t === 0.5, 'толщина 0 → 0,5');
   ok(M.splitLen(40000) === null && M.splitLen(30000) !== null, 'splitLen: длиннее 30 м — не считается');
-  const t0 = Date.now(); M.itemCalc && M.itemCalc({ prof: P('angle'), len: 1e15, qty: 1 }); ok(Date.now() - t0 < 200, 'itemCalc с огромной длиной не зависает');
+  const t0 = Date.now();
+  M.itemCalc && M.itemCalc({ prof: P('angle'), len: 1e15, qty: 1 });
+  ok(Date.now() - t0 < 200, 'itemCalc с огромной длиной не зависает');
 }
 
 // 2.1.4 (этап 1.1, шаг 2): защита от потери данных — формат хранилища, даты шаблонов, позиция в правке
 section('2.1.4: storeCheck, isoDate, tplDates, editPos');
 {
-  const FX = path.join(ROOT, 'dev', 'fixtures'), fx = n => JSON.parse(fs.readFileSync(path.join(FX, n), 'utf8'));
+  const FX = path.join(ROOT, 'dev', 'fixtures'),
+    fx = n => JSON.parse(fs.readFileSync(path.join(FX, n), 'utf8'));
   // постоянные образцы старых данных (v:1 и v:2, записанные 1.19.1) открываются без блокировки
-  for (const n of ['seed.json', 'storage-v2-1.19.1.json', 'storage-v1.json']) ok(M.storeCheck(fx(n)) === '', 'storeCheck: образец открывается — ' + n);
+  for (const n of ['seed.json', 'storage-v2-1.19.1.json', 'storage-v1.json'])
+    ok(M.storeCheck(fx(n)) === '', 'storeCheck: образец открывается — ' + n);
   const P2 = { segs: [50, 50], bends: [{ a: 90, d: 1 }] };
   const base = () => ({ v: 2, order: { head: {}, items: [{ prof: { ...P2 }, len: 1000 }] } });
   ok(M.storeCheck({ v: 2 }) === '', 'storeCheck: без необязательных полей — можно');
   ok(M.storeCheck(base()) === '', 'storeCheck: заказ без групп, id, дат, материала — можно');
-  ok(M.storeCheck({ v: 3 }) === 'newer' && M.storeCheck({ v: 99, x: 1 }) === 'newer', 'storeCheck: v новее DATA_V → newer');
-  const bad = [null, [], 'x', 5, {}, { v: '2' }, { v: 0 }, { v: 2.5 }, { v: -1 }, { v: 2, order: 'x' }, { v: 2, order: { items: [] } },
-    { v: 2, order: { head: {}, items: {} } }, { v: 2, order: { head: {}, items: [null] } }, { v: 2, order: { head: {}, items: [{ len: 1 }] } },
-    { v: 2, order: { head: {}, items: [{ prof: { segs: [], bends: [] } }] } }, { v: 2, order: { head: {}, items: [{ prof: { segs: [50] } }] } },
-    { v: 2, order: { head: {}, items: [{ prof: { segs: [50, 50], bends: [null] } }] } }, { v: 2, order: { head: {}, items: [], groups: [null] } },
-    { v: 2, lib: [null] }, { v: 2, lib: {} }, { v: 2, prof: { segs: 'x' } }, { v: 2, item: [] }, { v: 2, price: 'x' }];
+  ok(
+    M.storeCheck({ v: 3 }) === 'newer' && M.storeCheck({ v: 99, x: 1 }) === 'newer',
+    'storeCheck: v новее DATA_V → newer'
+  );
+  const bad = [
+    null,
+    [],
+    'x',
+    5,
+    {},
+    { v: '2' },
+    { v: 0 },
+    { v: 2.5 },
+    { v: -1 },
+    { v: 2, order: 'x' },
+    { v: 2, order: { items: [] } },
+    { v: 2, order: { head: {}, items: {} } },
+    { v: 2, order: { head: {}, items: [null] } },
+    { v: 2, order: { head: {}, items: [{ len: 1 }] } },
+    { v: 2, order: { head: {}, items: [{ prof: { segs: [], bends: [] } }] } },
+    { v: 2, order: { head: {}, items: [{ prof: { segs: [50] } }] } },
+    { v: 2, order: { head: {}, items: [{ prof: { segs: [50, 50], bends: [null] } }] } },
+    { v: 2, order: { head: {}, items: [], groups: [null] } },
+    { v: 2, lib: [null] },
+    { v: 2, lib: {} },
+    { v: 2, prof: { segs: 'x' } },
+    { v: 2, item: [] },
+    { v: 2, price: 'x' },
+  ];
   bad.forEach((d, i) => ok(M.storeCheck(d) === 'bad', 'storeCheck: повреждено → bad #' + i, d));
   // одна плохая позиция среди хороших — плохо всё (без молчаливого удаления)
-  const mix = base(); mix.order.items.push(null); ok(M.storeCheck(mix) === 'bad', 'storeCheck: частично повреждённое — bad целиком');
+  const mix = base();
+  mix.order.items.push(null);
+  ok(M.storeCheck(mix) === 'bad', 'storeCheck: частично повреждённое — bad целиком');
 
-  ok(M.isoDate('2026-01-02T03:04:05.000Z') === '2026-01-02T03:04:05.000Z' && M.isoDate('2026-01-02T03:04+02:00') !== '', 'isoDate: ISO с поясом — как есть');
-  for (const v of ['', 'eilen', '2026-01-02', '2026-13-45T99:99:99Z', 12345, null, undefined, {}, '2026-01-02T03:04:05.000Z'.padEnd(41, 'Z')])
+  ok(
+    M.isoDate('2026-01-02T03:04:05.000Z') === '2026-01-02T03:04:05.000Z' && M.isoDate('2026-01-02T03:04+02:00') !== '',
+    'isoDate: ISO с поясом — как есть'
+  );
+  for (const v of [
+    '',
+    'eilen',
+    '2026-01-02',
+    '2026-13-45T99:99:99Z',
+    12345,
+    null,
+    undefined,
+    {},
+    '2026-01-02T03:04:05.000Z'.padEnd(41, 'Z'),
+  ])
     ok(M.isoDate(v) === '', 'isoDate: не дата → пусто', v);
 
-  const C = '2025-01-01T00:00:00.000Z', U = '2025-02-02T00:00:00.000Z', old = { id: 'o', createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-02-01T00:00:00.000Z' };
+  const C = '2025-01-01T00:00:00.000Z',
+    U = '2025-02-02T00:00:00.000Z',
+    old = { id: 'o', createdAt: '2024-01-01T00:00:00.000Z', updatedAt: '2024-02-01T00:00:00.000Z' };
   const t0 = new Date().toISOString();
   let p = M.tplDates({ id: 'n' }, { createdAt: C, updatedAt: U }, null);
   ok(p.id === 'n' && p.createdAt === C && p.updatedAt === U, 'tplDates: id и даты из файла', p);
@@ -345,7 +990,11 @@ section('2.1.4: storeCheck, isoDate, tplDates, editPos');
   p = M.tplDates({ id: 'n' }, { createdAt: 'eilen', updatedAt: 5 }, null);
   ok(p.createdAt >= t0 && p.updatedAt === p.createdAt, 'tplDates: неверные даты — время импорта', p);
   p = M.tplDates({}, {}, old);
-  ok(p.id === 'o' && p.createdAt === old.createdAt && p.updatedAt >= t0, 'tplDates: замена файлом без id и дат — id и createdAt прежнего', p);
+  ok(
+    p.id === 'o' && p.createdAt === old.createdAt && p.updatedAt >= t0,
+    'tplDates: замена файлом без id и дат — id и createdAt прежнего',
+    p
+  );
   p = M.tplDates({ id: 'f' }, { createdAt: C, updatedAt: U }, old);
   ok(p.id === 'f' && p.createdAt === C && p.updatedAt === U, 'tplDates: замена файлом с id и датами — всё из файла', p);
   p = M.tplDates({ id: 'f' }, {}, old);
@@ -353,33 +1002,64 @@ section('2.1.4: storeCheck, isoDate, tplDates, editPos');
 
   const keep = { o: S.order, e: S.editId };
   S.order = { items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] };
-  S.editId = 'b'; ok(M.editPos() === 1, 'editPos: по id');
-  S.order.items.unshift({ id: 'z' }); ok(M.editPos() === 2, 'editPos: копия перед — номер сдвинулся, id тот же');
-  S.editId = 'q'; ok(M.editPos() === -1, 'editPos: нет такой позиции → −1');
-  S.order.items.push({ id: 'a' }); S.editId = 'a'; ok(M.editPos() === -1, 'editPos: id повторяется → −1 (ничего не перезаписывать)');
-  S.editId = null; ok(M.editPos() === -1, 'editPos: не в правке → −1');
-  S.order = keep.o; S.editId = keep.e;
+  S.editId = 'b';
+  ok(M.editPos() === 1, 'editPos: по id');
+  S.order.items.unshift({ id: 'z' });
+  ok(M.editPos() === 2, 'editPos: копия перед — номер сдвинулся, id тот же');
+  S.editId = 'q';
+  ok(M.editPos() === -1, 'editPos: нет такой позиции → −1');
+  S.order.items.push({ id: 'a' });
+  S.editId = 'a';
+  ok(M.editPos() === -1, 'editPos: id повторяется → −1 (ничего не перезаписывать)');
+  S.editId = null;
+  ok(M.editPos() === -1, 'editPos: не в правке → −1');
+  S.order = keep.o;
+  S.editId = keep.e;
 }
 
 // замечания аудита шага 2: календарные даты, order.sample, группы при загрузке своих данных
 section('2.1.4: аудит — isoDate по календарю, order.sample, группы без потерь');
 {
-  for (const v of ['2026-02-31T12:00:00Z', '2025-02-29T00:00:00Z', '2026-04-31T00:00:00Z', '2026-00-10T00:00:00Z', '2026-01-10T24:00:00Z',
-    '2026-01-10T23:60:00Z', '2026-01-10T23:59:60Z', '2026-01-10T10:00:00+24:00', '2026-01-10T10:00:00+05:60'])
+  for (const v of [
+    '2026-02-31T12:00:00Z',
+    '2025-02-29T00:00:00Z',
+    '2026-04-31T00:00:00Z',
+    '2026-00-10T00:00:00Z',
+    '2026-01-10T24:00:00Z',
+    '2026-01-10T23:60:00Z',
+    '2026-01-10T23:59:60Z',
+    '2026-01-10T10:00:00+24:00',
+    '2026-01-10T10:00:00+05:60',
+  ])
     ok(M.isoDate(v) === '', 'isoDate: невозможная дата или время → пусто', v);
-  for (const v of ['2024-02-29T12:00:00Z', '2000-02-29T00:00:00.000Z', '2026-12-31T23:59:59.999Z', '2026-06-15T08:30:00+03:00',
-    '2026-06-15T08:30-05:30', new Date(Date.UTC(2026, 1, 28, 23, 59, 59, 999)).toISOString(), new Date().toISOString()])
+  for (const v of [
+    '2024-02-29T12:00:00Z',
+    '2000-02-29T00:00:00.000Z',
+    '2026-12-31T23:59:59.999Z',
+    '2026-06-15T08:30:00+03:00',
+    '2026-06-15T08:30-05:30',
+    new Date(Date.UTC(2026, 1, 28, 23, 59, 59, 999)).toISOString(),
+    new Date().toISOString(),
+  ])
     ok(M.isoDate(v) === v, 'isoDate: корректная дата — как есть', v);
-  ok(M.isoDate('1900-02-29T00:00:00Z') === '' && M.isoDate('2100-02-28T00:00:00Z') !== '', 'isoDate: 1900 и 2100 не високосные');
+  ok(
+    M.isoDate('1900-02-29T00:00:00Z') === '' && M.isoDate('2100-02-28T00:00:00Z') !== '',
+    'isoDate: 1900 и 2100 не високосные'
+  );
 
   const o = (extra, groups) => ({ v: 2, order: { head: {}, items: [], ...(groups ? { groups } : {}), ...extra } });
   for (const v of [true, false]) ok(M.storeCheck(o({ sample: v })) === '', 'storeCheck: sample — boolean', v);
   ok(M.storeCheck(o({})) === '', 'storeCheck: без sample');
-  for (const v of ['false', 'true', 0, 1, null, {}, []]) ok(M.storeCheck(o({ sample: v })) === 'bad', 'storeCheck: sample не boolean → bad', v);
+  for (const v of ['false', 'true', 0, 1, null, {}, []])
+    ok(M.storeCheck(o({ sample: v })) === 'bad', 'storeCheck: sample не boolean → bad', v);
   const g = i => ({ id: 'g' + i, createdAt: 'c', name: 'G' + i, code: '', kind: 'plain' });
   ok(M.storeCheck(o({}, [g(1), g(2)])) === '', 'storeCheck: группы с разными id');
   ok(M.storeCheck(o({}, [g(1), { name: 'без id' }])) === 'bad', 'storeCheck: группа без id → bad');
-  ok(M.storeCheck(o({}, [g(1), { ...g(2), id: '' }])) === 'bad' && M.storeCheck(o({}, [g(1), { ...g(2), id: 5 }])) === 'bad', 'storeCheck: id группы пустой или не строка → bad');
+  ok(
+    M.storeCheck(o({}, [g(1), { ...g(2), id: '' }])) === 'bad' &&
+      M.storeCheck(o({}, [g(1), { ...g(2), id: 5 }])) === 'bad',
+    'storeCheck: id группы пустой или не строка → bad'
+  );
   ok(M.storeCheck(o({}, [g(1), g(1)])) === 'bad', 'storeCheck: повторяющийся id группы → bad');
   const many = Array.from({ length: 201 }, (_, i) => g(i));
   ok(M.storeCheck(o({}, many)) === '', 'storeCheck: 201 группа — можно (интерфейс не ограничивает)');
@@ -387,11 +1067,31 @@ section('2.1.4: аудит — isoDate по календарю, order.sample, г
   // apply() своих данных: группы целиком — не обрезаются до 200, длинное название не укорачивается, ничего не дописывается в имя
   const keep = S.order;
   const long = { id: 'L', createdAt: 'c', name: 'n'.repeat(90), code: 'AB', kind: 'open', extra: 1 };
-  M.apply({ v: 2, order: { id: 'o', createdAt: 'c', head: {}, items: [{ id: 'i', createdAt: 'c', prof: { segs: [50, 50], bends: [{ a: 90, d: 1 }] }, len: 1, qty: 1, g: 'L' }], groups: [long, ...many] } });
-  ok(S.order.groups.length === 202 && S.order.groups[0].name.length === 90 && S.order.groups[0].extra === 1 && S.order.groups[201].id === 'g200',
-    'apply: 202 группы и длинное название сохраняются полностью', S.order.groups.length);
+  M.apply({
+    v: 2,
+    order: {
+      id: 'o',
+      createdAt: 'c',
+      head: {},
+      items: [{ id: 'i', createdAt: 'c', prof: { segs: [50, 50], bends: [{ a: 90, d: 1 }] }, len: 1, qty: 1, g: 'L' }],
+      groups: [long, ...many],
+    },
+  });
+  ok(
+    S.order.groups.length === 202 &&
+      S.order.groups[0].name.length === 90 &&
+      S.order.groups[0].extra === 1 &&
+      S.order.groups[201].id === 'g200',
+    'apply: 202 группы и длинное название сохраняются полностью',
+    S.order.groups.length
+  );
   M.apply({ v: 2, order: { head: {}, items: [], groups: [{ id: 'x', name: 'N' }] } });
-  ok(S.order.groups[0].id === 'x' && typeof S.order.groups[0].createdAt === 'string' && S.order.groups[0].createdAt.length > 0, 'apply: группе без даты выдаётся createdAt');
+  ok(
+    S.order.groups[0].id === 'x' &&
+      typeof S.order.groups[0].createdAt === 'string' &&
+      S.order.groups[0].createdAt.length > 0,
+    'apply: группе без даты выдаётся createdAt'
+  );
   // импорт PDF по-прежнему чистит группы (sanitizeGroups не менялся)
   ok(M.sanitizeGroups(many).length === 200, 'sanitizeGroups (импорт PDF): не больше 200, как было');
   S.order = keep;
