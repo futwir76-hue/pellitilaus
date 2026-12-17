@@ -81,7 +81,6 @@ const NAMES_OUT = [
   'scrSvg',
   'sample',
   'strictNum',
-  'partialNum',
   'profIssues',
   'itemIssues',
   'groupsIssues',
@@ -1125,10 +1124,7 @@ section('правила ввода и импорта (rules.js, этап 1.1, ш
     ['12abc', '1 500', '2,5,3', '', null, undefined, 'abc', '1e3', NaN, Infinity].every(v => isNaN(sn(v))),
     'strictNum: «12abc», «1 500», «2,5,3», пусто, не строка — не число'
   );
-  ok(
-    ['', '12', '12,', ',', '1.'].every(M.partialNum) && !['12a', '1 5', '-'].some(M.partialNum),
-    'partialNum: промежуточный набор'
-  );
+  ok(sn('12,') === 12 && sn(',5') === 0.5, 'strictNum: промежуточный набор «12,» — 12, «,5» — 0,5');
   const pa = P('angle');
   const it0 = { prof: pa, len: 1000, qty: 2, color: 'RAL 9002', t: 0.5, note: '' };
   const fs_ = l => l.map(x => x.f + ':' + x.k).join(',');

@@ -12,8 +12,6 @@ function strictNum(v) {
   const s = v.trim();
   return NUM_RE.test(s) ? parseFloat(s.replace(',', '.')) : NaN;
 }
-// промежуточный набор в поле, пока человек печатает: пусто, «12,», «,» — не ошибка (но и не число)
-const partialNum = v => /^\s*\d*[.,]?\d*\s*$/.test(String(v ?? ''));
 const isNone = v => v === undefined || v === null;
 const HEADK = ['site', 'client', 'contact', 'phone', 'date', 'note']; // = HEAD в ui/order.js (проверяет смоук-тест)
 const ITEMK = [
@@ -261,18 +259,18 @@ function tplFileIssues(d) {
   return out;
 }
 
-/* «Не хуже прежнего» (старые данные сверх пределов): правка заменяет запись before на now — можно, если у now нет
+/* «Не хуже прежнего» (старые данные сверх пределов): правка заменяет запись before на cur — можно, если у cur нет
    проблем, которых не было у before, и прежние не выросли. Внутри одного вида (поле + вид) значения сравниваются
    попарно по убыванию: сторона 5000 → 4000 можно, 5000 → 5100 нельзя, к одной стороне 5000 добавить вторую 4000 нельзя;
    текст 250 знаков → 240 можно. Проблемы без величины (не число, неверное значение) — только те же самые.
-   Возвращает проблемы now, которых нет у before. */
-function newIssues(now, before) {
+   Возвращает проблемы cur, которых нет у before. */
+function newIssues(cur, before) {
   const key = x => x.f + '|' + x.k,
     mag = x => x.k === 'max' || x.k === 'len' || x.k === 'min',
     by = l => l.reduce((m, x) => ((m[key(x)] = (m[key(x)] || []).concat([x])), m), {}),
     B = by(before),
     out = [];
-  for (const [k, xs] of Object.entries(by(now))) {
+  for (const [k, xs] of Object.entries(by(cur))) {
     const ys = (B[k] || []).slice();
     if (mag(xs[0])) {
       const sgn = xs[0].k === 'min' ? -1 : 1,

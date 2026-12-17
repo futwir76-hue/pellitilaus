@@ -515,9 +515,9 @@ const A = {
       ei = editPos();
     let msg;
     if (ei >= 0) {
-      const old = S.order.items[ei];
-      it.id = old.id;
-      it.createdAt = old.createdAt || now();
+      const prev = S.order.items[ei];
+      it.id = prev.id;
+      it.createdAt = prev.createdAt || now();
       it.updatedAt = now();
       S.order.items[ei] = it;
       msg = t('updated', { n: itemLabel(it) || ei + 1 }) + (gone ? ' · ' + t('grpKept') : '');
