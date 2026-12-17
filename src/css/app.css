@@ -237,8 +237,11 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 .bs{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--sheet);border-radius:16px 16px 0 0;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:10px 16px calc(16px + env(safe-area-inset-bottom));animation:bsup .18s ease-out;box-shadow:0 -4px 20px #0004}
 @keyframes bsup{from{transform:translateY(40px);opacity:.4}}
 .bsin{max-width:560px;margin:0 auto}
-.bsh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;position:sticky;top:-10px;background:var(--sheet);padding-top:4px;z-index:1}
-.bsh h2{margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.bsh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;position:sticky;top:-10px;background:var(--sheet);padding-top:4px;z-index:1}
+.bsh h2{flex:1 1 0;min-width:0;margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+/* сообщение открытой панели (2.1.5): под заголовком, вместе с ним видно при любой прокрутке; плавающее закрыла бы панель */
+.bsmsg{flex:1 0 100%;margin:-4px 0 0;color:var(--paint);font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.bsmsg.ok{color:var(--ink)}
 .bs .btn.x,.btn.x{flex:none;width:44px;min-width:44px;padding:0;justify-content:center;font-size:18px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
 .iread{margin:0 0 10px;font-size:14px;color:var(--mute);line-height:1.4}

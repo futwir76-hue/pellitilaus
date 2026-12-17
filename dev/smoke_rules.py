@@ -17,7 +17,7 @@ python3 build.py && python3 dev/smoke_rules.py
 """
 import asyncio, base64, copy, json, os, sys, tempfile
 
-from smoke_safety import INIT, KEY, T0, data, item, prof
+from smoke_safety import INIT, KEY, MSG, T0, VIS, data, item, prof
 
 
 def grp(i, kind='open', code='A'):
@@ -69,7 +69,7 @@ async def rules(browser, url, check):
         await page.wait_for_timeout(120)
 
     async def toast(page):
-        return await page.evaluate("document.querySelector('#toast').textContent")
+        return await page.evaluate(MSG)
 
     async def bad(page, sel):
         return await page.evaluate("s=>document.querySelector(s).classList.contains('bad')", sel)
@@ -575,6 +575,167 @@ async def rules(browser, url, check):
               and x2[0]['color'] == 'RAL 3009' and x2[0]['mat'] == 'Alu' and 'обновлена' in t2,
               f'{tag}: правка ({how}) — материал 41: позиция прежняя; исправлено — сохранена одна',
               f'{t1!r}, {x1[0]["color"]}/{x1[0]["mat"]} → {x2[0]["color"]}/{x2[0].get("mat")}, {t2!r}')
+        await ctx.close()
+
+    # ---------- 6г. причина отказа видна в открытой панели (аудит 2.1.5: плавающее сообщение закрывала панель) ----------
+    # фактическая видимость (в окне, не закрыто другим элементом), поле с ошибкой и кнопка не закрыты сообщением;
+    # ввод убирает устаревшее сообщение; исправили — добавлена ровно одна позиция (группа)
+    tag = 'сообщение в панели'
+
+    async def page_at(raw, w=390, h=844):
+        ctx = await browser.new_context(viewport={'width': w, 'height': h}, locale='ru-RU', is_mobile=True, has_touch=True)
+        await ctx.add_init_script(INIT)
+        page = await ctx.new_page()
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+        await page.goto(url)
+        await page.wait_for_timeout(600)
+        await page.evaluate("([k,r])=>localStorage.setItem(k,r)", [KEY, raw])
+        await page.reload()
+        await page.wait_for_timeout(800)
+        return ctx, page
+
+    async def seen(page, panel, field=None, btn=None):
+        """текст сообщения панели; видно ли оно, поле с ошибкой и кнопка (кнопка может быть ниже окна, но не закрыта)"""
+        m = await page.evaluate("s=>{const p=document.querySelector(s+' .bsmsg');return p&&!p.hidden?p.textContent:''}", panel)
+        v = await page.evaluate(VIS, panel + ' .bsmsg')
+        f = await page.evaluate(VIS, field) if field else 'ok'
+        b = await page.evaluate(VIS, btn) if btn else 'ok'
+        return m, v == 'ok' and f == 'ok' and b in ('ok', 'out'), f'{v}/{f}/{b}'
+
+    def n_items(s):
+        return len(s['order']['items'])
+
+    async def add_click(page):  # с плавной прокруткой к полю с ошибкой
+        await page.click('#bAdd')
+        await page.wait_for_timeout(700)
+
+    async def bad_typed(sel, text):
+        async def go(page):
+            await typing(page, sel, text)
+            await add_click(page)
+        return go
+
+    pos = [
+        ('нет длины', data(), None, '#ilen', 'Впиши длину', '#ilen', '1000'),
+        ('«шт» 2,5', data(item=ready), ('#iqty', '2,5'), '#iqty', 'целое от 1', '#iqty', '3'),
+        ('цвет 41', data(item=ready), ('#icol', 'C' * 41), '#icol', 'не больше 40', '#icol', 'RAL 7016'),
+        ('примечание 201', data(item=ready), ('#inote', 'N' * 201), '#inote', 'не больше 200', '#inote', 'n'),
+        ('материал 41', data(item=ready), ('#imat', 'M' * 41), '#imat', 'не сохранена', '#imat', 'Alu'),
+        ('ширина листа 1500abc', data(item=ready), ('#shW', '1500abc'), '#shW', 'листа', '#shW', '1500'),
+        ('длина листа 333x', data(item=ready), ('#shL', '333x'), '#shL', 'листа', '#shL', '3000'),
+        ('нахлёст 1001', data(item=ready, sheet={'w': 1250, 'l': 2500, 'ov': 200}), ('#shOv', '1001'), '#shOv',
+         'Нахлёст', '#shOv', '300'),
+        ('№ проёма 100000', data(item={**ready, 'g': 'g1', 'o': 7, 'side': 'V'}, order=opn), ('#iop', '100000'), '#iop',
+         'Номер в группе', '#iop', '8'),
+    ]
+    for name, raw, bad_in, field, want, fsel, fix in pos:
+        ctx, page = await page_at(raw)
+        await order_sheet(page)
+        if bad_in:
+            await typing(page, *bad_in)
+        await add_click(page)
+        m, ok, d = await seen(page, '#bsOrder', field, '#bAdd')
+        n0 = n_items(await stored(page, reload=False))
+        await typing(page, fsel, fix)
+        m2 = (await seen(page, '#bsOrder'))[0]
+        await add_click(page)
+        s = await stored(page, reload=False)
+        n1 = n_items(s)
+        if name.startswith('№'):  # проём: панель остаётся открытой, «Добавлено» — в ней обычным цветом
+            ok2 = await page.evaluate("(()=>{const p=document.querySelector('#bsOrder .bsmsg');return !!p&&!p.hidden&&p.classList.contains('ok')})()")
+            m3 = (await seen(page, '#bsOrder'))[0]
+            ok2 = ok2 and 'A8V' in m3
+        else:  # панель закрылась — «Добавлено» плавающим сообщением, оно видно
+            m3 = await page.evaluate(MSG)
+            ok2 = 'Добавлено' in m3 and await page.evaluate(VIS, '#toast') == 'ok'
+        check(want in m and ok and n0 == 0 and m2 == '' and n1 == 1 and ok2,
+              f'{tag}: «В заказ» — {name}: причина видна, поле и кнопка не закрыты; ввод убирает; затем одна позиция',
+              f'{m!r} [{d}], после ввода {m2!r}, позиций {n0} → {n1}, {m3!r}')
+        await ctx.close()
+
+    # 500 позиций — причина видна (поля нет); закрыть и открыть снова — сообщения нет
+    ctx, page = await page_at(data(items(500), item=ready))
+    await order_sheet(page)
+    await add_click(page)
+    m, ok, d = await seen(page, '#bsOrder', None, '#bAdd')
+    await page.click('#bsOrder [data-act=bsClose]')
+    await page.wait_for_timeout(200)
+    await order_sheet(page)
+    m2 = (await seen(page, '#bsOrder'))[0]
+    n = n_items(await stored(page))
+    check('500' in m and ok and m2 == '' and n == 500, f'{tag}: 501-я позиция — причина видна; после закрытия панели её нет',
+          f'{m!r} [{d}], {m2!r}, {n}')
+    await ctx.close()
+
+    # группы: форма в «В заказ» (Профиль) и своя панель во вкладке «Заказ»; 200 групп
+    for where in ('profile', 'order'):
+        ctx, page = await page_at(data(item=ready))
+        if where == 'profile':
+            await order_sheet(page)
+            await page.select_option('#igrp', '__new')
+            panel, save = '#bsOrder', '#gfP [data-act=gSave]'
+        else:
+            await page.evaluate("location.hash='order'")
+            await page.wait_for_timeout(200)
+            await act(page, 'gNewO')
+            panel, save = '#bsMenu', '#bsMenu [data-act=gSave]'
+        res = []
+        for nm, code, want in (('', '', 'название группы'), ('G' * 61, '', 'не больше 60'), ('Ovet', 'ABCD', 'не больше 3')):
+            await typing(page, '#gfName', nm or 'x')
+            if not nm:
+                await page.keyboard.press('Backspace')
+            await typing(page, '#gfCode', code or 'x')
+            if not code:
+                await page.keyboard.press('Backspace')
+            await page.click(save)
+            await page.wait_for_timeout(700)
+            m, ok, d = await seen(page, panel, '#gfName' if want != 'не больше 3' else '#gfCode', save)
+            res.append((want in m and ok, m, d))
+        await typing(page, '#gfCode', 'D')
+        m2 = (await seen(page, panel))[0]
+        await page.click(save)
+        await page.wait_for_timeout(700)
+        g = (await stored(page))['order']['groups']
+        check(all(r[0] for r in res) and m2 == '' and len(g) == 1 and g[0]['name'] == 'Ovet' and g[0]['code'] == 'D',
+              f'{tag}: группа ({where}) — нет названия, название 61, код 4: причина видна; исправили — одна группа',
+              f'{[r[1:] for r in res]}, {m2!r}, {[(x["name"], x["code"]) for x in g]}')
+        await ctx.close()
+    many = [grp(f'g{k}', 'plain', '') for k in range(200)]
+    for where in ('profile', 'order'):
+        ctx, page = await page_at(data(item=ready, order={'id': 'o1', 'createdAt': T0, 'head': {'site': 'K'}, 'groups': many,
+                                                          'items': []}))
+        if where == 'profile':
+            await order_sheet(page)
+            await page.select_option('#igrp', '__new')
+            panel, save = '#bsOrder', '#gfP [data-act=gSave]'
+        else:
+            await page.evaluate("location.hash='order'")
+            await page.wait_for_timeout(200)
+            await act(page, 'gNewO')
+            panel, save = '#bsMenu', '#bsMenu [data-act=gSave]'
+        await typing(page, '#gfName', 'Ovet')
+        await page.click(save)
+        await page.wait_for_timeout(700)
+        m, ok, d = await seen(page, panel, None, save)
+        g = (await stored(page))['order']['groups']
+        check('200' in m and ok and len(g) == 200, f'{tag}: 201-я группа ({where}) — причина видна', f'{m!r} [{d}], {len(g)}')
+        await ctx.close()
+
+    # маленький экран и меньшая высота (клавиатура): нет длины и нахлёст прямо из поля
+    for w, h in ((360, 640), (390, 430)):
+        ctx, page = await page_at(data(sheet={'w': 1250, 'l': 2500, 'ov': 200}), w, h)
+        await order_sheet(page)
+        await add_click(page)
+        m1, ok1, d1 = await seen(page, '#bsOrder', '#ilen', '#bAdd')
+        await typing(page, '#ilen', '1000')
+        await typing(page, '#shOv', '1001')
+        await add_click(page)
+        m2, ok2, d2 = await seen(page, '#bsOrder', '#shOv', '#bAdd')
+        n = n_items(await stored(page))
+        check('длину' in m1 and ok1 and 'не сохранена' in m2 and ok2 and n == 0,
+              f'{tag}: {w}×{h} — «нет длины» и нахлёст 1001: причина и поле видны, кнопка не закрыта',
+              f'{m1!r} [{d1}], {m2!r} [{d2}], {n}')
         await ctx.close()
 
     # ---------- 6в. группа, № и сторона правленой позиции (аудит 2.1.5, замечание 8) ----------

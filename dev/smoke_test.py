@@ -16,7 +16,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 Запуск из корня репозитория:  python3 build.py && python3 dev/smoke_test.py
 """
 import asyncio, functools, hashlib, json, http.server, os, re, socketserver, subprocess, sys, tempfile, threading
-from smoke_safety import safety
+from smoke_safety import MSG, safety
 from smoke_footer import footer
 from smoke_rules import rules
 
@@ -138,7 +138,7 @@ async def run(url):
         check(await ev("document.querySelector('#ilen').closest('label').classList.contains('err')"),
               'без длины позиция не добавляется')
         await page.fill('#ilen', '40000'); await page.click('#bAdd')
-        check(await ev("document.querySelector('#ilen').value") == '40000' and '30' in await ev("document.querySelector('#toast').textContent"),
+        check(await ev("document.querySelector('#ilen').value") == '40000' and '30' in await ev(MSG),
               'длина больше 30 м не добавляется, подсказка с пределом')
         await page.fill('#ilen', '1000')
         await page.fill('#iqty', '12')
@@ -528,7 +528,7 @@ async def run(url):
               'группа: после добавления — следующая сторона, панель открыта')
         await page.click('[data-act=pickSide][data-s=Y]')
         await page.fill('#ilen', '980'); await page.click('#bAdd')
-        check('A1Y' in await ev("document.querySelector('#toast').textContent"), 'группа: метка в сообщении «Добавлено»')
+        check('A1Y' in await ev(MSG), 'группа: метка в сообщении «Добавлено»')
         await page.click('#bsOrder [data-act=bsClose]')
         await ev("location.hash='order'")
         await page.wait_for_timeout(200)

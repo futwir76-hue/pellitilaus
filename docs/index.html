@@ -258,8 +258,11 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 .bs{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--sheet);border-radius:16px 16px 0 0;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:10px 16px calc(16px + env(safe-area-inset-bottom));animation:bsup .18s ease-out;box-shadow:0 -4px 20px #0004}
 @keyframes bsup{from{transform:translateY(40px);opacity:.4}}
 .bsin{max-width:560px;margin:0 auto}
-.bsh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;position:sticky;top:-10px;background:var(--sheet);padding-top:4px;z-index:1}
-.bsh h2{margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.bsh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;position:sticky;top:-10px;background:var(--sheet);padding-top:4px;z-index:1}
+.bsh h2{flex:1 1 0;min-width:0;margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+/* сообщение открытой панели (2.1.5): под заголовком, вместе с ним видно при любой прокрутке; плавающее закрыла бы панель */
+.bsmsg{flex:1 0 100%;margin:-4px 0 0;color:var(--paint);font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.bsmsg.ok{color:var(--ink)}
 .bs .btn.x,.btn.x{flex:none;width:44px;min-width:44px;padding:0;justify-content:center;font-size:18px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
 .iread{margin:0 0 10px;font-size:14px;color:var(--mute);line-height:1.4}
@@ -535,7 +538,7 @@ body.bsopen{overflow:hidden}
 </div></div>
 <div class="shade" id="shade" hidden></div>
 <div class="bs" id="bsOrder" role="dialog" aria-modal="true" aria-labelledby="bsOrderT" hidden><div class="bsin">
-  <div class="bsh"><h2 id="bsOrderT"></h2><button class="btn x" data-act="bsClose" data-ta="close">✕</button></div>
+  <div class="bsh"><h2 id="bsOrderT"></h2><button class="btn x" data-act="bsClose" data-ta="close">✕</button><p class="bsmsg" role="alert" hidden></p></div>
   <div class="g3">
     <label class="fl"><span data-t="lenS"></span><input id="ilen" inputmode="numeric" autocomplete="off" required aria-required="true"></label>
     <label class="fl"><span data-t="qtyS"></span><input id="iqty" inputmode="numeric" autocomplete="off"></label>
@@ -559,7 +562,7 @@ body.bsopen{overflow:hidden}
   <div class="tools2"><button class="btn" data-act="bsClose" data-t="cancel"></button><button class="btn pri" data-act="add" id="bAdd"></button></div>
 </div></div>
 <div class="bs" id="bsMenu" role="dialog" aria-modal="true" aria-labelledby="bsMenuT" hidden><div class="bsin">
-  <div class="bsh"><h2 id="bsMenuT"></h2><button class="btn x" data-act="bsClose" data-ta="close">✕</button></div>
+  <div class="bsh"><h2 id="bsMenuT"></h2><button class="btn x" data-act="bsClose" data-ta="close">✕</button><p class="bsmsg" role="alert" hidden></p></div>
   <div id="bsMenuB"></div>
 </div></div>
 <input type="file" id="tplFile" accept=".json,application/json" hidden>
@@ -5784,7 +5787,8 @@ function fieldErr(id) {
   const el = $('#' + id);
   el.closest('label').classList.add('err');
   el.focus();
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  // после сообщения (toast идёт следом): строка в заголовке панели меняет его высоту и прокрутку
+  requestAnimationFrame(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
 }
 /* Поля с автосохранением (2.1.5, решение 44): в состояние — а значит, и в хранилище при любом persist() — попадает
    только допустимое значение. Пока человек печатает недопустимое, поле красное, а в состоянии остаётся значение до
@@ -5818,8 +5822,8 @@ function liveOut(el, good, hint) {
 let liveRev = null;
 for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => (liveRev = null), true);
 // для add(): неверное поле ещё в фокусе (уход из него не случился) — уйти из него, как при касании кнопки;
-// значение вернулось к прежнему этим нажатием — подсказка, поле в фокусе с красной подписью (подсказку панель
-// «В заказ» закрывает — dev/BUGS.md), true (ничего не делать)
+// значение вернулось к прежнему этим нажатием — подсказка (в строке панели), поле в фокусе с красной подписью,
+// true (ничего не делать)
 function liveStop(msg) {
   const ae = document.activeElement;
   if (ae && ae.classList && ae.classList.contains('bad')) ae.blur();
@@ -5847,8 +5851,26 @@ function profWorse(q, before, msg) {
   toast(msg ? t(msg, { r: issuesText(l) }) : issuesText(l));
   return true;
 }
-let toastT = 0;
-function toast(m) {
+let toastT = 0,
+  bsFresh = null;
+/* сообщение. Открыта нижняя панель — в строке под её заголовком (2.1.5, аудит: плавающее закрывала панель): красным,
+   ok — обычным цветом (успех, справка); строка остаётся, пока не начали ввод в панели или её не закрыли.
+   Иначе — плавающее внизу, на 2,6 с */
+function toast(m, ok) {
+  const pm = BS.el && BS.el.querySelector('.bsmsg');
+  if (pm) {
+    bsKeep(BS.el, () => {
+      pm.textContent = m;
+      pm.classList.toggle('ok', !!ok);
+      pm.hidden = false;
+    });
+    // панель закрывается этим же действием («Добавить») — сообщение перейдёт в плавающее (closeBs)
+    bsFresh = m;
+    setTimeout(() => (bsFresh = null), 0);
+    clearTimeout(toastT);
+    $('#toast').hidden = true;
+    return;
+  }
   const el = $('#toast');
   el.textContent = m;
   el.hidden = false;
@@ -5865,9 +5887,29 @@ let clearArm = 0,
 /* нижние панели (2.0.0): «В заказ» (#bsOrder) и общая (#bsMenu: «⋯», шаблоны, сетка, группа…). Открыта одна;
    закрывают ✕, «Отмена», тень вокруг и Esc. kind — что сейчас в общей панели (для перерисовки при смене языка) */
 const BS = { cur: null, el: null, from: null };
+/* строка сообщения меняет высоту заголовка, а он — часть прокрутки панели: прокрутку сдвинуть на столько же, чтобы
+   поля и кнопки не сдвинулись под пальцем (касание «Добавить» после change иначе приходилось мимо кнопки) */
+function bsKeep(el, fn) {
+  const ref = el.querySelector('.bsh').nextElementSibling,
+    y = ref.getBoundingClientRect().top;
+  fn();
+  el.scrollTop += ref.getBoundingClientRect().top - y;
+  el.style.scrollPaddingTop = el.querySelector('.bsh').offsetHeight + 'px'; // поле в фокусе — не под заголовком
+}
+function bsMsgOff(el) {
+  const pm = el.querySelector('.bsmsg');
+  if (pm.hidden) return;
+  bsKeep(el, () => {
+    pm.hidden = true;
+    pm.textContent = '';
+  });
+}
+// ввод в панели — прежнее сообщение устарело
+for (const id of ['bsOrder', 'bsMenu']) $('#' + id).addEventListener('input', e => bsMsgOff(e.currentTarget));
 function openBs(id, title, body, kind) {
   if (BS.el) closeBs(true);
   const el = $('#' + id);
+  bsMsgOff(el);
   if (id === 'bsMenu') {
     $('#bsMenuT').textContent = title;
     $('#bsMenuB').innerHTML = body;
@@ -5882,6 +5924,9 @@ function openBs(id, title, body, kind) {
 }
 function closeBs(quiet) {
   if (!BS.el) return;
+  const fresh = bsFresh;
+  bsFresh = null;
+  bsMsgOff(BS.el);
   BS.el.hidden = true;
   $('#shade').hidden = true;
   document.body.classList.remove('bsopen');
@@ -5893,6 +5938,7 @@ function closeBs(quiet) {
     try {
       BS.from.focus({ preventScroll: true });
     } catch (e) {}
+  if (fresh) toast(fresh);
 }
 /* предупреждение перед созданием файла (2.1.5, решение 44, вариант Б): в данных значения вне пределов (старые
    данные) — этот файл приложение полностью не откроет. Нижняя панель с причинами остаётся, пока её не закроют
@@ -6370,7 +6416,7 @@ const A = {
     S.editId = null;
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same = sameAs(it.prof, it.id);
-    toast(msg + (same ? ' · ' + t('sameHint', { l: same }) : ''));
+    toast(msg + (same ? ' · ' + t('sameHint', { l: same }) : ''), true);
     if (g && !open) S.item.o = grpNext(g.id) <= MAXN.o ? grpNext(g.id) : ''; // 99999 сохранена, следующего нет
     if (open && it.side) S.item.side = SIDES[(SIDES.indexOf(it.side) + 1) % SIDES.length];
     S.item.len = '';
@@ -7724,7 +7770,7 @@ async function tplExport() {
   try {
     const r = await shareBlob(blob, name, 'application/json');
     if (r === 'cancel') {
-      toast(t('sendCancel'));
+      toast(t('sendCancel'), true);
       return;
     }
     if (r) return;
@@ -7780,7 +7826,7 @@ $('#tplFile').addEventListener('change', async e => {
   }
   S.lib = lib;
   renderChips();
-  toast(t('tplImported', { n: list.length }));
+  toast(t('tplImported', { n: list.length }), true);
 });
 // ==== js/ui/tabs.js ====
 /* Вкладки по location.hash и нижняя полоса (2.0.0): итог вкладки и главная кнопка —

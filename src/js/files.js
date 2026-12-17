@@ -100,7 +100,7 @@ async function tplExport() {
   try {
     const r = await shareBlob(blob, name, 'application/json');
     if (r === 'cancel') {
-      toast(t('sendCancel'));
+      toast(t('sendCancel'), true);
       return;
     }
     if (r) return;
@@ -156,5 +156,5 @@ $('#tplFile').addEventListener('change', async e => {
   }
   S.lib = lib;
   renderChips();
-  toast(t('tplImported', { n: list.length }));
+  toast(t('tplImported', { n: list.length }), true);
 });

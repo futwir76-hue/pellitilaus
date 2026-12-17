@@ -3,7 +3,8 @@ function fieldErr(id) {
   const el = $('#' + id);
   el.closest('label').classList.add('err');
   el.focus();
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  // после сообщения (toast идёт следом): строка в заголовке панели меняет его высоту и прокрутку
+  requestAnimationFrame(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
 }
 /* Поля с автосохранением (2.1.5, решение 44): в состояние — а значит, и в хранилище при любом persist() — попадает
    только допустимое значение. Пока человек печатает недопустимое, поле красное, а в состоянии остаётся значение до
@@ -37,8 +38,8 @@ function liveOut(el, good, hint) {
 let liveRev = null;
 for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => (liveRev = null), true);
 // для add(): неверное поле ещё в фокусе (уход из него не случился) — уйти из него, как при касании кнопки;
-// значение вернулось к прежнему этим нажатием — подсказка, поле в фокусе с красной подписью (подсказку панель
-// «В заказ» закрывает — dev/BUGS.md), true (ничего не делать)
+// значение вернулось к прежнему этим нажатием — подсказка (в строке панели), поле в фокусе с красной подписью,
+// true (ничего не делать)
 function liveStop(msg) {
   const ae = document.activeElement;
   if (ae && ae.classList && ae.classList.contains('bad')) ae.blur();
@@ -66,8 +67,26 @@ function profWorse(q, before, msg) {
   toast(msg ? t(msg, { r: issuesText(l) }) : issuesText(l));
   return true;
 }
-let toastT = 0;
-function toast(m) {
+let toastT = 0,
+  bsFresh = null;
+/* сообщение. Открыта нижняя панель — в строке под её заголовком (2.1.5, аудит: плавающее закрывала панель): красным,
+   ok — обычным цветом (успех, справка); строка остаётся, пока не начали ввод в панели или её не закрыли.
+   Иначе — плавающее внизу, на 2,6 с */
+function toast(m, ok) {
+  const pm = BS.el && BS.el.querySelector('.bsmsg');
+  if (pm) {
+    bsKeep(BS.el, () => {
+      pm.textContent = m;
+      pm.classList.toggle('ok', !!ok);
+      pm.hidden = false;
+    });
+    // панель закрывается этим же действием («Добавить») — сообщение перейдёт в плавающее (closeBs)
+    bsFresh = m;
+    setTimeout(() => (bsFresh = null), 0);
+    clearTimeout(toastT);
+    $('#toast').hidden = true;
+    return;
+  }
   const el = $('#toast');
   el.textContent = m;
   el.hidden = false;
@@ -84,9 +103,29 @@ let clearArm = 0,
 /* нижние панели (2.0.0): «В заказ» (#bsOrder) и общая (#bsMenu: «⋯», шаблоны, сетка, группа…). Открыта одна;
    закрывают ✕, «Отмена», тень вокруг и Esc. kind — что сейчас в общей панели (для перерисовки при смене языка) */
 const BS = { cur: null, el: null, from: null };
+/* строка сообщения меняет высоту заголовка, а он — часть прокрутки панели: прокрутку сдвинуть на столько же, чтобы
+   поля и кнопки не сдвинулись под пальцем (касание «Добавить» после change иначе приходилось мимо кнопки) */
+function bsKeep(el, fn) {
+  const ref = el.querySelector('.bsh').nextElementSibling,
+    y = ref.getBoundingClientRect().top;
+  fn();
+  el.scrollTop += ref.getBoundingClientRect().top - y;
+  el.style.scrollPaddingTop = el.querySelector('.bsh').offsetHeight + 'px'; // поле в фокусе — не под заголовком
+}
+function bsMsgOff(el) {
+  const pm = el.querySelector('.bsmsg');
+  if (pm.hidden) return;
+  bsKeep(el, () => {
+    pm.hidden = true;
+    pm.textContent = '';
+  });
+}
+// ввод в панели — прежнее сообщение устарело
+for (const id of ['bsOrder', 'bsMenu']) $('#' + id).addEventListener('input', e => bsMsgOff(e.currentTarget));
 function openBs(id, title, body, kind) {
   if (BS.el) closeBs(true);
   const el = $('#' + id);
+  bsMsgOff(el);
   if (id === 'bsMenu') {
     $('#bsMenuT').textContent = title;
     $('#bsMenuB').innerHTML = body;
@@ -101,6 +140,9 @@ function openBs(id, title, body, kind) {
 }
 function closeBs(quiet) {
   if (!BS.el) return;
+  const fresh = bsFresh;
+  bsFresh = null;
+  bsMsgOff(BS.el);
   BS.el.hidden = true;
   $('#shade').hidden = true;
   document.body.classList.remove('bsopen');
@@ -112,6 +154,7 @@ function closeBs(quiet) {
     try {
       BS.from.focus({ preventScroll: true });
     } catch (e) {}
+  if (fresh) toast(fresh);
 }
 /* предупреждение перед созданием файла (2.1.5, решение 44, вариант Б): в данных значения вне пределов (старые
    данные) — этот файл приложение полностью не откроет. Нижняя панель с причинами остаётся, пока её не закроют
@@ -589,7 +632,7 @@ const A = {
     S.editId = null;
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same = sameAs(it.prof, it.id);
-    toast(msg + (same ? ' · ' + t('sameHint', { l: same }) : ''));
+    toast(msg + (same ? ' · ' + t('sameHint', { l: same }) : ''), true);
     if (g && !open) S.item.o = grpNext(g.id) <= MAXN.o ? grpNext(g.id) : ''; // 99999 сохранена, следующего нет
     if (open && it.side) S.item.side = SIDES[(SIDES.indexOf(it.side) + 1) % SIDES.length];
     S.item.len = '';

@@ -37,6 +37,17 @@ MANY_GROUPS = """n=>{for(let i=0;i<n;i++){document.querySelector('[data-act="oMo
   const e=document.querySelector('#gfName');e.value='G'+i;e.dispatchEvent(new Event('input',{bubbles:true}));
   document.querySelector('#bsMenu [data-act="gSave"]').click()}}"""
 
+# сообщение, которое видит человек (2.1.5): при открытой нижней панели — строка под её заголовком, иначе плавающее
+MSG = """(()=>{const p=document.querySelector('.bs:not([hidden]) .bsmsg:not([hidden])');
+  return p?p.textContent:document.querySelector('#toast').textContent})()"""
+# элемент фактически виден: показан, целиком в окне и не закрыт другим (проверка по углам и центру)
+VIS = """s=>{const e=document.querySelector(s);if(!e||e.hidden||!e.offsetParent&&getComputedStyle(e).position!=='fixed')return 'hidden';
+  const r=e.getBoundingClientRect();if(!r.width||!r.height)return 'hidden';
+  if(r.top<0||r.left<0||r.bottom>innerHeight+0.5||r.right>innerWidth+0.5)return 'out';
+  for(const [x,y] of [[r.left+3,r.top+3],[r.right-3,r.top+3],[r.left+3,r.bottom-3],[r.right-3,r.bottom-3],[r.left+r.width/2,r.top+r.height/2]]){
+    const h=document.elementFromPoint(x,y);if(!h||!(h===e||e.contains(h)))return 'covered: '+(h&&(h.id||h.className||h.tagName))}
+  return 'ok'}"""
+
 
 def prof(name=''):
     return {'key': '', 'name': name, 'segs': [50, 50], 'bends': [{'a': 90, 'd': 1}], 'paint': 1, 'rot': 0}
@@ -114,7 +125,7 @@ async def safety(browser, url, check):
         return await page.evaluate("!!document.querySelector('#chain .ch')&&document.querySelector('#cnt').textContent!==''")
 
     async def toast(page):
-        return await page.evaluate("document.querySelector('#toast').textContent")
+        return await page.evaluate(MSG)
 
     # ---------- 1. правка позиции по id ----------
     tag = 'правка по id'
@@ -549,7 +560,7 @@ async def safety(browser, url, check):
     await page.evaluate("location.hash='order'")
     await page.evaluate(MANY_GROUPS, 201)
     n1 = len((await stored(page))['order']['groups'])
-    tst = await page.evaluate("document.querySelector('#toast').textContent")
+    tst = await page.evaluate(MSG)
     await page.reload()
     await page.wait_for_timeout(800)
     await put_len(page, 1200)
