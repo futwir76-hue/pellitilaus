@@ -13,7 +13,7 @@ python3 build.py && python3 dev/smoke_archive.py [папка docs]
 Прошлый выпуск (/v/2.1.4/) — полноценный откат: правки сохраняются, группы (201, 63 знака) не урезаются, повреждённые и
 более новые данные он не перезаписывает. И то же с включённым service worker основной версии.
 """
-import asyncio, json, os, re, subprocess, sys
+import asyncio, base64, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from smoke_safety import KEY, VIS, data, item, prof
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,7 +23,15 @@ NAME63 = 'Ryhmä-' + 'X' * 57
 SAVED = re.compile(r'сохран[её]н|saved|tallennettu', re.I)
 NOT_SAVED = re.compile(r'не сохран|not saved|ei tallennettu|Файл сохранён|File saved|Tiedosto tallennettu', re.I)
 RO = {'ru': 'Изменения здесь не сохраняются', 'en': 'Changes here are not saved', 'fi': 'Muutoksia ei tallenneta'}
-PDF_OFF = {'ru': 'PDF и картинка отключены', 'en': 'PDF and image are disabled', 'fi': 'PDF ja kuva eivät ole käytössä'}
+OFF = {'ru': 'Отключено: старый вид', 'en': 'Disabled: the old look', 'fi': 'Ei käytössä: vanha näkymä'}
+IMPORTED = {'ru': 'Заказ открыт из PDF в старом виде', 'en': 'The order was opened from PDF in the old look',
+            'fi': 'Tilaus avattiin PDF:stä vanhassa näkymässä'}
+# счётчики вывода заказа наружу: создан jsPDF, PNG (toBlob), «Отправить PDF» (navigator.share), буфер обмена
+OUT_INIT = """(()=>{window.__out={share:0,clip:0,png:0,pdf:0};navigator.canShare=()=>true;
+navigator.share=()=>{window.__out.share++;return Promise.resolve()};
+Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:t=>{window.__out.clip++;window.__clip=t;return Promise.resolve()}}});
+const tb=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(...a){window.__out.png++;return tb.apply(this,a)};
+addEventListener('load',()=>{const j=window.jspdf;if(j&&j.jsPDF){const J=j.jsPDF;j.jsPDF=function(...a){window.__out.pdf++;return new J(...a)}}})})()"""
 
 
 def groups(n, last=None):
@@ -54,6 +62,7 @@ def versions(docs):
 
 
 async def archive(browser, url, check, docs=None):
+    docs_given = bool(docs)
     docs = docs or os.path.join(ROOT, 'docs')
     errors = []
     old1, prev = versions(docs)
@@ -78,6 +87,7 @@ async def archive(browser, url, check, docs=None):
         ctx = await browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, locale='ru-RU', is_mobile=True,
                                         has_touch=True, accept_downloads=True,
                                         service_workers='allow' if sw else 'block')
+        await ctx.add_init_script(OUT_INIT)
         page = await ctx.new_page()
         page.on('pageerror', lambda e: errors.append(f'{path}: {e}'))
         await page.goto(url + 'manifest.webmanifest')
@@ -85,6 +95,22 @@ async def archive(browser, url, check, docs=None):
         await page.goto(url + path)
         await page.wait_for_timeout(700)
         return ctx, page
+
+    async def outputs(page):
+        """Нажать PDF, PNG, «Отправить PDF», «Копировать текст» (как человек, через обработчик страницы); вернуть
+        счётчики (__out), скачанные файлы и текст предупреждения полосы."""
+        dl = []
+        h = lambda d: dl.append(d.suggested_filename)
+        page.on('download', h)
+        await page.evaluate("location.hash='sheet'")
+        await page.wait_for_timeout(300)
+        await page.evaluate("window.__out={share:0,clip:0,png:0,pdf:0}")
+        for act in ('pdf', 'png', 'sharePdf', 'copy'):
+            await page.evaluate("a=>document.querySelector(`[data-act=\"${a}\"]`).click()", act)
+            await page.wait_for_timeout(1800 if act in ('pdf', 'sharePdf') else 900)
+        page.remove_listener('download', h)
+        w = await page.evaluate("(()=>{const w=document.querySelector('#arcBar .w');return w&&!w.hidden?w.textContent:''})()")
+        return await page.evaluate("window.__out"), dl, w
 
     async def raw_of(page):
         return await page.evaluate("k=>localStorage.getItem(k)", KEY)
@@ -204,19 +230,14 @@ async def archive(browser, url, check, docs=None):
         foot = await page.evaluate("document.querySelector('.foot')?.textContent||''")
         check(st == want and bool(w) == bool(want) and re.search(r'не сохраняются|not saved|ei tallenneta', foot),
               f'v{old1} ({case}): состояние «{want or "полный"}», предупреждение и подвал', f'{st} | {w[:80]} | {foot[:60]}')
-        dl = []
-        page.on('download', lambda d: dl.append(d.suggested_filename))
-        await page.evaluate("location.hash='sheet'")
-        await page.wait_for_timeout(300)
-        for act in ('pdf', 'png', 'sharePdf'):
-            await page.evaluate("a=>document.querySelector(`[data-act=\"${a}\"]`).click()", act)
-            await page.wait_for_timeout(1800 if act != 'png' else 1200)
-        w2 = await page.evaluate("document.querySelector('#arcBar .w')?.textContent||''")
+        out, dl, w2 = await outputs(page)
         if want == 'partial':
-            check(not dl and PDF_OFF['ru'] in w2, f'v{old1} ({case}): PDF, PNG и «Отправить PDF» не создают документ',
-                  f'{dl} | {w2[:80]}')
-        elif case in ('обычный заказ', 'не JSON'):
-            check(len(dl) >= 2, f'v{old1} ({case}): PDF и PNG создаются', str(dl))
+            check(out == {'share': 0, 'clip': 0, 'png': 0, 'pdf': 0} and not dl and OFF['ru'] in w2,
+                  f'v{old1} ({case}): PDF, PNG, «Отправить PDF», «Копировать текст» — ничего не создаётся',
+                  f'{out} {dl} | {w2[:80]}')
+        else:
+            check(out['pdf'] >= 2 and out['png'] >= 1 and out['share'] == 1 and out['clip'] == 1 and len(dl) == 2,
+                  f'v{old1} ({case}): PDF, PNG, «Отправить PDF», «Копировать текст» работают', f'{out} {dl}')
         check(await raw_of(page) == raw, f'v{old1} ({case}): после PDF / PNG ключ байт в байт')
         # возврат по ссылке полосы и перезагрузка основной версии
         await lang(page, 'en')
@@ -305,6 +326,141 @@ async def archive(browser, url, check, docs=None):
     check(ctl and ctl2 and st == 'partial' and same and back and not any('/v/' in u for u in cached),
           f'v{old1} с service worker: защита работает, архив не в кэше', f'ctl={ctl}/{ctl2} st={st} same={same} back={back}')
     await ctx.close()
+
+    # ---------- 6. «Открыть из PDF» в старом виде: после удачного импорта вывод отключён до перезагрузки ----------
+    tmp = tempfile.mkdtemp(prefix='arc-pdf-')
+
+    def pdf_data(path):
+        m = re.search(rb'pellitilaus-data:v(\d+):([A-Za-z0-9_-]+)', open(path, 'rb').read())
+        return json.loads(base64.urlsafe_b64decode(m.group(2) + b'=' * (-len(m.group(2)) % 4))) if m else None
+
+    async def make_pdf(raw, name):
+        """Настоящий PDF из основной версии (через «Скачать PDF»; старые значения — «Создать» в предупреждении)."""
+        ctx, page = await open_with(raw, '#sheet')
+        async with page.expect_download(timeout=20000) as d:
+            await page.evaluate("document.querySelector('#bLsMore').click()")
+            await page.evaluate("document.querySelector('#bPdf').click()")
+            await page.wait_for_timeout(800)
+            await page.evaluate("(()=>{const b=document.querySelector('#bsMenu:not([hidden]) [data-act=\"warnGo\"]');if(b)b.click()})()")
+        path = os.path.join(tmp, name)
+        await (await d.value).save_as(path)
+        await ctx.close()
+        return path
+
+    big = json.loads(D['201 группа и 63 знака'])
+    lng = json.loads(D['обычный заказ'])
+    lng['order']['groups'][1]['name'] = NAME63
+    lng['order']['items'][1].update(g='g1', o=1)
+    P = {'201 группа': await make_pdf(D['201 группа и 63 знака'], 'big.pdf'),
+         'обычный': await make_pdf(D['обычный заказ'], 'small.pdf'),
+         'длинное название': await make_pdf(json.dumps(lng), 'long.pdf')}
+    pb = pdf_data(P['201 группа'])
+    check(pb and len(pb['order']['groups']) == 201 and pb['order']['groups'][-1]['name'] == NAME63
+          and pb['order']['items'][1]['g'] == 'g200', 'PDF из основной версии: 201 группа, позиция в последней группе')
+    bad_pdf = os.path.join(tmp, 'bad.pdf')
+    open(bad_pdf, 'wb').write(b'%PDF-1.4 not an order')
+    raw = D['обычный заказ']
+    BLOCK = {'share': 0, 'clip': 0, 'png': 0, 'pdf': 0}
+
+    async def state_of(page):
+        return await page.evaluate("document.querySelector('#arcBar')?.dataset.out||''")
+
+    # отмена выбора и отказ импорта не включают запрет
+    ctx, page = await open_with(raw, f'v/{old1}/')
+    await page.set_input_files('#pdfFile', [])
+    await page.wait_for_timeout(400)
+    cancel = await state_of(page)
+    await files(page, '#pdfFile', bad_pdf)
+    refused = await state_of(page)
+    msg = (await msgs(page))[0]
+    out, dl, _ = await outputs(page)
+    check(cancel == '' and refused == '' and out['clip'] == 1 and out['pdf'] >= 2 and len(dl) == 2 and await raw_of(page) == raw,
+          f'v{old1}: отмена выбора и отказ импорта PDF — вывод не отключён, ключ тот же', f'{cancel}/{refused} {msg} {out}')
+    await ctx.close()
+    for name, path in P.items():
+        ctx, page = await open_with(raw, f'v/{old1}/')
+        await files(page, '#pdfFile', path)
+        msg = (await msgs(page))[0]
+        w = await page.evaluate("document.querySelector('#arcBar .w')?.textContent||''")
+        st1 = await state_of(page)
+        out1, dl1, w1 = await outputs(page)
+        clip = await page.evaluate("window.__clip||''")
+        # картинки листа на экране: долгое нажатие «Сохранить изображение» отключено
+        noimg = await page.evaluate("(()=>{const a=[...document.querySelectorAll('#pages img')];"
+                                    "return a.length>0&&a.every(i=>getComputedStyle(i).pointerEvents==='none')})()")
+        # язык, вкладки, правка позиции, повторный импорт — запрет остаётся
+        for lg in ('en', 'fi', 'ru'):
+            await lang(page, lg)
+        await tabs(page)
+        await edit_first(page)
+        await files(page, '#pdfFile', P['обычный'])
+        out2, dl2, w2 = await outputs(page)
+        same = await raw_of(page) == raw
+        check(st1 == 'off' and IMPORTED['ru'] in w and 'только для просмотра' in msg and out1 == BLOCK and not dl1
+              and not clip and noimg and OFF['ru'] in w1 and out2 == BLOCK and not dl2 and same,
+              f'v{old1}: импорт PDF ({name}) — PDF, PNG, отправка, текст не создаются и после языка, вкладок, правки, '
+              f'повторного импорта; ключ тот же', f'{st1} {out1} {dl1} {out2} {dl2} same={same} img={noimg} | {w[:50]}')
+        # перезагрузка — заново по сохранённому (обычный заказ: вывод снова есть); возврат в основную версию
+        await page.reload()
+        await page.wait_for_timeout(700)
+        st3 = await state_of(page)
+        out3, dl3, _ = await outputs(page)
+        await page.click('a[href="../../"]')
+        await page.wait_for_timeout(900)
+        await page.reload()
+        await page.wait_for_timeout(700)
+        check(st3 == '' and out3['clip'] == 1 and len(dl3) == 2 and await raw_of(page) == raw,
+              f'v{old1}: импорт PDF ({name}) → перезагрузка — вывод по сохранённым данным; основная версия — ключ тот же',
+              f'{st3} {out3} {dl3}')
+        await ctx.close()
+    # запрет «неполный заказ» при загрузке не снимается перезагрузкой
+    ctx, page = await open_with(D['201 группа и 63 знака'], f'v/{old1}/')
+    await page.reload()
+    await page.wait_for_timeout(700)
+    out, dl, _ = await outputs(page)
+    check(out == BLOCK and not dl and await state_of(page) == 'off', f'v{old1}: неполный заказ после перезагрузки — вывод отключён')
+    await ctx.close()
+
+    # ---------- 7. изменённая структура архива: сборка падает (обычная, -O, PYTHONOPTIMIZE), docs/ не тронут ----------
+    if not docs_given:
+        src_arc = open(os.path.join(ROOT, 'archive', old1 + '.html'), encoding='utf-8').read()
+        MUT = {
+            'Store.save с другим синтаксисом': ('localStorage.setItem(KEY,JSON.stringify(d))', 'localStorage.setItem(KEY, JSON.stringify(d))'),
+            'лишний removeItem': ('function persist(){', 'function persist(){localStorage.removeItem(KEY);'),
+            'другая строка импорта PDF': ("S.editIdx=-1;persist();renderAll();if(location.hash!=='#order')",
+                                          "S.editIdx=-1;renderAll();persist();if(location.hash!=='#order')"),
+            'нет <body> (полоса и блокировка вывода)': ('<body>', '<body class="x">'),
+            'новый путь в буфер обмена': ('function orderText(){', 'function orderText2(){navigator.clipboard.readText()}function orderText(){'),
+        }
+        bad = []
+        for mname, (a, b) in [('без изменений', ('', ''))] + list(MUT.items()):
+            if a and src_arc.count(a) < 1:
+                bad.append(f'{mname}: образец не найден')
+                continue
+            for mode, cmd, env in (('обычная', [sys.executable, 'build.py'], {}),
+                                   ('-O', [sys.executable, '-O', 'build.py'], {}),
+                                   ('PYTHONOPTIMIZE=2', [sys.executable, 'build.py'], {'PYTHONOPTIMIZE': '2'})):
+                d = tempfile.mkdtemp(prefix='arc-build-')
+                for x in ('build.py', 'VERSION'):
+                    shutil.copy(os.path.join(ROOT, x), d)
+                for x in ('src', 'vendor', 'archive'):
+                    shutil.copytree(os.path.join(ROOT, x), os.path.join(d, x))
+                os.makedirs(os.path.join(d, 'docs'))
+                open(os.path.join(d, 'docs', 'marker'), 'w').write('прежний docs')
+                if a:
+                    open(os.path.join(d, 'archive', old1 + '.html'), 'w', encoding='utf-8').write(src_arc.replace(a, b, 1))
+                r = subprocess.run(cmd, cwd=d, capture_output=True, text=True, env={**os.environ, **env})
+                cp = os.path.join(d, 'docs', 'v', old1, 'index.html')
+                if not a:
+                    h = open(cp, encoding='utf-8').read() if os.path.exists(cp) else ''
+                    if r.returncode or 'localStorage.setItem(KEY,' in h or '__arcRO()' not in h:
+                        bad.append(f'{mname} {mode}: rc={r.returncode}, копия не защищена')
+                elif r.returncode == 0 or os.path.exists(cp) or not os.path.exists(os.path.join(d, 'docs', 'marker')):
+                    bad.append(f'{mname} {mode}: rc={r.returncode}, копия {"есть" if os.path.exists(cp) else "нет"}')
+                shutil.rmtree(d, ignore_errors=True)
+        check(not bad, f'build.py: изменённая структура v{old1} ({len(MUT)} вида) — ошибка до очистки docs/ и при -O, '
+              'PYTHONOPTIMIZE; без изменений — защищённая копия', '; '.join(bad)[:300])
+    shutil.rmtree(tmp, ignore_errors=True)
 
     check(not errors, 'архивы: нет ошибок страницы', '; '.join(errors)[:300])
 
