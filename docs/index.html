@@ -7617,30 +7617,49 @@ async function tplExport() {
   } catch (e) {}
   saveBlob(blob, name);
 }
+// импорт шаблонов (2.1.5, решение 44): всё или ничего — файл проверяется по rules.js целиком (два одноимённых
+// в файле, новая версия, неверное или сверх пределов — отказ); одноимённый из библиотеки заменяется, даты — по
+// решению 42 (tplDates). Сначала записывается новая библиотека, показывается после удачной записи
 $('#tplFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!f) return;
+  if (Store.lock) {
+    toast(t('tplLock'));
+    return;
+  }
+  let d;
   try {
-    const d = JSON.parse(await f.text());
-    const list = Array.isArray(d) ? d : d && Array.isArray(d.templates) ? d.templates : null;
-    if (!list) throw 0;
-    let n = 0;
-    for (const raw of list) {
-      const p = sanitizeProf(raw);
-      if (!p) continue;
-      const nm = pname(p) || t('untitled'),
-        j = S.lib.findIndex(x => pname(x) === nm);
-      if (j >= 0) S.lib[j] = tplDates(p, raw, S.lib[j]);
-      else S.lib.push(tplDates(p, raw, null));
-      n++;
-    }
-    if (!n) throw 0;
-    renderChips();
-    toast(persist() ? t('tplImported', { n }) : t('notSaved'));
+    d = JSON.parse(await f.text());
   } catch (err) {
     toast(t('tplBad'));
+    return;
   }
+  const bad = tplFileIssues(d);
+  if (bad.length) {
+    toast(bad[0].f === 'file' && bad[0].k === 'none' ? t('tplBad') : t('tplNo', { r: issuesText(bad) }));
+    return;
+  }
+  const list = Array.isArray(d) ? d : d.templates,
+    lib = S.lib.slice();
+  for (const raw of list) {
+    const p = sanitizeProf(raw);
+    if (!p) {
+      toast(t('tplBad'));
+      return;
+    }
+    const nm = pname(p) || t('untitled'),
+      j = lib.findIndex(x => pname(x) === nm);
+    if (j >= 0) lib[j] = tplDates(p, raw, lib[j]);
+    else lib.push(tplDates(p, raw, null));
+  }
+  if (!persist({ lib })) {
+    toast(t('tplImpNoSave'));
+    return;
+  }
+  S.lib = lib;
+  renderChips();
+  toast(t('tplImported', { n: list.length }));
 });
 // ==== js/ui/tabs.js ====
 /* Вкладки по location.hash и нижняя полоса (2.0.0): итог вкладки и главная кнопка —

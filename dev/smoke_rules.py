@@ -11,6 +11,7 @@ python3 build.py && python3 dev/smoke_rules.py
 отсутствующую группу. Каждый случай — по содержимому localStorage после перезагрузки.
 Импорт PDF (всё или ничего): отказ по каждому правилу, более новая версия, расхождение версий, блокировка
 хранилища, ошибка записи — заказ и localStorage побайтно прежние; старые PDF без новых полей и границы — принимаются.
+Импорт шаблонов (всё или ничего): одноимённые в файле, новая версия, один неверный, блокировка, ошибка записи.
 Все данные вымышленные и живут только в отдельном контексте браузера каждого сценария.
 """
 import asyncio, base64, copy, json, os, sys, tempfile
@@ -364,6 +365,54 @@ async def rules(browser, url, check):
         cnt = await page.evaluate("document.querySelector('#cnt').textContent")
         check(after == before and cnt == cnt0 and tt and 'загружен' not in tt and 'ladattu' not in tt,
               f'{tag}: {nm} — отказ, заказ и хранилище прежние', f'{tt!r}, cnt {cnt0} → {cnt}')
+        await ctx.close()
+
+    # ---------- 8. импорт шаблонов: всё или ничего ----------
+    tag = 'импорт шаблонов'
+
+    def tpl_of(d, name):
+        path = os.path.join(tmp, name)
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump(d, fh)
+        return path
+
+    def tf(lst, **kw):
+        return {'app': 'pellitilaus', 'kind': 'templates', 'v': 2, 'templates': lst, **kw}
+
+    good = dict(prof('Hyvä'), id='t1', createdAt=T0)
+    tcases = [
+        ('два одноимённых в файле', tf([good, dict(prof('Hyvä'), id='t2')])),
+        ('версия 3', tf([good], v=3)),
+        ('один неверный (сторона 3001) среди верных', tf([good, dict(prof('Paha'), segs=[3001, 50])])),
+        ('название 81 знак', tf([dict(prof('N' * 81))])),
+        ('чужой вид файла', tf([good], kind='order')),
+    ]
+    raw1 = data([], [dict(prof('Vanha'), id='old', createdAt=T0)])
+    ctx, page = await page_with(raw1)
+    before = await page.evaluate("k=>localStorage.getItem(k)", KEY)
+    for i, (name, d) in enumerate(tcases):
+        await page.set_input_files('#tplFile', tpl_of(d, f't{i}.json'))
+        await page.wait_for_timeout(250)
+        tt = await toast(page)
+        after = await page.evaluate("k=>localStorage.getItem(k)", KEY)
+        check(after == before and tt and 'Добавлено шаблонов' not in tt,
+              f'{tag}: {name} — отказ целиком, библиотека побайтно прежняя', tt[:90])
+    await page.set_input_files('#tplFile', tpl_of([good, dict(prof('Vanha'))], 'arr.json'))
+    await page.wait_for_timeout(300)
+    lib = {p['name']: p for p in (await stored(page))['lib']}
+    check(set(lib) == {'Hyvä', 'Vanha'} and lib['Vanha']['id'] == 'old' and lib['Hyvä']['id'] == 't1',
+          f'{tag}: старый формат (массив без версии) — принят, одноимённый из библиотеки заменён с прежним id', list(lib))
+    await ctx.close()
+    for fl, nm in (({'noread': '1'}, 'хранилище заблокировано'), ({'nowrite': 'main'}, 'ошибка записи')):
+        ctx, page = await page_with(raw1, fl)
+        before = await page.evaluate("k=>window.__raw(k)", KEY)
+        await page.set_input_files('#tplFile', tpl_of(tf([good]), 'lock.json'))
+        await page.wait_for_timeout(300)
+        tt = await toast(page)
+        after = await page.evaluate("k=>window.__raw(k)", KEY)
+        await tap(page, '#bTpl')  # меню шаблонов — то, что в библиотеке на экране
+        chips = await page.evaluate("document.querySelector('#bsMenuB').textContent.includes('Hyvä')")
+        check(after == before and not chips and tt and 'Добавлено шаблонов' not in tt, f'{tag}: {nm} — отказ, библиотека прежняя', repr(tt))
         await ctx.close()
 
     check(not errors, 'правила ввода: нет ошибок в консоли', '; '.join(errors)[:300])
