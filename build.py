@@ -4,7 +4,7 @@
 (в порядке JS ниже, все в одном блоке { } — общая область видимости, как в прежнем едином файле),
 встраивает шрифты и jsPDF (страница работает без сети и даже как один файл),
 ставит версию из VERSION в страницу и в имя кэша service worker."""
-import base64, os, re, shutil
+import base64, os, re, shutil, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT, VEN = (os.path.join(ROOT, d) for d in ('src', 'docs', 'vendor'))
 version = open(os.path.join(ROOT, 'VERSION')).read().strip()
@@ -112,27 +112,48 @@ RO_MSG = [
     ("localOnly:'All data stays on this device only'", "localOnly:'Old look: changes are not saved'"),
     ("localOnly:'Kaikki tiedot tallentuvat vain tähän laitteeseen'", "localOnly:'Vanha näkymä: muutoksia ei tallenneta'"),
 ]
+# импорт PDF удался — заказ в памяти по правилам 1.x (может быть неполным): вывод наружу до перезагрузки отключается
+RO_IMPORT = ("S.editIdx=-1;persist();renderAll();if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',",
+             "S.editIdx=-1;window.__arcImported&&window.__arcImported();persist();renderAll();"
+             "if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',")
+# все пути вывода заказа наружу в 1.x (их перехватывает readonly.js): PDF, PNG, «Отправить PDF» — exportFile;
+# «Копировать текст» — orderText → буфер обмена; лист на экране — картинки (долгое нажатие). Число вхождений —
+# чтобы не появился неизвестный путь.
+RO_OUT = {'exportFile(': 4, 'orderText()': 2, 'clipboard': 1, '.share(': 1, 'saveBlob(': 3, 'renderPages(': 3,
+          'execCommand': 0, 'window.print': 0, 'data-act="pdf"': 1, 'data-act="png"': 1, 'data-act="sharePdf"': 1,
+          'data-act="copy"': 1, 'id="pages"': 1}
+# Проверки защиты — явным исключением, не assert: python -O и PYTHONOPTIMIZE не должны собрать незащищённую копию.
+class ArchiveGuard(Exception):
+    pass
+def need(ok, msg):
+    if not ok:
+        raise ArchiveGuard(msg)
 def read_only(old, pv):
-    assert old.count("KEY='pellitilaus.v1'") == 1, f'{pv}: нет ключа pellitilaus.v1'
+    need(old.count("KEY='pellitilaus.v1'") == 1, f'{pv}: нет ключа pellitilaus.v1')
     calls = sorted(re.findall(r"localStorage\.((?:get|set)Item\(KEY(?:\+'[^']*')?[,)])", old))
-    assert calls == sorted(RO_STORE) and old.count('localStorage') == len(RO_STORE) + 1, \
-        f'{pv}: обращения к localStorage не совпадают с ожидаемыми — копия «только просмотр» не собрана: {calls}'
+    need(calls == sorted(RO_STORE) and old.count('localStorage') == len(RO_STORE) + 1,
+         f'{pv}: обращения к localStorage не совпадают с ожидаемыми — копия «только просмотр» не собрана: {calls}')
     for a in ('sessionStorage', 'indexedDB', 'Storage.prototype'):
-        assert a not in old, f'{pv}: {a}'
-    assert old.count(RO_SAVE[0]) == 1, f'{pv}: Store.save() не найден'
-    old = old.replace(*RO_SAVE)
-    for a, b in RO_MSG:
-        assert old.count(a) == 1, f'{pv}: сообщение не найдено: {a}'
+        need(a not in old, f'{pv}: {a}')
+    for a, n in RO_OUT.items():
+        need(old.count(a) == n, f'{pv}: путь вывода заказа «{a}» — {old.count(a)} вместо {n}')
+    for a, b in [RO_SAVE, RO_IMPORT] + RO_MSG:
+        need(old.count(a) == 1, f'{pv}: не найдено ровно один раз: {a}')
         old = old.replace(a, b)
-    for a in ('data-act="pdf"', 'data-act="png"', 'data-act="sharePdf"'):
-        assert old.count(a) == 1, f'{pv}: кнопка {a}'
+    need(old.count('localStorage.setItem(KEY,') == 0 and old.count('__arcImported()') == 1,
+         f'{pv}: запись в основной ключ осталась')
     return old
 # копии архивов — до очистки docs/: структура архива не совпала → сборка падает, прежний docs/ не тронут
 arc_html, ro_js = {}, src('archive/readonly.js')
-assert '</script' not in ro_js
-for pv in sorted({v for v in (prev, old1) if v}):
-    old = open(os.path.join(ARC, pv + '.html'), encoding='utf-8').read()
-    arc_html[pv] = read_only(old, pv) if pv == old1 else old
+try:
+    need('</script' not in ro_js, 'archive/readonly.js: </script')
+    for pv in sorted({v for v in (prev, old1) if v}):
+        old = open(os.path.join(ARC, pv + '.html'), encoding='utf-8').read()
+        arc_html[pv] = read_only(old, pv) if pv == old1 else old
+        # полоса и readonly.js (блокировка вывода) встают после <body> — без него копия собралась бы без блокировки
+        need(pv != old1 or old.count('<body>') == 1, f'{pv}: <body> не найден ровно один раз')
+except ArchiveGuard as e:
+    sys.exit('ОШИБКА сборки, docs/ не тронут: ' + str(e))
 
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(os.path.join(OUT, 'icons'))

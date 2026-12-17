@@ -6,8 +6,12 @@
    ''        — старый вид покажет заказ как есть (или ключа нет);
    'partial' — v 1/2, но старый вид откроет его не полностью: группы, которые sanitizeGroups 1.x отбросит или
                обрежет (сверх 200, название > 60, код > 3 или с пробелом, id > 64, повтор id, лишние поля), или
-               форма, которую 2.1.5 не открывает (storeCheck) — PDF и PNG отключены;
-   'other'   — не читается, не JSON, не объект или v не 1/2 (повреждено, новее): старый вид покажет не этот заказ. */
+               форма, которую 2.1.5 не открывает (storeCheck) — вывод заказа наружу отключён;
+   'other'   — не читается, не JSON, не объект или v не 1/2 (повреждено, новее): старый вид покажет не этот заказ.
+   После удачного «Открыть из PDF» (build.py вставляет в копию вызов window.__arcImported()) заказ в памяти собран
+   по правилам 1.x и может быть неполным — вывод отключается до перезагрузки, что бы ни делали дальше.
+   Вывод заказа наружу: PDF, PNG, «Отправить PDF», «Копировать текст» — нажатие перехватывается до обработчика
+   страницы; картинки листа на экране — без меню долгого нажатия (класс arcNoOut). */
 (function () {
   var KEY = 'pellitilaus.v1',
     ARC = '__ARC__',
@@ -19,9 +23,12 @@
       dirty: '● Не сохранено',
       partial:
         'Заказ показан не полностью: старый вид не открывает часть сохранённых данных (группы, названия). ' +
-        'PDF и картинка здесь отключены — делайте их в v{v}.',
+        'PDF, картинка и копирование текста здесь отключены — делайте их в v{v}.',
       other: 'Сохранённые данные старый вид не открывает — здесь не ваш заказ. Ваши данные не тронуты, они в v{v}.',
-      pdfOff: 'PDF и картинка отключены: заказ показан не полностью. Сделайте их в v{v}.',
+      imported:
+        'Заказ открыт из PDF в старом виде и может быть показан не полностью. PDF, картинка и копирование текста ' +
+        'отключены до перезагрузки — делайте их в v{v}.',
+      off: 'Отключено: старый вид может показывать заказ не полностью. PDF, картинку и текст делайте в v{v}.',
     },
     en: {
       title: 'Old look v{a} — view only',
@@ -29,9 +36,12 @@
       dirty: '● Not saved',
       partial:
         'The order is shown incompletely: the old look cannot open part of the saved data (groups, names). ' +
-        'PDF and image are disabled here — make them in v{v}.',
+        'PDF, image and text copy are disabled here — make them in v{v}.',
       other: 'The old look cannot open the saved data — this is not your order. Your data is untouched in v{v}.',
-      pdfOff: 'PDF and image are disabled: the order is shown incompletely. Make them in v{v}.',
+      imported:
+        'The order was opened from PDF in the old look and may be shown incompletely. PDF, image and text copy are ' +
+        'disabled until reload — make them in v{v}.',
+      off: 'Disabled: the old look may show the order incompletely. Make the PDF, image and text in v{v}.',
     },
     fi: {
       title: 'Vanha näkymä v{a} — vain katselu',
@@ -39,10 +49,13 @@
       dirty: '● Ei tallennettu',
       partial:
         'Tilaus näkyy puutteellisena: vanha näkymä ei avaa osaa tallennetuista tiedoista (ryhmät, nimet). ' +
-        'PDF ja kuva eivät ole käytössä — tee ne versiossa v{v}.',
+        'PDF, kuva ja tekstin kopiointi eivät ole käytössä — tee ne versiossa v{v}.',
       other:
         'Vanha näkymä ei avaa tallennettuja tietoja — tämä ei ole tilauksesi. Tietosi ovat tallessa versiossa v{v}.',
-      pdfOff: 'PDF ja kuva eivät ole käytössä: tilaus näkyy puutteellisena. Tee ne versiossa v{v}.',
+      imported:
+        'Tilaus avattiin PDF:stä vanhassa näkymässä ja voi näkyä puutteellisena. PDF, kuva ja tekstin kopiointi ' +
+        'eivät ole käytössä ennen uudelleenlatausta — tee ne versiossa v{v}.',
+      off: 'Ei käytössä: vanha näkymä voi näyttää tilauksen puutteellisena. Tee PDF, kuva ja teksti versiossa v{v}.',
     },
   };
   var isObj = function (o) {
@@ -121,23 +134,35 @@
   }
   var state = check(),
     dirty = false,
-    pdfTried = false;
+    imported = false,
+    tried = false;
   var bar = document.getElementById('arcBar');
+  // вывод заказа наружу отключён: заказ при загрузке открыт не полностью или после импорта PDF (до перезагрузки)
+  var blocked = function () {
+    return state === 'partial' || imported;
+  };
+  var css = document.createElement('style');
+  css.textContent =
+    '.arcNoOut #pages img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;pointer-events:none}';
+  document.head.appendChild(css);
   function render() {
     var l = document.documentElement.lang,
       t = T[l] || T.fi;
     var f = function (s) {
       return s.replace('{a}', ARC).replace(/\{v\}/g, CUR);
     };
+    var k = tried && blocked() ? 'off' : imported ? 'imported' : state;
     bar.setAttribute('lang', T[l] ? l : 'fi');
     bar.querySelector('.t').textContent = f(t.title);
     bar.querySelector('.ro').textContent = (dirty ? t.dirty + ' · ' : '') + f(t.ro);
     var w = bar.querySelector('.w');
-    w.hidden = !state;
-    w.textContent = state ? f(pdfTried ? t.pdfOff : t[state]) : '';
+    w.hidden = !k;
+    w.textContent = k ? f(t[k]) : '';
+    bar.dataset.state = state;
+    bar.dataset.out = blocked() ? 'off' : '';
+    document.documentElement.classList.toggle('arcNoOut', blocked());
   }
   render();
-  bar.dataset.state = state;
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   // Store.save() копии: записи нет, только отметка
   window.__arcRO = function () {
@@ -147,15 +172,20 @@
       render();
     }
   };
-  // заказ открыт не полностью — PDF, PNG и «Отправить PDF» не создают документ (перехват до обработчика страницы)
+  // удачный «Открыть из PDF» (отмена выбора и отказ импорта сюда не доходят): до перезагрузки — без вывода
+  window.__arcImported = function () {
+    imported = true;
+    render();
+  };
+  // PDF, PNG, «Отправить PDF», «Копировать текст» — перехват нажатия до обработчика страницы (логика 1.x не меняется)
   document.addEventListener(
     'click',
     function (e) {
-      if (state !== 'partial' || !e.target.closest) return;
-      if (!e.target.closest('[data-act="pdf"],[data-act="png"],[data-act="sharePdf"]')) return;
+      if (!blocked() || !e.target.closest) return;
+      if (!e.target.closest('[data-act="pdf"],[data-act="png"],[data-act="sharePdf"],[data-act="copy"]')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      pdfTried = true;
+      tried = true;
       render();
       var w = bar.querySelector('.w');
       w.style.outline = '3px solid #ffd400';
