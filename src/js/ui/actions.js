@@ -442,15 +442,17 @@ const A = {
     }
     const ei0 = editPos(),
       old = ei0 >= 0 ? S.order.items[ei0] : null,
-      unch = k => !!old && strictNum(S.item[k]) === strictNum(old[k]),
+      // keep: поле правленой позиции не трогали — старое значение остаётся как есть, без преобразований (аудит 2.1.5)
+      keep = k => !!old && S.item[k] === old[k],
+      unch = k => keep(k) || (!!old && strictNum(S.item[k]) === strictNum(old[k])),
       Lv = strictNum(S.item.len),
       Qv = strictNum(S.item.qty);
-    if (!(Lv > 0)) {
+    if (!keep('len') && !(Lv > 0)) {
       fieldErr('ilen');
       toast(isNaN(Lv) && String(S.item.len ?? '').trim() ? t('numBad', { v: S.item.len }) : t('needLen'));
       return;
     }
-    if (!(Qv >= 1)) {
+    if (!keep('qty') && !(Qv >= 1)) {
       fieldErr('iqty');
       toast(isNaN(Qv) && String(S.item.qty ?? '').trim() ? t('numBad', { v: S.item.qty }) : t('needQty'));
       return;
@@ -473,18 +475,38 @@ const A = {
     const sv = v => (isNaN(strictNum(v)) ? v : strictNum(v)); // неверное остаётся как есть — его покажет проверка
     const it = {
       prof: clone(S.prof),
-      len: Lv,
-      qty: Qv,
+      len: keep('len') ? old.len : Lv,
+      qty: keep('qty') ? old.qty : Qv,
       color: S.item.color,
-      t: num(S.item.t, 0.5),
+      t: keep('t') ? old.t : num(S.item.t, 0.5),
       note: S.item.note,
     };
-    const mt = matKey(S.item.mat);
-    if (mt) it.mat = mt;
-    const pt = Math.round(num(S.item.parts));
-    if (pt >= 2 && pt <= 9) it.parts = pt;
-    it.prof.segs = it.prof.segs.map(sv);
-    it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: sv(b.a), d: b.d }));
+    if (it.t === undefined) delete it.t;
+    if (old && S.item.mat === (old.mat || '')) {
+      if (old.mat != null) it.mat = old.mat;
+    } else {
+      const mt = matKey(S.item.mat);
+      if (mt) it.mat = mt;
+    }
+    if (old && S.item.parts === (old.parts || '')) {
+      if (old.parts != null) it.parts = old.parts;
+    } else {
+      const pt = Math.round(num(S.item.parts));
+      if (pt >= 2 && pt <= 9) it.parts = pt;
+    }
+    // профиль не правили (совпадает с тем, что редактор сделал из старого при открытии) — старый как есть
+    let p0 = null;
+    try {
+      p0 = old && clone(old.prof);
+      if (p0) fixProf(p0);
+    } catch {
+      p0 = null;
+    }
+    if (p0 && JSON.stringify(p0) === JSON.stringify(S.prof)) it.prof = clone(old.prof);
+    else {
+      it.prof.segs = it.prof.segs.map(sv);
+      it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: sv(b.a), d: b.d }));
+    }
     const g = grpById(S.item.g),
       open = !!g && g.kind === 'open',
       gone = !g && !!S.item.g && !!old && old.g === S.item.g; // группа правленой позиции не найдена — оставить

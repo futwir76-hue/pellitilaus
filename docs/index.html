@@ -4100,7 +4100,9 @@ function strictNum(v) {
   const s = v.trim();
   return NUM_RE.test(s) ? parseFloat(s.replace(',', '.')) : NaN;
 }
-const isNone = v => v === undefined || v === null;
+// «нет поля» — только отсутствие (совместимость со старыми файлами); явное null — это значение, и оно проверяется
+// (аудит 2.1.5: qty:null не должен становиться 1). Ни одна версия не писала null в данные заказа и шаблонов
+const isNone = v => v === undefined;
 const HEADK = ['site', 'client', 'contact', 'phone', 'date', 'note']; // = HEAD в ui/order.js (проверяет смоук-тест)
 const ITEMK = [
   'prof',
@@ -4270,6 +4272,8 @@ function verIssues(v, mark) {
 function orderFileIssues(d, mark) {
   if (!isObj(d) || d.kind !== 'order' || !isObj(d.order) || !Array.isArray(d.order.items))
     return [{ f: 'file', k: 'none' }];
+  // из PDF (есть маркер): версия внутри данных обязательна и числом — её писали все версии с 1.1.0
+  if (mark !== undefined && typeof d.v !== 'number') return [{ f: 'ver', k: 'bad', v: String(d.v) }];
   const out = verIssues(d.v, mark);
   if (out.length) return out;
   chkKeys(out, d, ['app', 'kind', 'v', 'appVersion', 'exportedAt', 'sheetLang', 'sheet', 'order']);
@@ -4337,7 +4341,9 @@ function tplFileIssues(d) {
   }
   const names = new Set();
   list.forEach((p, i) => {
-    const nm = isObj(p) ? pname(p) || t('untitled') : String(i + 1);
+    // имя — только у объекта со строковым (или отсутствующим) name: pname на числе бросил бы исключение
+    const nm =
+      isObj(p) && (p.name === undefined || typeof p.name === 'string') ? pname(p) || t('untitled') : String(i + 1);
     profIssues(p).forEach(x => out.push(Object.assign(x, { tp: nm })));
     if (isObj(p)) {
       if (names.has(nm)) out.push({ f: 'name', k: 'dup', v: nm, tp: nm });
@@ -5435,27 +5441,35 @@ for (const [id, k] of [
 ]) {
   // размер листа (2.1.5): строго число больше 0, верхнего предела нет; иначе прежнее с подсказкой
   const el = $('#' + id);
+  // неверное — в состоянии и хранилище значение до правки (промежуточное не остаётся)
   el.addEventListener('input', () => {
-    if (liveIn(el, S.sheet[k], strictNum(el.value) > 0)) {
-      S.sheet[k] = strictNum(el.value);
-      renderRead();
-      renderTotals();
-      persist();
-    }
+    const ok = strictNum(el.value) > 0;
+    liveIn(el, S.sheet[k], ok);
+    S.sheet[k] = ok ? strictNum(el.value) : F0.get(el);
+    renderRead();
+    renderTotals();
+    persist();
   });
   el.addEventListener('change', () => liveOut(el, strictNum(el.value) > 0, t('sheetBad')));
 }
 // нахлёст стыка: 0…1000 мм (как раньше), неверное — подсказка (раньше молча не применялось)
 $('#shOv').addEventListener('input', e => {
   const el = e.target;
-  if (liveIn(el, shOv(), numOk(el.value, 0, 1000))) {
-    S.sheet.ov = strictNum(el.value);
-    renderRead();
-    renderOrder();
-    persist();
-  }
+  // в F0 — само поле ov (может не быть: тогда нахлёст по умолчанию и поле не пишется)
+  const ok = numOk(el.value, 0, 1000);
+  liveIn(el, S.sheet.ov, ok);
+  const v = ok ? strictNum(el.value) : F0.get(el);
+  if (v === undefined) delete S.sheet.ov;
+  else S.sheet.ov = v;
+  renderRead();
+  renderOrder();
+  persist();
 });
-$('#shOv').addEventListener('change', e => liveOut(e.target, numOk(e.target.value, 0, 1000), t('ovBad', { n: 1000 })));
+$('#shOv').addEventListener('change', e => {
+  const ok = numOk(e.target.value, 0, 1000);
+  liveOut(e.target, ok, t('ovBad', { n: 1000 }));
+  if (!ok) e.target.value = shOv();
+});
 // ==== js/ui/order.js ====
 /* Вкладка «Заказ» (2.0.0): данные заказа и стоимость — свёрнутые блоки, итоги строкой (касание — 6 плиток),
    позиция — одна строка (касание раскрывает «− шт +», «Изменить», «Копия», 🗑 и подробности), группы сворачиваются. */
@@ -5615,7 +5629,15 @@ for (const [k, id] of HEAD) {
   $('#' + id).addEventListener('input', e => {
     const el = e.target,
       st = headStart(el, k);
-    if (!liveIn(el, st, txtOk(el.value, TXT.head, st))) return;
+    if (!liveIn(el, st, txtOk(el.value, TXT.head, st))) {
+      // неверное: в заказе — текст до правки (промежуточный не остаётся); у примера писать нечего
+      if (!S.order.sample && S.order.head[k] !== st) {
+        S.order.head[k] = st;
+        renderOHead();
+        persist();
+      }
+      return;
+    }
     const was = realOrder();
     S.order.head[k] = e.target.value;
     if (was) {
@@ -5645,8 +5667,8 @@ $('#rows').addEventListener('input', e => {
   if (i == null) return;
   const it = S.order.items[+i],
     st = F0.has(e.target) ? F0.get(e.target) : it.qty;
-  if (!liveIn(e.target, it.qty, numOk(e.target.value, 1, LIM.qty, true, st))) return;
-  it.qty = strictNum(e.target.value);
+  // неверное — в заказе «шт» до правки (промежуточное, например 2 из «2,5», не остаётся)
+  it.qty = liveIn(e.target, it.qty, numOk(e.target.value, 1, LIM.qty, true, st)) ? strictNum(e.target.value) : st;
   renderTotals();
   qtyShow(e.target, it.qty);
   persist();
@@ -6201,15 +6223,17 @@ const A = {
     }
     const ei0 = editPos(),
       old = ei0 >= 0 ? S.order.items[ei0] : null,
-      unch = k => !!old && strictNum(S.item[k]) === strictNum(old[k]),
+      // keep: поле правленой позиции не трогали — старое значение остаётся как есть, без преобразований (аудит 2.1.5)
+      keep = k => !!old && S.item[k] === old[k],
+      unch = k => keep(k) || (!!old && strictNum(S.item[k]) === strictNum(old[k])),
       Lv = strictNum(S.item.len),
       Qv = strictNum(S.item.qty);
-    if (!(Lv > 0)) {
+    if (!keep('len') && !(Lv > 0)) {
       fieldErr('ilen');
       toast(isNaN(Lv) && String(S.item.len ?? '').trim() ? t('numBad', { v: S.item.len }) : t('needLen'));
       return;
     }
-    if (!(Qv >= 1)) {
+    if (!keep('qty') && !(Qv >= 1)) {
       fieldErr('iqty');
       toast(isNaN(Qv) && String(S.item.qty ?? '').trim() ? t('numBad', { v: S.item.qty }) : t('needQty'));
       return;
@@ -6232,18 +6256,38 @@ const A = {
     const sv = v => (isNaN(strictNum(v)) ? v : strictNum(v)); // неверное остаётся как есть — его покажет проверка
     const it = {
       prof: clone(S.prof),
-      len: Lv,
-      qty: Qv,
+      len: keep('len') ? old.len : Lv,
+      qty: keep('qty') ? old.qty : Qv,
       color: S.item.color,
-      t: num(S.item.t, 0.5),
+      t: keep('t') ? old.t : num(S.item.t, 0.5),
       note: S.item.note,
     };
-    const mt = matKey(S.item.mat);
-    if (mt) it.mat = mt;
-    const pt = Math.round(num(S.item.parts));
-    if (pt >= 2 && pt <= 9) it.parts = pt;
-    it.prof.segs = it.prof.segs.map(sv);
-    it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: sv(b.a), d: b.d }));
+    if (it.t === undefined) delete it.t;
+    if (old && S.item.mat === (old.mat || '')) {
+      if (old.mat != null) it.mat = old.mat;
+    } else {
+      const mt = matKey(S.item.mat);
+      if (mt) it.mat = mt;
+    }
+    if (old && S.item.parts === (old.parts || '')) {
+      if (old.parts != null) it.parts = old.parts;
+    } else {
+      const pt = Math.round(num(S.item.parts));
+      if (pt >= 2 && pt <= 9) it.parts = pt;
+    }
+    // профиль не правили (совпадает с тем, что редактор сделал из старого при открытии) — старый как есть
+    let p0 = null;
+    try {
+      p0 = old && clone(old.prof);
+      if (p0) fixProf(p0);
+    } catch {
+      p0 = null;
+    }
+    if (p0 && JSON.stringify(p0) === JSON.stringify(S.prof)) it.prof = clone(old.prof);
+    else {
+      it.prof.segs = it.prof.segs.map(sv);
+      it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: sv(b.a), d: b.d }));
+    }
     const g = grpById(S.item.g),
       open = !!g && g.kind === 'open',
       gone = !g && !!S.item.g && !!old && old.g === S.item.g; // группа правленой позиции не найдена — оставить
@@ -6816,7 +6860,8 @@ $('#tgt').addEventListener('input', e => {
   // в состояние — только допустимый номер (1…MAXN.o, целое) или пусто (= следующий)
   const v = e.target.value,
     ok = !String(v).trim() || numOk(strictNum(v), 1, MAXN.o, true);
-  if (liveIn(e.target, S.item.o, ok)) S.item.o = String(v).trim() ? strictNum(v) : '';
+  liveIn(e.target, S.item.o, ok);
+  S.item.o = !ok ? F0.get(e.target) : String(v).trim() ? strictNum(v) : '';
   renderSides();
   persist();
 });
@@ -7461,35 +7506,43 @@ $('#pdfFile').addEventListener('change', async e => {
     toast(t('pdfBad'));
     return;
   }
-  const bad = orderFileIssues(d, m[1]);
-  if (bad.length) {
-    toast(bad[0].f === 'file' ? t('pdfBad') : t('pdfNo', { r: issuesText(bad) }));
-    return;
-  }
-  const items = d.order.items.map(sanitizeItem),
-    h = d.order.head || {},
-    head = {};
-  if (items.some(x => !x)) {
-    toast(t('pdfBad'));
-    return;
-  }
-  for (const k of HEAD.map(x => x[0])) head[k] = str(h[k], TXT.head);
-  const groups = sanitizeGroups(d.order.groups);
-  // проверка прошла — чистка ничего не должна отбросить; отбросила — отказ, а не молчаливая потеря
-  if (groups.length !== (Array.isArray(d.order.groups) ? d.order.groups.length : 0)) {
-    toast(t('pdfBad'));
-    return;
-  }
-  const order = withIds({
+  // проверка и чистка повреждённого файла не должны бросить исключение мимо отказа: любая ошибка — «PDF не открыт»
+  let order, sheet, sheetLang, item, n;
+  try {
+    const bad = orderFileIssues(d, m[1]);
+    if (bad.length) {
+      toast(bad[0].f === 'file' ? t('pdfBad') : t('pdfNo', { r: issuesText(bad) }));
+      return;
+    }
+    const items = d.order.items.map(sanitizeItem),
+      h = d.order.head || {},
+      head = {};
+    if (items.some(x => !x)) {
+      toast(t('pdfBad'));
+      return;
+    }
+    for (const k of HEAD.map(x => x[0])) head[k] = str(h[k], TXT.head);
+    const groups = sanitizeGroups(d.order.groups);
+    // проверка прошла — чистка ничего не должна отбросить; отбросила — отказ, а не молчаливая потеря
+    if (groups.length !== (Array.isArray(d.order.groups) ? d.order.groups.length : 0)) {
+      toast(t('pdfBad'));
+      return;
+    }
+    order = withIds({
       id: typeof d.order.id === 'string' ? d.order.id : uid(),
       createdAt: typeof d.order.createdAt === 'string' ? d.order.createdAt : now(),
       head,
       groups,
       items,
-    }),
-    sheet = isNone(d.sheet) ? S.sheet : sheetOf(d.sheet),
-    sheetLang = LANGS.includes(d.sheetLang) ? d.sheetLang : S.sheetLang,
+    });
+    sheet = isNone(d.sheet) ? S.sheet : sheetOf(d.sheet);
+    sheetLang = LANGS.includes(d.sheetLang) ? d.sheetLang : S.sheetLang;
     item = { ...S.item, g: '', o: '' };
+    n = items.length;
+  } catch {
+    toast(t('pdfBad'));
+    return;
+  }
   if (!persist({ order, sheet, sheetLang, item })) {
     toast(t('pdfNoSave'));
     return;
@@ -7502,7 +7555,7 @@ $('#pdfFile').addEventListener('change', async e => {
   S.editId = null;
   renderAll();
   if (location.hash !== '#order') location.hash = 'order';
-  toast(t('pdfLoaded', { n: items.length }));
+  toast(t('pdfLoaded', { n }));
 });
 async function buildFile(kind) {
   const pages = await renderPages();
@@ -7655,23 +7708,30 @@ $('#tplFile').addEventListener('change', async e => {
     toast(t('tplBad'));
     return;
   }
-  const bad = tplFileIssues(d);
-  if (bad.length) {
-    toast(bad[0].f === 'file' && bad[0].k === 'none' ? t('tplBad') : t('tplNo', { r: issuesText(bad) }));
-    return;
-  }
-  const list = Array.isArray(d) ? d : d.templates,
-    lib = S.lib.slice();
-  for (const raw of list) {
-    const p = sanitizeProf(raw);
-    if (!p) {
-      toast(t('tplBad'));
+  // повреждённый файл не должен бросить исключение мимо отказа: любая ошибка — «файл не подходит», библиотека прежняя
+  let list, lib;
+  try {
+    const bad = tplFileIssues(d);
+    if (bad.length) {
+      toast(bad[0].f === 'file' && bad[0].k === 'none' ? t('tplBad') : t('tplNo', { r: issuesText(bad) }));
       return;
     }
-    const nm = pname(p) || t('untitled'),
-      j = lib.findIndex(x => pname(x) === nm);
-    if (j >= 0) lib[j] = tplDates(p, raw, lib[j]);
-    else lib.push(tplDates(p, raw, null));
+    list = Array.isArray(d) ? d : d.templates;
+    lib = S.lib.slice();
+    for (const raw of list) {
+      const p = sanitizeProf(raw);
+      if (!p) {
+        toast(t('tplBad'));
+        return;
+      }
+      const nm = pname(p) || t('untitled'),
+        j = lib.findIndex(x => pname(x) === nm);
+      if (j >= 0) lib[j] = tplDates(p, raw, lib[j]);
+      else lib.push(tplDates(p, raw, null));
+    }
+  } catch {
+    toast(t('tplBad'));
+    return;
   }
   if (!persist({ lib })) {
     toast(t('tplImpNoSave'));
@@ -8166,6 +8226,7 @@ function skReset() {
   SK.hs = SK.he = SK.ns = SK.ne = 0;
   SK.pf = 1;
   SK.ed = { s: {}, a: {}, d: {} };
+  SK.bad = null;
   SK.el = {};
   SK.ea = {};
   SK.sel = 0;
@@ -8377,6 +8438,15 @@ function skSetAng(i, v) {
     SK.ed.a[bi] = num(v, 90);
   });
 }
+// неверное значение в поле карточки ещё не показано заново — сказать о нём, а не брать эскиз до правки
+function skBadField() {
+  const el = $('#skCard .bad'),
+    h = el ? skFieldHint(el.dataset.sk, el.value) : SK.bad;
+  if (!h) return false;
+  SK.bad = null;
+  toast(h);
+  return true;
+}
 // чистый профиль для «В профиль» и «В шаблоны»
 function skOut() {
   if (!SK.prof) return null;
@@ -8487,6 +8557,7 @@ const skEnd = () => {
   // от руки: распознанные загибы отделяем от основы, дальше ими управляют фишки краёв
   const r = sketchRecognize(SK.pts);
   SK.ed = { s: {}, a: {}, d: {} };
+  SK.bad = null;
   SK.hs = SK.he = SK.ns = SK.ne = 0;
   SK.pf = 1;
   SK.sel = 0;
@@ -8563,23 +8634,55 @@ $('#skCard').addEventListener('focusout', e => {
     if (!$('#skCard').contains(document.activeElement)) skCard();
   }, 0);
 });
-$('#skCard').addEventListener('input', e => {
-  const k = e.target.dataset.sk;
-  if (!k || !SK.prof) return;
-  const i = +e.target.dataset.i,
-    v = e.target.value,
-    n = strictNum(v), // правила 2.1.5: «12abc» — не 12; сверх предела — не записывается
-    ok = numOk(n, 0, k === 'L' || k === 'EL' ? LIM.seg : 180);
-  e.target.classList.toggle('bad', !!v.trim() && !ok);
-  if (!ok) return;
-  if (k === 'EL') {
-    SK.el[SK.edge] = n;
-    skBuild();
-  } else if (k === 'EA') {
-    SK.ea[SK.edge] = n;
+// поля карточки (2.1.5): в эскиз — только допустимое число; неверное или пустое — эскиз как до правки поля
+// (снимок SKF), поле красное; при уходе из поля — подсказка, и следующее «В профиль» / «В шаблоны» отказывает с ней
+const SKF = new WeakMap();
+// снимок всего эскиза (как для «Отменить»): по точкам правка стороны двигает и сами точки
+const skEdSnap = () => JSON.stringify(skSnap0());
+function skApply(k, i, n) {
+  if (k === 'EL' || k === 'EA') {
+    if (k === 'EL') SK.el[SK.edge] = n;
+    else SK.ea[SK.edge] = n;
     skBuild();
   } else if (k === 'L') skSetLen(i, n);
   else skSetAng(i, n);
+}
+const skFieldOk = (k, v) => numOk(v, 0, k === 'L' || k === 'EL' ? LIM.seg : 180);
+const skFieldHint = (k, v) =>
+  isNaN(strictNum(v)) ? t('numBad', { v }) : k === 'L' || k === 'EL' ? t('maxSeg', { n: LIM.seg }) : t('maxAng');
+$('#skCard').addEventListener('input', e => {
+  const k = e.target.dataset.sk;
+  if (!k || !SK.prof) return;
+  const el = e.target,
+    v = el.value,
+    ok = skFieldOk(k, v);
+  if (!SKF.has(el)) SKF.set(el, skEdSnap());
+  el.classList.toggle('bad', !!v.trim() && !ok);
+  if (ok) {
+    SK.bad = null;
+    skApply(k, +el.dataset.i, strictNum(v));
+    return;
+  }
+  if (skEdSnap() === SKF.get(el)) return;
+  const eg = SK.edge;
+  skRestore(JSON.parse(SKF.get(el)));
+  SK.edge = eg;
+  skBuild();
+});
+$('#skCard').addEventListener('change', e => {
+  const k = e.target.dataset.sk;
+  if (!k) return;
+  SKF.delete(e.target);
+  const v = e.target.value;
+  if (!v.trim() || skFieldOk(k, v)) return;
+  SK.bad = skFieldHint(k, v);
+  toast(SK.bad);
+  // сторона и угол — в поле значение эскиза (как в карточке «Профиля»); края — покажутся при уходе из карточки
+  const i = +e.target.dataset.i;
+  if (SK.prof && (k === 'L' || k === 'A')) {
+    e.target.value = k === 'L' ? SK.prof.segs[i] : SK.prof.bends[i].a;
+    e.target.classList.remove('bad');
+  }
 });
 new ResizeObserver(() => {
   if (!$('#v-draw').hidden) {
@@ -8713,6 +8816,7 @@ Object.assign(A, {
     skBuild();
   },
   skSaveLib() {
+    if (skBadField()) return;
     const p = skOut();
     if (!p) {
       toast(t('skNeedDraw'));
@@ -8765,6 +8869,7 @@ Object.assign(A, {
     });
   },
   skUse() {
+    if (skBadField()) return;
     const p = skOut();
     if (!p) {
       toast(t('skNeedDraw'));

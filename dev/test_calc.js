@@ -1295,7 +1295,11 @@ section('правила ввода и импорта (rules.js, этап 1.1, ш
     'версия новее (в данных или маркере) — обновить'
   );
   ok(fs_(F({}, 2, '1')) === 'ver:bad' && fs_(F({}, 1, '1')) === 'ver:bad', 'версии не совпадают / старше — проблема');
-  ok(F({}, undefined, '2').length === 0, 'нет v в данных — по маркеру');
+  ok(
+    fs_(F({ v: undefined }, 2, '2')) === 'ver:bad' && fs_(F({}, '2', '2')) === 'ver:bad',
+    'PDF: v в данных обязательна и числом (аудит 2.1.5)'
+  );
+  ok(F({}, 2, undefined).length === 0, 'текущий заказ (без маркера) — версия по данным');
   const fo = o => F({ order: Object.assign({ id: 'o', items: [it0] }, o) });
   ok(
     fo({ items: Array(500).fill(it0) }).length === 0 && fs_(fo({ items: Array(501).fill(it0) })) === 'items:max',
@@ -1326,6 +1330,45 @@ section('правила ввода и импорта (rules.js, этап 1.1, ш
   const fi = fo({ items: [it0, it0, Object.assign({}, it0, { qty: 1000 })] });
   ok(fi.length === 1 && fi[0].i === 3, 'проблема позиции — с её номером', fi);
   ok(fs_(M.orderFileIssues({ kind: 'templates' }, '2')) === 'file:none', 'не заказ — проблема');
+  // аудит 2.1.5: явное null — значение (отказ), отсутствие поля — совместимость
+  const fn = o => fs_(fo({ items: [Object.assign({}, it0, o)] }));
+  ok(fn({ qty: null }) === 'qty:num' && fn({ t: null }) === 't:num', 'qty:null и t:null — проблема, не 1 и 0,5', [
+    fn({ qty: null }),
+    fn({ t: null }),
+  ]);
+  ok(
+    ['len', 'mat', 'color', 'note', 'parts', 'g', 'o', 'side', 'id'].every(k => fn({ [k]: null }) !== ''),
+    'null в остальных полях позиции — проблема'
+  );
+  ok(
+    F({ sheet: null }).length > 0 && F({ sheetLang: null }).length > 0 && fo({ head: null }).length > 0,
+    'null у листа, языка листа, шапки — проблема'
+  );
+  // повреждённые файлы: проверка не бросает исключение, а даёт проблему
+  const junk = [null, 42, 'x', [], [null], [1, 2], { name: 42 }, { name: {} }, { segs: null }, { segs: [1, 'a'] }];
+  const noThrow = f => {
+    try {
+      return f().length > 0;
+    } catch (e) {
+      return false;
+    }
+  };
+  ok(
+    junk.every(j => noThrow(() => M.tplFileIssues({ kind: 'templates', v: 2, templates: [j] }))) &&
+      noThrow(() => M.tplFileIssues([{ name: 42, segs: [50] }])),
+    'шаблоны: name:42 и мусор — проблема без исключения'
+  );
+  ok(
+    junk.every(
+      j =>
+        noThrow(() => fo({ items: [j] })) &&
+        noThrow(() => fo({ items: [Object.assign({}, it0, { prof: j })] })) &&
+        noThrow(() => fo({ groups: [j] })) &&
+        noThrow(() => fo({ head: j })) &&
+        noThrow(() => F({ sheet: j }))
+    ),
+    'заказ: мусор в позициях, профиле, группах, шапке, листе — проблема без исключения'
+  );
   // контрольные образцы проходят полностью (совместимость старых PDF и файла шаблонов)
   const FXD = path.join(ROOT, 'dev', 'fixtures');
   for (const f of ['order-1.19.1.pdf', 'order-2.1.3.pdf']) {

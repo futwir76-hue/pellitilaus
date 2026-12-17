@@ -156,7 +156,15 @@ for (const [k, id] of HEAD) {
   $('#' + id).addEventListener('input', e => {
     const el = e.target,
       st = headStart(el, k);
-    if (!liveIn(el, st, txtOk(el.value, TXT.head, st))) return;
+    if (!liveIn(el, st, txtOk(el.value, TXT.head, st))) {
+      // неверное: в заказе — текст до правки (промежуточный не остаётся); у примера писать нечего
+      if (!S.order.sample && S.order.head[k] !== st) {
+        S.order.head[k] = st;
+        renderOHead();
+        persist();
+      }
+      return;
+    }
     const was = realOrder();
     S.order.head[k] = e.target.value;
     if (was) {
@@ -186,8 +194,8 @@ $('#rows').addEventListener('input', e => {
   if (i == null) return;
   const it = S.order.items[+i],
     st = F0.has(e.target) ? F0.get(e.target) : it.qty;
-  if (!liveIn(e.target, it.qty, numOk(e.target.value, 1, LIM.qty, true, st))) return;
-  it.qty = strictNum(e.target.value);
+  // неверное — в заказе «шт» до правки (промежуточное, например 2 из «2,5», не остаётся)
+  it.qty = liveIn(e.target, it.qty, numOk(e.target.value, 1, LIM.qty, true, st)) ? strictNum(e.target.value) : st;
   renderTotals();
   qtyShow(e.target, it.qty);
   persist();

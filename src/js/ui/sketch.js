@@ -417,6 +417,7 @@ function skReset() {
   SK.hs = SK.he = SK.ns = SK.ne = 0;
   SK.pf = 1;
   SK.ed = { s: {}, a: {}, d: {} };
+  SK.bad = null;
   SK.el = {};
   SK.ea = {};
   SK.sel = 0;
@@ -628,6 +629,15 @@ function skSetAng(i, v) {
     SK.ed.a[bi] = num(v, 90);
   });
 }
+// неверное значение в поле карточки ещё не показано заново — сказать о нём, а не брать эскиз до правки
+function skBadField() {
+  const el = $('#skCard .bad'),
+    h = el ? skFieldHint(el.dataset.sk, el.value) : SK.bad;
+  if (!h) return false;
+  SK.bad = null;
+  toast(h);
+  return true;
+}
 // чистый профиль для «В профиль» и «В шаблоны»
 function skOut() {
   if (!SK.prof) return null;
@@ -738,6 +748,7 @@ const skEnd = () => {
   // от руки: распознанные загибы отделяем от основы, дальше ими управляют фишки краёв
   const r = sketchRecognize(SK.pts);
   SK.ed = { s: {}, a: {}, d: {} };
+  SK.bad = null;
   SK.hs = SK.he = SK.ns = SK.ne = 0;
   SK.pf = 1;
   SK.sel = 0;
@@ -814,23 +825,55 @@ $('#skCard').addEventListener('focusout', e => {
     if (!$('#skCard').contains(document.activeElement)) skCard();
   }, 0);
 });
-$('#skCard').addEventListener('input', e => {
-  const k = e.target.dataset.sk;
-  if (!k || !SK.prof) return;
-  const i = +e.target.dataset.i,
-    v = e.target.value,
-    n = strictNum(v), // правила 2.1.5: «12abc» — не 12; сверх предела — не записывается
-    ok = numOk(n, 0, k === 'L' || k === 'EL' ? LIM.seg : 180);
-  e.target.classList.toggle('bad', !!v.trim() && !ok);
-  if (!ok) return;
-  if (k === 'EL') {
-    SK.el[SK.edge] = n;
-    skBuild();
-  } else if (k === 'EA') {
-    SK.ea[SK.edge] = n;
+// поля карточки (2.1.5): в эскиз — только допустимое число; неверное или пустое — эскиз как до правки поля
+// (снимок SKF), поле красное; при уходе из поля — подсказка, и следующее «В профиль» / «В шаблоны» отказывает с ней
+const SKF = new WeakMap();
+// снимок всего эскиза (как для «Отменить»): по точкам правка стороны двигает и сами точки
+const skEdSnap = () => JSON.stringify(skSnap0());
+function skApply(k, i, n) {
+  if (k === 'EL' || k === 'EA') {
+    if (k === 'EL') SK.el[SK.edge] = n;
+    else SK.ea[SK.edge] = n;
     skBuild();
   } else if (k === 'L') skSetLen(i, n);
   else skSetAng(i, n);
+}
+const skFieldOk = (k, v) => numOk(v, 0, k === 'L' || k === 'EL' ? LIM.seg : 180);
+const skFieldHint = (k, v) =>
+  isNaN(strictNum(v)) ? t('numBad', { v }) : k === 'L' || k === 'EL' ? t('maxSeg', { n: LIM.seg }) : t('maxAng');
+$('#skCard').addEventListener('input', e => {
+  const k = e.target.dataset.sk;
+  if (!k || !SK.prof) return;
+  const el = e.target,
+    v = el.value,
+    ok = skFieldOk(k, v);
+  if (!SKF.has(el)) SKF.set(el, skEdSnap());
+  el.classList.toggle('bad', !!v.trim() && !ok);
+  if (ok) {
+    SK.bad = null;
+    skApply(k, +el.dataset.i, strictNum(v));
+    return;
+  }
+  if (skEdSnap() === SKF.get(el)) return;
+  const eg = SK.edge;
+  skRestore(JSON.parse(SKF.get(el)));
+  SK.edge = eg;
+  skBuild();
+});
+$('#skCard').addEventListener('change', e => {
+  const k = e.target.dataset.sk;
+  if (!k) return;
+  SKF.delete(e.target);
+  const v = e.target.value;
+  if (!v.trim() || skFieldOk(k, v)) return;
+  SK.bad = skFieldHint(k, v);
+  toast(SK.bad);
+  // сторона и угол — в поле значение эскиза (как в карточке «Профиля»); края — покажутся при уходе из карточки
+  const i = +e.target.dataset.i;
+  if (SK.prof && (k === 'L' || k === 'A')) {
+    e.target.value = k === 'L' ? SK.prof.segs[i] : SK.prof.bends[i].a;
+    e.target.classList.remove('bad');
+  }
 });
 new ResizeObserver(() => {
   if (!$('#v-draw').hidden) {
@@ -964,6 +1007,7 @@ Object.assign(A, {
     skBuild();
   },
   skSaveLib() {
+    if (skBadField()) return;
     const p = skOut();
     if (!p) {
       toast(t('skNeedDraw'));
@@ -1016,6 +1060,7 @@ Object.assign(A, {
     });
   },
   skUse() {
+    if (skBadField()) return;
     const p = skOut();
     if (!p) {
       toast(t('skNeedDraw'));

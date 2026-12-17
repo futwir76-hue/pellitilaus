@@ -125,23 +125,30 @@ $('#tplFile').addEventListener('change', async e => {
     toast(t('tplBad'));
     return;
   }
-  const bad = tplFileIssues(d);
-  if (bad.length) {
-    toast(bad[0].f === 'file' && bad[0].k === 'none' ? t('tplBad') : t('tplNo', { r: issuesText(bad) }));
-    return;
-  }
-  const list = Array.isArray(d) ? d : d.templates,
-    lib = S.lib.slice();
-  for (const raw of list) {
-    const p = sanitizeProf(raw);
-    if (!p) {
-      toast(t('tplBad'));
+  // повреждённый файл не должен бросить исключение мимо отказа: любая ошибка — «файл не подходит», библиотека прежняя
+  let list, lib;
+  try {
+    const bad = tplFileIssues(d);
+    if (bad.length) {
+      toast(bad[0].f === 'file' && bad[0].k === 'none' ? t('tplBad') : t('tplNo', { r: issuesText(bad) }));
       return;
     }
-    const nm = pname(p) || t('untitled'),
-      j = lib.findIndex(x => pname(x) === nm);
-    if (j >= 0) lib[j] = tplDates(p, raw, lib[j]);
-    else lib.push(tplDates(p, raw, null));
+    list = Array.isArray(d) ? d : d.templates;
+    lib = S.lib.slice();
+    for (const raw of list) {
+      const p = sanitizeProf(raw);
+      if (!p) {
+        toast(t('tplBad'));
+        return;
+      }
+      const nm = pname(p) || t('untitled'),
+        j = lib.findIndex(x => pname(x) === nm);
+      if (j >= 0) lib[j] = tplDates(p, raw, lib[j]);
+      else lib.push(tplDates(p, raw, null));
+    }
+  } catch {
+    toast(t('tplBad'));
+    return;
   }
   if (!persist({ lib })) {
     toast(t('tplImpNoSave'));

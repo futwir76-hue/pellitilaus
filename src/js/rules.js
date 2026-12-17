@@ -12,7 +12,9 @@ function strictNum(v) {
   const s = v.trim();
   return NUM_RE.test(s) ? parseFloat(s.replace(',', '.')) : NaN;
 }
-const isNone = v => v === undefined || v === null;
+// «нет поля» — только отсутствие (совместимость со старыми файлами); явное null — это значение, и оно проверяется
+// (аудит 2.1.5: qty:null не должен становиться 1). Ни одна версия не писала null в данные заказа и шаблонов
+const isNone = v => v === undefined;
 const HEADK = ['site', 'client', 'contact', 'phone', 'date', 'note']; // = HEAD в ui/order.js (проверяет смоук-тест)
 const ITEMK = [
   'prof',
@@ -182,6 +184,8 @@ function verIssues(v, mark) {
 function orderFileIssues(d, mark) {
   if (!isObj(d) || d.kind !== 'order' || !isObj(d.order) || !Array.isArray(d.order.items))
     return [{ f: 'file', k: 'none' }];
+  // из PDF (есть маркер): версия внутри данных обязательна и числом — её писали все версии с 1.1.0
+  if (mark !== undefined && typeof d.v !== 'number') return [{ f: 'ver', k: 'bad', v: String(d.v) }];
   const out = verIssues(d.v, mark);
   if (out.length) return out;
   chkKeys(out, d, ['app', 'kind', 'v', 'appVersion', 'exportedAt', 'sheetLang', 'sheet', 'order']);
@@ -249,7 +253,9 @@ function tplFileIssues(d) {
   }
   const names = new Set();
   list.forEach((p, i) => {
-    const nm = isObj(p) ? pname(p) || t('untitled') : String(i + 1);
+    // имя — только у объекта со строковым (или отсутствующим) name: pname на числе бросил бы исключение
+    const nm =
+      isObj(p) && (p.name === undefined || typeof p.name === 'string') ? pname(p) || t('untitled') : String(i + 1);
     profIssues(p).forEach(x => out.push(Object.assign(x, { tp: nm })));
     if (isObj(p)) {
       if (names.has(nm)) out.push({ f: 'name', k: 'dup', v: nm, tp: nm });

@@ -607,35 +607,43 @@ $('#pdfFile').addEventListener('change', async e => {
     toast(t('pdfBad'));
     return;
   }
-  const bad = orderFileIssues(d, m[1]);
-  if (bad.length) {
-    toast(bad[0].f === 'file' ? t('pdfBad') : t('pdfNo', { r: issuesText(bad) }));
-    return;
-  }
-  const items = d.order.items.map(sanitizeItem),
-    h = d.order.head || {},
-    head = {};
-  if (items.some(x => !x)) {
-    toast(t('pdfBad'));
-    return;
-  }
-  for (const k of HEAD.map(x => x[0])) head[k] = str(h[k], TXT.head);
-  const groups = sanitizeGroups(d.order.groups);
-  // проверка прошла — чистка ничего не должна отбросить; отбросила — отказ, а не молчаливая потеря
-  if (groups.length !== (Array.isArray(d.order.groups) ? d.order.groups.length : 0)) {
-    toast(t('pdfBad'));
-    return;
-  }
-  const order = withIds({
+  // проверка и чистка повреждённого файла не должны бросить исключение мимо отказа: любая ошибка — «PDF не открыт»
+  let order, sheet, sheetLang, item, n;
+  try {
+    const bad = orderFileIssues(d, m[1]);
+    if (bad.length) {
+      toast(bad[0].f === 'file' ? t('pdfBad') : t('pdfNo', { r: issuesText(bad) }));
+      return;
+    }
+    const items = d.order.items.map(sanitizeItem),
+      h = d.order.head || {},
+      head = {};
+    if (items.some(x => !x)) {
+      toast(t('pdfBad'));
+      return;
+    }
+    for (const k of HEAD.map(x => x[0])) head[k] = str(h[k], TXT.head);
+    const groups = sanitizeGroups(d.order.groups);
+    // проверка прошла — чистка ничего не должна отбросить; отбросила — отказ, а не молчаливая потеря
+    if (groups.length !== (Array.isArray(d.order.groups) ? d.order.groups.length : 0)) {
+      toast(t('pdfBad'));
+      return;
+    }
+    order = withIds({
       id: typeof d.order.id === 'string' ? d.order.id : uid(),
       createdAt: typeof d.order.createdAt === 'string' ? d.order.createdAt : now(),
       head,
       groups,
       items,
-    }),
-    sheet = isNone(d.sheet) ? S.sheet : sheetOf(d.sheet),
-    sheetLang = LANGS.includes(d.sheetLang) ? d.sheetLang : S.sheetLang,
+    });
+    sheet = isNone(d.sheet) ? S.sheet : sheetOf(d.sheet);
+    sheetLang = LANGS.includes(d.sheetLang) ? d.sheetLang : S.sheetLang;
     item = { ...S.item, g: '', o: '' };
+    n = items.length;
+  } catch {
+    toast(t('pdfBad'));
+    return;
+  }
   if (!persist({ order, sheet, sheetLang, item })) {
     toast(t('pdfNoSave'));
     return;
@@ -648,7 +656,7 @@ $('#pdfFile').addEventListener('change', async e => {
   S.editId = null;
   renderAll();
   if (location.hash !== '#order') location.hash = 'order';
-  toast(t('pdfLoaded', { n: items.length }));
+  toast(t('pdfLoaded', { n }));
 });
 async function buildFile(kind) {
   const pages = await renderPages();

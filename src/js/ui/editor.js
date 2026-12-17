@@ -680,24 +680,32 @@ for (const [id, k] of [
 ]) {
   // размер листа (2.1.5): строго число больше 0, верхнего предела нет; иначе прежнее с подсказкой
   const el = $('#' + id);
+  // неверное — в состоянии и хранилище значение до правки (промежуточное не остаётся)
   el.addEventListener('input', () => {
-    if (liveIn(el, S.sheet[k], strictNum(el.value) > 0)) {
-      S.sheet[k] = strictNum(el.value);
-      renderRead();
-      renderTotals();
-      persist();
-    }
+    const ok = strictNum(el.value) > 0;
+    liveIn(el, S.sheet[k], ok);
+    S.sheet[k] = ok ? strictNum(el.value) : F0.get(el);
+    renderRead();
+    renderTotals();
+    persist();
   });
   el.addEventListener('change', () => liveOut(el, strictNum(el.value) > 0, t('sheetBad')));
 }
 // нахлёст стыка: 0…1000 мм (как раньше), неверное — подсказка (раньше молча не применялось)
 $('#shOv').addEventListener('input', e => {
   const el = e.target;
-  if (liveIn(el, shOv(), numOk(el.value, 0, 1000))) {
-    S.sheet.ov = strictNum(el.value);
-    renderRead();
-    renderOrder();
-    persist();
-  }
+  // в F0 — само поле ov (может не быть: тогда нахлёст по умолчанию и поле не пишется)
+  const ok = numOk(el.value, 0, 1000);
+  liveIn(el, S.sheet.ov, ok);
+  const v = ok ? strictNum(el.value) : F0.get(el);
+  if (v === undefined) delete S.sheet.ov;
+  else S.sheet.ov = v;
+  renderRead();
+  renderOrder();
+  persist();
 });
-$('#shOv').addEventListener('change', e => liveOut(e.target, numOk(e.target.value, 0, 1000), t('ovBad', { n: 1000 })));
+$('#shOv').addEventListener('change', e => {
+  const ok = numOk(e.target.value, 0, 1000);
+  liveOut(e.target, ok, t('ovBad', { n: 1000 }));
+  if (!ok) e.target.value = shOv();
+});

@@ -267,6 +267,194 @@ async def rules(browser, url, check):
           f'{tag}: правка оставляет ссылку; «Без группы» — снимает', f'{sel!r}, {json.dumps(x)[:100]}')
     await ctx.close()
 
+    # ---------- 6а. настоящий посимвольный ввод и вставка (аудит 2.1.5) ----------
+    # состояние — до выхода из поля, после выхода (Tab), после другого действия и после перезагрузки
+    tag = 'посимвольно'
+
+    async def typing(page, sel, text, clear=True):
+        loc = page.locator(sel).first
+        await loc.click()
+        if clear:
+            await page.keyboard.press('Control+A')
+            await page.keyboard.press('Delete')
+        else:
+            await page.keyboard.press('End')
+        await loc.press_sequentially(text, delay=10)
+        await page.wait_for_timeout(100)
+
+    async def blur(page):
+        await page.keyboard.press('Tab')
+        await page.wait_for_timeout(150)
+
+    async def val(page, sel):
+        return await page.evaluate("s=>document.querySelector(s).value", sel)
+
+    async def order_sheet(page):
+        await tap(page, '#bToOrder')
+        await page.evaluate("document.querySelector('#iMore').open=true")
+        await page.wait_for_timeout(150)
+
+    # лист и нахлёст
+    ctx, page = await page_with(data(sheet={'w': 1250, 'l': 2500, 'ov': 200}))
+    await order_sheet(page)
+    res = []
+    for sel, k, text, want in (('#shW', 'w', '1500abc', 1250), ('#shOv', 'ov', '321x', 200), ('#shOv', 'ov', '1001', 200),
+                               ('#shL', 'l', '0', 2500)):
+        await typing(page, sel, text)
+        a = (await stored(page, reload=False))['sheet'].get(k)
+        await blur(page)
+        b = (await stored(page, reload=False))['sheet'].get(k)
+        v = await val(page, sel)
+        await tap(page, '#bAdd')  # другое действие с сохранением
+        c = (await stored(page))['sheet'].get(k)
+        await order_sheet(page)
+        res.append((text, a, b, v, c))
+        check(a == b == c == want and v == str(want), f'{tag}: лист «{text}» — экран, состояние и хранилище — {want}',
+              f'до выхода {a}, после {b}, поле {v!r}, после перезагрузки {c}')
+    await ctx.close()
+    ctx, page = await page_with(data())  # нахлёста в данных нет
+    await order_sheet(page)
+    dv = await val(page, '#shOv')
+    await typing(page, '#shOv', '1001')
+    a = 'ov' in (await stored(page, reload=False))['sheet']
+    await blur(page)
+    v = await val(page, '#shOv')
+    s = await stored(page)
+    check(not a and 'ov' not in s['sheet'] and v == dv, f'{tag}: нахлёста не было, «1001» — поля ov так и нет',
+          f'{a}, {s["sheet"]}, поле {v!r} (было {dv!r})')
+    await ctx.close()
+
+    # «шт» в списке, шапка, № в группе
+    ctx, page = await page_with(data([item('x', 1000, qty=7)], order={'id': 'o1', 'createdAt': T0, 'groups': [grp('g1')],
+        'head': {'site': 'K' * 298}, 'items': [item('x', 1000, qty=7)]}))
+    await page.evaluate("location.hash='order'")
+    await tap(page, '[data-act="oRow"][data-i="0"]')
+    for text in ('2,5', '1000'):
+        await typing(page, 'input[data-q="0"]', text)
+        a = (await stored(page, reload=False))['order']['items'][0]['qty']
+        c = (await stored(page))['order']['items'][0]['qty']  # перезагрузка, не выходя из поля
+        await page.evaluate("location.hash='order'")
+        await tap(page, '[data-act="oRow"][data-i="0"]')
+        check(a == 7 and c == 7, f'{tag}: «шт» 7 → «{text}» — до выхода и после перезагрузки 7', f'{a}, {c}')
+    await typing(page, 'input[data-q="0"]', '12')
+    await blur(page)
+    s = await stored(page)
+    check(s['order']['items'][0]['qty'] == 12, f'{tag}: «шт» 12 посимвольно — сохраняется 12', s['order']['items'][0]['qty'])
+    await page.evaluate("location.hash='order'")
+    await page.evaluate("document.querySelector('#oHead').open=true")
+    await page.wait_for_timeout(150)
+    await typing(page, '#hSite', 'abc', clear=False)
+    a = (await stored(page, reload=False))['order']['head']['site']
+    c = (await stored(page))['order']['head']['site']
+    check(a == c == 'K' * 298, f'{tag}: шапка 298 + «abc» (301) — до выхода и после перезагрузки прежняя', f'{len(a)}, {len(c)}')
+    await page.evaluate("location.hash='order'")
+    await page.evaluate("document.querySelector('#oHead').open=true")
+    await page.wait_for_timeout(150)
+    await page.locator('#hSite').fill('Z' * 400)  # вставка целиком
+    a = (await stored(page, reload=False))['order']['head']['site']
+    check(a == 'K' * 298, f'{tag}: вставка 400 знаков в шапку — не записана', len(a))
+    await page.evaluate("location.hash='profile'")
+    await page.wait_for_timeout(150)
+    await page.evaluate("const e=document.querySelector('#igrp');e.value='g1';e.dispatchEvent(new Event('change',{bubbles:true}))")
+    await page.wait_for_timeout(150)
+    o0 = (await stored(page, reload=False))['item']['o']
+    await order_sheet(page)
+    await typing(page, '#iop', '100000')
+    a = (await stored(page, reload=False))['item']['o']
+    c = (await stored(page))['item']['o']
+    check(a == c == o0, f'{tag}: № в группе «100000» — до выхода и после перезагрузки прежний', f'{o0!r}, {a!r}, {c!r}')
+    await ctx.close()
+
+    # поле позиции: «1500abc» в длине — в черновике не 1500
+    ctx, page = await page_with(data())
+    await order_sheet(page)
+    await typing(page, '#ilen', '1500abc')
+    a = (await stored(page, reload=False))['item']['len']
+    await tap(page, '#bAdd')
+    s = await stored(page)
+    check(a == '' and s['item']['len'] == '' and not s['order']['items'], f'{tag}: длина «1500abc» — черновик пуст, позиции нет',
+          f'{a!r}, {s["item"]["len"]!r}')
+    await ctx.close()
+
+    # старые значения позиции, которые не правили, остаются как есть (материал 51, толщина 0,45, части 12)
+    ctx, page = await page_with(data([item('x', 1000, mat='M' * 51, t=0.45, parts=12, color='C1')]))
+    await act(page, 'edit', {'i': '0'})
+    await order_sheet(page)
+    await typing(page, '#icol', 'C2')
+    await tap(page, '#bAdd')
+    x = (await stored(page))['order']['items'][0]
+    check(x['color'] == 'C2' and x.get('mat') == 'M' * 51 and x.get('t') == 0.45 and x.get('parts') == 12,
+          f'{tag}: правка только цвета — материал 51, толщина 0,45, части 12 не меняются',
+          {k: x.get(k) for k in ('color', 'mat', 't', 'parts')})
+    await ctx.close()
+    ctx, page = await page_with(data([item('x', 1000, prof={**prof(), 'segs': [50, 50], 'bends': [{'a': 90, 'd': 1}, {'a': 45, 'd': 1}]})]))
+    await act(page, 'edit', {'i': '0'})
+    await order_sheet(page)
+    await typing(page, '#inote', 'n')
+    await tap(page, '#bAdd')
+    x = (await stored(page))['order']['items'][0]
+    check(len(x['prof']['bends']) == 2 and x['note'] == 'n', f'{tag}: правка примечания — старый профиль (лишний гиб) как есть',
+          x['prof']['bends'])
+    await ctx.close()
+
+    # эскиз по точкам 70 и 80: набор 3001 вместо 70, затем «В профиль» / «В шаблоны»
+    async def sketch(page):
+        await page.evaluate("location.hash='draw'")
+        await page.wait_for_timeout(300)
+        await tap(page, '[data-act=skHelpOk]')
+        await page.click('#skMP')
+        await page.evaluate("scrollTo(0,0)")
+        bx = await page.locator('#skc').bounding_box()
+        for x_, y_ in [(60, 60), (62, 200), (220, 203)]:
+            await page.mouse.click(bx['x'] + x_, bx['y'] + y_)
+        await page.wait_for_timeout(150)
+
+    ctx, page = await page_with(data())
+    await sketch(page)
+    s0 = await page.evaluate("skOut().segs.join()")
+    await typing(page, '#skL', '3001')
+    a = await page.evaluate("skOut().segs.join()")
+    red = await bad(page, '#skL')
+    await page.click('#bTake')
+    await page.wait_for_timeout(200)
+    t1 = await toast(page)
+    p1 = (await stored(page, reload=False))['prof']['segs']
+    await page.evaluate("location.hash='draw'")
+    await page.wait_for_timeout(200)
+    await page.click('#bTake')
+    await page.wait_for_timeout(200)
+    p2 = (await stored(page))['prof']['segs']
+    check(s0 == '70,80' and a == '70,80' and red and '3000' in t1 and p1 == [50, 50] and p2 == [70, 80],
+          f'{tag}: эскиз — «3001» вместо 70: красное, «В профиль» — подсказка, затем 70,80 (не 300)',
+          f'{s0}, {a}, {t1!r}, {p1}, {p2}')
+    await ctx.close()
+    ctx, page = await page_with(data())
+    await sketch(page)
+    await typing(page, '#skA', '200')
+    a = await page.evaluate("skOut().bends.map(b=>b.a).join()")
+    await blur(page)  # касание кнопки меню уводит из поля
+    await act(page, 'skSaveLib')
+    t1 = await toast(page)
+    lib = (await stored(page, reload=False))['lib']
+    await act(page, 'skSaveLib')
+    t2 = await toast(page)
+    lib2 = (await stored(page))['lib']
+    check(a == '90' and '180' in t1 and not lib and lib2 and lib2[-1]['bends'][0]['a'] == 90,
+          f'{tag}: эскиз — угол «200»: «В шаблоны» — подсказка, затем угол 90 (не 20)', f'{a}, {t1!r}, {t2!r}, {lib2[-1:]}')
+    await ctx.close()
+    ctx, page = await page_with(data())
+    await sketch(page)
+    await page.click('#skChain [data-act=skEdgeSel][data-e=e]')
+    await page.click('#skCard [data-act=skEdgeSet][data-k="nek"]')
+    await page.wait_for_timeout(150)
+    s0 = await page.evaluate("JSON.stringify(skOut())")
+    await typing(page, '#skEL', '3001')
+    a = await page.evaluate("JSON.stringify(skOut())")
+    await typing(page, '#skEA', '181')
+    b = await page.evaluate("JSON.stringify(skOut())")
+    check(a == s0 and b == s0, f'{tag}: эскиз — край «3001» и угол края «181» — профиль как до правки', f'{s0[:80]} / {b[:80]}')
+    await ctx.close()
+
     # ---------- 7. импорт PDF: всё или ничего ----------
     tag = 'импорт PDF'
     tmp = tempfile.mkdtemp()
@@ -305,11 +493,15 @@ async def rules(browser, url, check):
         ('шапка 301', *bad_of(lambda d: d['order']['head'].update(site='H' * 301))),
         ('неизвестное поле позиции', *bad_of(lambda d: d['order']['items'][1].update(extra=1))),
         ('№ 100000', *bad_of(lambda d: d['order']['items'][0].update(o=100000))),
+        ('qty: null', *bad_of(lambda d: d['order']['items'][1].update(qty=None))),
+        ('t: null', *bad_of(lambda d: d['order']['items'][1].update(t=None))),
+        ('нет v в данных', *bad_of(lambda d: d.pop('v'))),
     ]
     raw0 = data([item('keep', 1234)])
     ctx, page = await page_with(raw0)
     before = await page.evaluate("k=>localStorage.getItem(k)", KEY)
     for i, (name, d, mark) in enumerate(cases):
+        await page.evaluate("document.querySelector('#toast').textContent=''")
         await page.set_input_files('#pdfFile', pdf_of(d, mark, f'bad{i}.pdf'))
         await page.wait_for_timeout(250)
         tt = await toast(page)
@@ -387,11 +579,14 @@ async def rules(browser, url, check):
         ('один неверный (сторона 3001) среди верных', tf([good, dict(prof('Paha'), segs=[3001, 50])])),
         ('название 81 знак', tf([dict(prof('N' * 81))])),
         ('чужой вид файла', tf([good], kind='order')),
+        ('name: 42', tf([dict(prof(''), name=42)])),
+        ('шаблон — не объект', tf([good, 42])),
     ]
     raw1 = data([], [dict(prof('Vanha'), id='old', createdAt=T0)])
     ctx, page = await page_with(raw1)
     before = await page.evaluate("k=>localStorage.getItem(k)", KEY)
     for i, (name, d) in enumerate(tcases):
+        await page.evaluate("document.querySelector('#toast').textContent=''")  # сообщение — от этого файла
         await page.set_input_files('#tplFile', tpl_of(d, f't{i}.json'))
         await page.wait_for_timeout(250)
         tt = await toast(page)

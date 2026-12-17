@@ -258,7 +258,8 @@ $('#tgt').addEventListener('input', e => {
   // в состояние — только допустимый номер (1…MAXN.o, целое) или пусто (= следующий)
   const v = e.target.value,
     ok = !String(v).trim() || numOk(strictNum(v), 1, MAXN.o, true);
-  if (liveIn(e.target, S.item.o, ok)) S.item.o = String(v).trim() ? strictNum(v) : '';
+  liveIn(e.target, S.item.o, ok);
+  S.item.o = !ok ? F0.get(e.target) : String(v).trim() ? strictNum(v) : '';
   renderSides();
   persist();
 });
