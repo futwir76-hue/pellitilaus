@@ -6315,7 +6315,10 @@ const A = {
     const g = grpById(S.item.g),
       open = !!g && g.kind === 'open',
       gone = !g && !!S.item.g && !!old && old.g === S.item.g; // группа правленой позиции не найдена — оставить
-    if (g) {
+    if (old && tgtKept()) {
+      // «Добавить в» не меняли — группа, № и сторона как были в позиции (тип группы мог смениться, аудит 2.1.5)
+      for (const k of ['g', 'o', 'side']) if (old[k] != null) it[k] = old[k];
+    } else if (g) {
       it.g = g.id;
       const o0 = String(S.item.o ?? '').trim();
       it.o = o0 === '' ? grpNext(g.id) : sv(S.item.o);
@@ -6404,6 +6407,7 @@ const A = {
       parts: it.parts || '',
     };
     S.editId = it.id;
+    edTgt = { id: it.id, g: S.item.g, o: S.item.o, side: S.item.side };
     S.hist = [];
     PS.edge = null;
     PS.sel = 0;
@@ -6626,6 +6630,12 @@ Store.ui = storeBar;
 // ==== js/ui/groups.js ====
 /* Группы в интерфейсе: «Добавить в» на вкладке «Профиль» (группа, № проёма, кнопки сторон V/O/Y/A),
    окно группы (создать / изменить), действия с группами и проёмами во вкладке «Заказ». */
+/* «Добавить в» правленой позиции, как его открыл edit() (аудит 2.1.5, замечание 8). Пока человек не менял группу,
+   № и сторону, форма их не подставляет сама (сторона V, следующий №), а «Сохранить» оставляет g, o и side как были
+   в позиции — даже если тип группы с тех пор сменили. Только в памяти, не в хранилище. */
+let edTgt = null;
+const tgtKept = () =>
+  !!S.editId && !!edTgt && edTgt.id === S.editId && ['g', 'o', 'side'].every(k => S.item[k] === edTgt[k]);
 function renderTarget() {
   const g = grpById(S.item.g),
     open = g && g.kind === 'open';
@@ -6643,11 +6653,12 @@ function renderTarget() {
       )
       .join('') +
     `<option value="__new">${esc(t('newGroup'))}…</option>`;
-  if (g && !(num(S.item.o) > 0)) {
+  const kept = tgtKept();
+  if (g && !kept && !(num(S.item.o) > 0)) {
     const nx = open ? Math.max(1, grpNext(g.id) - 1) : grpNext(g.id);
     S.item.o = nx <= MAXN.o ? nx : '';
   }
-  if (open && !SIDES.includes(S.item.side)) S.item.side = SIDES[0];
+  if (open && !kept && !SIDES.includes(S.item.side)) S.item.side = SIDES[0];
   const o = Math.max(1, Math.round(num(S.item.o))) || 1;
   $('#tgt').innerHTML =
     `<label class="fl"><span>${esc(t('whereTo'))}</span><select id="igrp">${opts}</select></label>` +

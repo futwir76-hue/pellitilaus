@@ -574,6 +574,140 @@ async def rules(browser, url, check):
               f'{t1!r}, {x1[0]["color"]}/{x1[0]["mat"]} → {x2[0]["color"]}/{x2[0].get("mat")}, {t2!r}')
         await ctx.close()
 
+    # ---------- 6в. группа, № и сторона правленой позиции (аудит 2.1.5, замечание 8) ----------
+    tag = 'правка: группа и сторона'
+
+    async def kind(page, k):
+        await act(page, 'gEdit', {'g': 'g1'})
+        await act(page, 'gKind', {'k': k})
+        await page.click('#bsMenu [data-act="gSave"]')
+        await page.wait_for_timeout(200)
+
+    async def edit_save(page, i, col=None, note=None, then=None):
+        await act(page, 'edit', {'i': str(i)})
+        await order_sheet(page)
+        if col:
+            await typing(page, '#icol', col)
+        if note:
+            await typing(page, '#inote', note)
+        if then:
+            await then(page)
+        await page.click('#bAdd')
+        await page.wait_for_timeout(250)
+
+    def tg(s):
+        return [(x['id'], x.get('g'), x.get('o'), x.get('side')) for x in s['order']['items']]
+
+    def ord_(groups, its):
+        return {'id': 'o1', 'createdAt': T0, 'head': {'site': 'K'}, 'groups': groups, 'items': its}
+
+    # сценарий 1: проёмы A1Y, A1O → «Простая» → цвет первой → снова «Проёмы»
+    its = [item('a', 1000, g='g1', o=1, side='Y'), item('b', 1000, g='g1', o=1, side='O')]
+    ctx, page = await page_with(data(its, order=ord_([grp('g1')], its)))
+    await kind(page, 'plain')
+    await edit_save(page, 0, col='RAL 3009')
+    a = tg(await stored(page))
+    await kind(page, 'open')
+    await edit_save(page, 1, note='n')
+    s = await stored(page)
+    want = [('a', 'g1', 1, 'Y'), ('b', 'g1', 1, 'O')]
+    check(a == want and tg(s) == want and s['order']['items'][0]['color'] == 'RAL 3009' and s['order']['items'][1]['note'] == 'n',
+          f'{tag}: «Простая» на время — цвет и примечание не теряют стороны Y и O', f'{a} / {tg(s)}')
+    await ctx.close()
+
+    # сценарий 2: простая, № 1 без стороны → «Проёмы» → цвет; затем примечание и длина — стороны так и нет
+    its = [item('a', 1000, g='g1', o=1), item('b', 1000, g='g1', o=2)]
+    ctx, page = await page_with(data(its, order=ord_([grp('g1', 'plain')], its)))
+    await kind(page, 'open')
+    await act(page, 'edit', {'i': '0'})
+    pressed = await page.evaluate("[...document.querySelectorAll('#tgt [data-act=pickSide]')].filter(b=>b.getAttribute('aria-pressed')==='true').length")
+    await act(page, 'cancelEdit')
+    await edit_save(page, 0, col='RAL 3009')
+
+    async def longer(page):
+        await typing(page, '#ilen', '1200')
+
+    await edit_save(page, 1, note='n', then=longer)
+    s = await stored(page)
+    x = s['order']['items']
+    check(pressed == 0 and tg(s) == [('a', 'g1', 1, None), ('b', 'g1', 2, None)] and x[0]['color'] == 'RAL 3009'
+          and x[1]['len'] == 1200, f'{tag}: стороны не было — цвет, примечание, длина её не добавляют', f'{pressed}, {tg(s)}')
+    await ctx.close()
+
+    # явный выбор: другая сторона, другая группа, «Без группы»; № без стороны в группе — не подставляется
+    its = [item('a', 1000, g='g1', o=1, side='Y'), item('b', 1000, g='g1', o=1, side='O'), item('c', 1000, g='g1', o=2, side='V'),
+           item('d', 1000, g='g2', o=4), item('e', 1000, g='g1')]
+    ctx, page = await page_with(data(its, order=ord_([grp('g1'), grp('g2', 'plain', 'B')], its)))
+
+    async def side_a(page):
+        await page.click('#tgt [data-act=pickSide][data-s="A"]')
+
+    async def to_g2(page):
+        await page.select_option('#igrp', 'g2')
+        await page.wait_for_timeout(100)
+
+    async def no_grp(page):
+        await page.select_option('#igrp', '')
+        await page.wait_for_timeout(100)
+
+    await edit_save(page, 0, then=side_a)
+    await edit_save(page, 1, then=to_g2)
+    await edit_save(page, 2, then=no_grp)
+    await edit_save(page, 4, col='C')  # в группе, но без № и стороны (старые данные) — так и остаётся
+    s = await stored(page)
+    check(tg(s) == [('a', 'g1', 1, 'A'), ('b', 'g2', 5, None), ('c', None, None, None), ('d', 'g2', 4, None),
+                    ('e', 'g1', None, None)],
+          f'{tag}: явно — сторона A, группа B (следующий №), «Без группы»; без № — не подставляется', tg(s))
+    await ctx.close()
+
+    # обычное добавление в группу проёмов не изменилось: V, затем O того же проёма
+    its = [item('a', 1000, g='g1', o=1, side='Y')]
+    ctx, page = await page_with(data(its, order=ord_([grp('g1')], its)))
+    await edit_save(page, 0, col='RAL 3009')  # правка не мешает следующим новым
+    await act(page, 'opNext')
+    for ln in ('2000', '2100'):
+        await order_sheet(page)
+        await typing(page, '#ilen', ln)
+        await page.click('#bAdd')
+        await page.wait_for_timeout(250)
+    s = await stored(page)
+    check(tg(s) == [('a', 'g1', 1, 'Y'), (s['order']['items'][1]['id'], 'g1', 2, 'V'), (s['order']['items'][2]['id'], 'g1', 2, 'O')],
+          f'{tag}: новые позиции после правки — A2V, A2O', tg(s))
+    await ctx.close()
+
+    # свой PDF после таких правок открывается обратно с теми же группами, № и сторонами
+    its = [item('a', 1000, g='g1', o=1, side='Y'), item('b', 1000, g='g1', o=1, side='O'), item('c', 1000, g='g1', o=2),
+           item('d', 1000)]
+    raw = data(its, order=ord_([grp('g1')], its))
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, locale='ru-RU', accept_downloads=True)
+    page = await ctx.new_page()
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    await page.goto(url)
+    await page.wait_for_timeout(600)
+    await page.evaluate("([k,r])=>localStorage.setItem(k,r)", [KEY, raw])
+    await page.reload()
+    await page.wait_for_timeout(800)
+    await kind(page, 'plain')
+    await edit_save(page, 0, col='RAL 3009')
+    await kind(page, 'open')
+    await edit_save(page, 2, note='n')
+    s0 = await stored(page)
+    await page.evaluate("location.hash='sheet'")
+    await page.wait_for_timeout(1500)
+    async with page.expect_download() as dl:
+        await page.click('#bLsMore')
+        await page.click('#bPdf')
+    path = os.path.join(tempfile.mkdtemp(), 'grp.pdf')
+    await (await dl.value).save_as(path)
+    await ctx.close()
+    ctx, page = await page_with(data())
+    await page.set_input_files('#pdfFile', path)
+    await page.wait_for_timeout(500)
+    s = await stored(page)
+    check(tg(s0) == [('a', 'g1', 1, 'Y'), ('b', 'g1', 1, 'O'), ('c', 'g1', 2, None), ('d', None, None, None)] and tg(s) == tg(s0)
+          and s['order']['groups'] == s0['order']['groups'], f'{tag}: свой PDF — группы, № и стороны те же', f'{tg(s0)} / {tg(s)}')
+    await ctx.close()
+
     # ---------- 7. импорт PDF: всё или ничего ----------
     tag = 'импорт PDF'
     tmp = tempfile.mkdtemp()

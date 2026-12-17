@@ -1,5 +1,11 @@
 /* Группы в интерфейсе: «Добавить в» на вкладке «Профиль» (группа, № проёма, кнопки сторон V/O/Y/A),
    окно группы (создать / изменить), действия с группами и проёмами во вкладке «Заказ». */
+/* «Добавить в» правленой позиции, как его открыл edit() (аудит 2.1.5, замечание 8). Пока человек не менял группу,
+   № и сторону, форма их не подставляет сама (сторона V, следующий №), а «Сохранить» оставляет g, o и side как были
+   в позиции — даже если тип группы с тех пор сменили. Только в памяти, не в хранилище. */
+let edTgt = null;
+const tgtKept = () =>
+  !!S.editId && !!edTgt && edTgt.id === S.editId && ['g', 'o', 'side'].every(k => S.item[k] === edTgt[k]);
 function renderTarget() {
   const g = grpById(S.item.g),
     open = g && g.kind === 'open';
@@ -17,11 +23,12 @@ function renderTarget() {
       )
       .join('') +
     `<option value="__new">${esc(t('newGroup'))}…</option>`;
-  if (g && !(num(S.item.o) > 0)) {
+  const kept = tgtKept();
+  if (g && !kept && !(num(S.item.o) > 0)) {
     const nx = open ? Math.max(1, grpNext(g.id) - 1) : grpNext(g.id);
     S.item.o = nx <= MAXN.o ? nx : '';
   }
-  if (open && !SIDES.includes(S.item.side)) S.item.side = SIDES[0];
+  if (open && !kept && !SIDES.includes(S.item.side)) S.item.side = SIDES[0];
   const o = Math.max(1, Math.round(num(S.item.o))) || 1;
   $('#tgt').innerHTML =
     `<label class="fl"><span>${esc(t('whereTo'))}</span><select id="igrp">${opts}</select></label>` +

@@ -534,7 +534,10 @@ const A = {
     const g = grpById(S.item.g),
       open = !!g && g.kind === 'open',
       gone = !g && !!S.item.g && !!old && old.g === S.item.g; // группа правленой позиции не найдена — оставить
-    if (g) {
+    if (old && tgtKept()) {
+      // «Добавить в» не меняли — группа, № и сторона как были в позиции (тип группы мог смениться, аудит 2.1.5)
+      for (const k of ['g', 'o', 'side']) if (old[k] != null) it[k] = old[k];
+    } else if (g) {
       it.g = g.id;
       const o0 = String(S.item.o ?? '').trim();
       it.o = o0 === '' ? grpNext(g.id) : sv(S.item.o);
@@ -623,6 +626,7 @@ const A = {
       parts: it.parts || '',
     };
     S.editId = it.id;
+    edTgt = { id: it.id, g: S.item.g, o: S.item.o, side: S.item.side };
     S.hist = [];
     PS.edge = null;
     PS.sel = 0;
