@@ -153,6 +153,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .instbar[hidden]{display:none}
 .instbar span{flex:1 1 14em}
 .instbar .btn{background:#fff;color:#121518;border-color:#121518}
+/* 2.1.4: данные не сохраняются — красная полоса (в тёмной теме тёмный текст для контраста) */
+.storebar{background:var(--paint);color:light-dark(#fff,#121518)}
 .tplio{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .marks{margin:12px 0 0;padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;font-size:15px}
 .marks b{font-variant-numeric:tabular-nums;word-spacing:2px}
@@ -407,6 +409,7 @@ body.bsopen{overflow:hidden}
   </nav>
 </header>
 <main>
+<div class="instbar storebar" id="storeBar" role="alert" hidden><span id="storeTxt"></span><button class="btn sm" data-act="storeReset" id="bStoreReset" hidden></button></div>
 <div class="instbar" id="instBar" hidden><span id="instTxt"></span><button class="btn sm" id="bInstall" hidden data-t="install"></button><button class="btn sm" id="bInstX" data-t="gotIt"></button></div>
 <section class="view" id="v-profile" aria-labelledby="t-profile">
   <div class="pgrid">
@@ -956,8 +959,8 @@ const nekOk=(side,w=EDGE.w)=>num(side)>=w+EDGE.rest-1e-9; // хватит ли �
 const isHem=a=>num(a)<1;             // загиб 180° хранится как угол 0
 const SHEET_DEF={w:1250,l:2500},T_DEF=.5; // лист и толщина по умолчанию
 const nekTip=()=>({w:EDGE.w,min:NEK_MIN}); // числа для подсказок про подгиб
-const PREV='2.1.2',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
-const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.3',DATA_V=2;
+const PREV='2.1.3',OLD1='1.19.1';// OLD1 — последняя 1.x («Старый вид»), пока 2.x обкатывается
+const RAD=Math.PI/180,KEY='pellitilaus.v1',ALV=0.255,LANGS=['fi','en','ru'],APP_VERSION='2.1.4',DATA_V=2;
 const uid=()=>{try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}};
 const now=()=>new Date().toISOString();
 const LOCALE={ru:'ru-RU',en:'en-GB',fi:'fi-FI'};
@@ -1047,6 +1050,8 @@ const UI_RU={
  help:'Подсказка',
  savedTo:'Сохранено: {f} → «Загрузки» (или куда отправил).',
  sentTo:'Отправлено: {f} — файл там, куда отправил.',
+ sendCancel:'Отправка отменена',
+ sendFail:'Не получилось отправить файл. Попробуй ещё раз.',
  pageClose:'Нажми ещё раз, чтобы закрыть',
  skHand:'✎ Рука',
  skDots:'• Точки',
@@ -1138,6 +1143,7 @@ const UI_RU={
  legPaint:'красная линия — лицевая (окрашенная) сторона',
  legStart:'начало: сторона 1',
  editing:'Редактируешь позицию {n}',
+ editLost:'Позиция для правки не найдена однозначно — добавлена новая',
  cancel:'Отменить',
  templates:'Шаблоны',
  sides:'Стороны и гибы',
@@ -1170,6 +1176,7 @@ const UI_RU={
  saveItem:'Сохранить позицию {n}',
  saveLib:'Сохранить в шаблоны',
  tplSaved:'Шаблон «{n}» сохранён',
+ notSaved:'Не сохранено на устройстве — см. предупреждение вверху',
  added:'Добавлено в заказ: позиция {n}',
  updated:'Позиция {n} обновлена',
  myProfile:'Мой профиль',
@@ -1195,7 +1202,7 @@ const UI_RU={
  priceX:'Цена × {x}',
  jm:'пог. м',
  enterPrice:'Впиши цену поставщика, чтобы прикинуть сумму заказа.',
- sampleNote:'Это пример заказа: замени позиции своими или очисти список.',
+ sampleNote:'Это пример заказа: правки в нём не сохраняются. Первая своя позиция, группа или данные заказа начнут настоящий заказ.',
  pcs:'Штук',
  runM:'Погонных метров',
  blankM2:'Развёртка, м²',
@@ -1234,6 +1241,17 @@ const UI_RU={
  installTxt:'Поставь приложение на телефон, оно будет работать без интернета.',
  iosHint:'Чтобы установить: нажми «Поделиться», затем «На экран „Домой“».',
  gotIt:'Понятно',
+ storeErr:'Изменения не сохраняются на устройстве. Сохрани или отправь PDF заказа, свои шаблоны экспортируй отдельно.',
+ storeNewer:'Сохранённые данные — из более новой версии приложения. Чтобы их не испортить, эта версия ничего не сохраняет. Открой новую версию.',
+ storeBad:'Сохранённые данные повреждены: приложение их не открыло и ничего не сохраняет, чтобы их не стереть.',
+ storeNoread:'Не удалось прочитать сохранённые данные. Чтобы их не стереть, изменения не сохраняются. Закрой и снова открой приложение.',
+ storeCrash:'Ошибка при запуске. Чтобы не испортить сохранённые данные, изменения не сохраняются. Закрой и снова открой приложение.',
+ storeStale:'Сохранённые данные изменились, пока приложение было открыто (например, в другой вкладке). Чтобы их не стереть, изменения не сохраняются. Закрой и снова открой приложение.',
+ storeReset:'Начать заново',
+ storeResetSure:'Точно? Сначала будет резервная копия. Нажми ещё раз',
+ storeResetOk:'Начато заново. Старые данные — в резервной копии {k}',
+ storeResetFail:'Не получилось: данные не тронуты, сохранение по-прежнему отключено',
+ storeResetStale:'Не получилось: сохранённые данные изменились или не читаются — ничего не тронуто. Закрой и снова открой приложение',
  sharePdf:'Отправить PDF',
  
  tplExport:'Экспорт шаблонов',
@@ -1407,6 +1425,8 @@ const UI_EN={
  help:'Help',
  savedTo:'Saved: {f} → Downloads (or where you sent it).',
  sentTo:'Sent: {f} — the file is where you sent it.',
+ sendCancel:'Sending cancelled',
+ sendFail:'Could not send the file. Try again.',
  pageClose:'Tap again to close',
  skHand:'✎ Hand',
  skDots:'• Points',
@@ -1498,6 +1518,7 @@ const UI_EN={
  legPaint:'red line = face (painted) side',
  legStart:'start: side 1',
  editing:'Editing item {n}',
+ editLost:'The item being edited could not be identified — added as a new item',
  cancel:'Cancel',
  templates:'Templates',
  sides:'Sides and bends',
@@ -1530,6 +1551,7 @@ const UI_EN={
  saveItem:'Save item {n}',
  saveLib:'Save as template',
  tplSaved:'Template “{n}” saved',
+ notSaved:'Not saved on this device — see the warning at the top',
  added:'Added to order: item {n}',
  updated:'Item {n} updated',
  myProfile:'My profile',
@@ -1555,7 +1577,7 @@ const UI_EN={
  priceX:'Price × {x}',
  jm:'m',
  enterPrice:'Enter the supplier’s price to estimate the order total.',
- sampleNote:'This is a sample order: replace the items with your own or clear the list.',
+ sampleNote:'This is a sample order: changes to it are not kept. Your first own item, group or order details start a real order.',
  pcs:'Pieces',
  runM:'Running metres',
  blankM2:'Blank area, m²',
@@ -1594,6 +1616,17 @@ const UI_EN={
  installTxt:'Install the app on your phone so it works offline.',
  iosHint:'To install: tap Share, then Add to Home Screen.',
  gotIt:'Got it',
+ storeErr:'Changes are not being saved on this device. Save or send the order PDF; export your own templates separately.',
+ storeNewer:'The saved data is from a newer version of the app. To keep it intact, this version saves nothing. Open the newer version.',
+ storeBad:'The saved data is damaged: the app could not open it and saves nothing so as not to erase it.',
+ storeNoread:'Could not read the saved data. So as not to erase it, changes are not saved. Close and reopen the app.',
+ storeCrash:'Error on start-up. To protect the saved data, changes are not saved. Close and reopen the app.',
+ storeStale:'The saved data changed while the app was open (for example, in another tab). So as not to erase it, changes are not saved. Close and reopen the app.',
+ storeReset:'Start over',
+ storeResetSure:'Sure? A backup is made first. Tap again',
+ storeResetOk:'Started over. The old data is in the backup {k}',
+ storeResetFail:'Did not work: the data is untouched, saving is still off',
+ storeResetStale:'Did not work: the saved data changed or cannot be read — nothing was touched. Close and reopen the app',
  sharePdf:'Share PDF',
  
  tplExport:'Export templates',
@@ -1767,6 +1800,8 @@ const UI_FI={
  help:'Ohje',
  savedTo:'Tallennettu: {f} → Lataukset (tai minne lähetit).',
  sentTo:'Lähetetty: {f} — tiedosto on siellä, minne lähetit.',
+ sendCancel:'Lähetys peruttu',
+ sendFail:'Tiedoston lähetys ei onnistunut. Yritä uudelleen.',
  pageClose:'Napauta uudelleen sulkeaksesi',
  skHand:'✎ Käsin',
  skDots:'• Pisteet',
@@ -1858,6 +1893,7 @@ const UI_FI={
  legPaint:'punainen viiva = maalipinta (näkyvä puoli)',
  legStart:'alku: sivu 1',
  editing:'Muokkaat riviä {n}',
+ editLost:'Muokattavaa riviä ei tunnistettu yksiselitteisesti — lisätty uutena rivinä',
  cancel:'Peruuta',
  templates:'Mallit',
  sides:'Sivut ja kulmat',
@@ -1890,6 +1926,7 @@ const UI_FI={
  saveItem:'Tallenna rivi {n}',
  saveLib:'Tallenna malliksi',
  tplSaved:'Malli ”{n}” tallennettu',
+ notSaved:'Ei tallennettu laitteelle — katso varoitus ylhäällä',
  added:'Lisätty tilaukseen: rivi {n}',
  updated:'Rivi {n} päivitetty',
  myProfile:'Oma profiili',
@@ -1915,7 +1952,7 @@ const UI_FI={
  priceX:'Hinta × {x}',
  jm:'jm',
  enterPrice:'Syötä toimittajan hinta, niin näet tilauksen arviohinnan.',
- sampleNote:'Tämä on esimerkkitilaus: korvaa rivit omillasi tai tyhjennä lista.',
+ sampleNote:'Tämä on esimerkkitilaus: sen muutoksia ei säilytetä. Ensimmäinen oma rivi, ryhmä tai tilauksen tiedot aloittavat oikean tilauksen.',
  pcs:'Kappaleet',
  runM:'Juoksumetrit',
  blankM2:'Aihio, m²',
@@ -1954,6 +1991,17 @@ const UI_FI={
  installTxt:'Asenna sovellus puhelimeen, niin se toimii ilman verkkoa.',
  iosHint:'Asennus: napauta Jaa ja valitse Lisää Koti-valikkoon.',
  gotIt:'Selvä',
+ storeErr:'Muutoksia ei tallenneta laitteelle. Tallenna tai lähetä tilauksen PDF ja vie omat mallit erikseen.',
+ storeNewer:'Tallennetut tiedot ovat sovelluksen uudemmasta versiosta. Jotta ne säilyvät, tämä versio ei tallenna mitään. Avaa uudempi versio.',
+ storeBad:'Tallennetut tiedot ovat vioittuneet: sovellus ei avannut niitä eikä tallenna mitään, jotta ne eivät katoa.',
+ storeNoread:'Tallennettuja tietoja ei voitu lukea. Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
+ storeCrash:'Virhe käynnistyksessä. Tallennettujen tietojen suojaamiseksi muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
+ storeStale:'Tallennetut tiedot muuttuivat sovelluksen ollessa auki (esimerkiksi toisessa välilehdessä). Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
+ storeReset:'Aloita alusta',
+ storeResetSure:'Varmasti? Ensin tehdään varmuuskopio. Napauta uudelleen',
+ storeResetOk:'Aloitettu alusta. Vanhat tiedot ovat varmuuskopiossa {k}',
+ storeResetFail:'Ei onnistunut: tietoihin ei koskettu, tallennus on yhä pois päältä',
+ storeResetStale:'Ei onnistunut: tallennetut tiedot muuttuivat tai niitä ei voi lukea — mihinkään ei koskettu. Sulje sovellus ja avaa se uudelleen',
  sharePdf:'Jaa PDF',
  
  tplExport:'Vie mallit',
@@ -2084,7 +2132,10 @@ const sample=()=>withIds({id:uid(),createdAt:now(),head:{site:'Halli B',client:'
 // ==== js/state.js ====
 /* Состояние приложения S: всё, что на экране и сохраняется. */
 // по умолчанию финский: приложение для работы в Финляндии
-const S={lang:'fi',theme:'',skMode:'free',skGrid:10,angFreq:{},sheetLang:'fi',prof:{...preset(4),key:'sSill'},item:{len:'',qty:1,mat:'paint',color:'RAL 9002',t:T_DEF,note:'',g:'',o:''},order:sample(),lib:[],sheet:{...SHEET_DEF},price:{mode:'m2',val:'',alv:false},editIdx:-1,hl:-1,dhl:-1,dpick:null,hist:[],ts:0,gf:null,gShut:{}};
+const S={lang:'fi',theme:'',skMode:'free',skGrid:10,angFreq:{},sheetLang:'fi',prof:{...preset(4),key:'sSill'},item:{len:'',qty:1,mat:'paint',color:'RAL 9002',t:T_DEF,note:'',g:'',o:''},order:sample(),lib:[],sheet:{...SHEET_DEF},price:{mode:'m2',val:'',alv:false},editId:null,hl:-1,dhl:-1,dpick:null,hist:[],ts:0,gf:null,gShut:{}};
+// позиция в правке — по id, не по номеру (2.1.4): номер сдвигается от «Копии» и удаления. Индекс или −1:
+// такой позиции нет или id повторяется — тогда правка не перезаписывает ничего, а добавляется новой позицией
+function editPos(){const id=S.editId,l=S.order.items;if(!id)return-1;const i=l.findIndex(x=>x.id===id);return i>=0&&!l.some((x,k)=>k>i&&x.id===id)?i:-1}
 // ==== js/geometry.js ====
 /* Геометрия профиля и SVG-чертёж. Без DOM: только расчёты и строка SVG (S.lang — язык по умолчанию для чисел). */
 /* g — зазор загиба 180° в единицах модели; svgProfile подбирает его так, чтобы на чертеже он был одинаковым в пикселях */
@@ -2442,23 +2493,65 @@ function sketchRecognize(raw){
 /* Хранение: адаптер Store, формат данных (DATA_V), миграция apply(), проверка входящих профилей и позиций. */
 /* Storage adapter. Today: this device only (localStorage). The server version will add a
    second adapter with the same load/save shape plus sync, so the rest of the app stays as is. */
-const Store={
-  load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}},
-  save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+/* 2.1.4: read() различает: none — ключа нет (первое открытие), ok — данные этой версии (v:1 или DATA_V),
+   newer — из более новой версии, bad — повреждены или формат неизвестен (в т. ч. пустая строка и JSON null),
+   noread — хранилище не читается (это не первое открытие). Не ok и не none → lock: запись запрещена до конца сеанса,
+   прочитанное (raw) не перезаписывается. err — последняя запись не удалась; ui — показать состояние (ui/actions.js) */
+const Store={lock:'',err:false,raw:null,ui(){},
+  read(){let raw;try{raw=localStorage.getItem(KEY)}catch(e){return{st:'noread'}}if(raw===null)return{st:'none'};this.raw=raw;
+    let d;try{d=JSON.parse(raw)}catch(e){return{st:'bad'}}const st=storeCheck(d);return st?{st}:{st:'ok',d}},
+  save(d){if(this.lock)return false;try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}},// сообщает, удалось ли
+  /* «Начать заново» — только для повреждённых (bad). Исходная строка как есть — в новый ключ KEY.backup-<время>
+     (существующие копии не трогаются), копия перечитана и совпала → записываются данные d. Не вышло на любом шаге —
+     основной ключ не тронут (заранее не удаляется), запись снова запрещена. Возвращает имя копии или ''.
+     Основной ключ перечитывается перед копией и прямо перед записью: изменился с запуска (другая вкладка уже начала
+     заново и сохранила заказ) или исчез → lock 'stale', не читается → 'noread'; ничего не пишется, нужно открыть заново */
+  reset(d){if(this.lock!=='bad'||this.raw==null)return'';
+    const same=()=>{let cur;try{cur=localStorage.getItem(KEY)}catch(e){this.lock='noread';return false}if(cur!==this.raw){this.lock='stale';return false}return true};
+    if(!same())return'';let bk;
+    try{const b=KEY+'.backup-'+now().replace(/[:.]/g,'-');bk=b;for(let i=2;localStorage.getItem(bk)!==null;i++)bk=b+'-'+i;
+      localStorage.setItem(bk,this.raw);if(localStorage.getItem(bk)!==this.raw)return''}catch(e){return''}
+    if(!same())return'';this.lock='';if(this.save(d)){this.raw=null;this.err=false;return bk}this.lock='bad';return''}
 };
+/* формат сохранённого: '' — можно открыть; 'newer' — v новее DATA_V; 'bad' — не то, что пишет приложение, или то, на чём
+   запуск упадёт (не объект, нет v, позиция без профиля, профиль без сторон…). Только форма, не пределы LIM и не тексты:
+   необязательные поля (группы, материал, лист, цена, шаблоны, даты, id) могут отсутствовать. Частично плохое — bad целиком.
+   order.sample — нет или boolean: apply() заменяет заказ примером при истинном sample, строка "false" стёрла бы заказ.
+   Группы — у каждой непустой строковый id без повторов (позиции ссылаются на группу по id); число групп и длина
+   названия не ограничены — интерфейс их не ограничивает */
+const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+const profOk=p=>isObj(p)&&Array.isArray(p.segs)&&p.segs.length>0&&Array.isArray(p.bends)&&p.bends.every(isObj)&&(p.dims==null||Array.isArray(p.dims)&&p.dims.every(isObj));
+function storeCheck(d){if(!isObj(d)||typeof d.v!=='number')return'bad';if(Number.isInteger(d.v)&&d.v>DATA_V)return'newer';if(d.v!==1&&d.v!==DATA_V)return'bad';
+  const o=d.order;if(o!=null&&!(isObj(o)&&isObj(o.head)&&(!('sample'in o)||typeof o.sample==='boolean')&&Array.isArray(o.items)&&o.items.every(it=>isObj(it)&&profOk(it.prof))&&(o.groups==null||Array.isArray(o.groups)&&o.groups.every(g=>isObj(g)&&typeof g.id==='string'&&g.id!=='')&&new Set(o.groups.map(g=>g.id)).size===o.groups.length)))return'bad';
+  if(d.lib!=null&&!(Array.isArray(d.lib)&&d.lib.every(profOk)))return'bad';if(d.prof!=null&&!profOk(d.prof))return'bad';
+  for(const k of['item','price','sheet','angFreq'])if(d[k]!=null&&!isObj(d[k]))return'bad';return''}
 const dataObj=()=>({v:DATA_V,app:APP_VERSION,ts:S.ts,lang:S.lang,theme:S.theme,skMode:S.skMode,skGrid:S.skGrid,angFreq:S.angFreq,sheetLang:S.sheetLang,prof:S.prof,item:S.item,order:S.order,lib:S.lib,sheet:S.sheet,price:S.price});
-/* every saved template, order and order line carries an id and timestamps, ready for a server database */
-function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;if(o.groups)o.groups=sanitizeGroups(o.groups);(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
+/* every saved template, order and order line carries an id and timestamps, ready for a server database.
+   Группы не чистятся (2.1.4): для своих данных sanitizeGroups молча отбрасывала группы (без id, повтор, сверх 200)
+   и обрезала названия; импорт PDF чистит их сам до withIds. Здесь только дата создания, если её нет */
+function withIds(o){const t0=now();o.id=o.id||uid();o.createdAt=o.createdAt||t0;if(Array.isArray(o.groups))o.groups.forEach(g=>{if(g&&typeof g==='object')g.createdAt=g.createdAt||t0});(o.items||[]).forEach(it=>{it.id=it.id||uid();it.createdAt=it.createdAt||t0});return o}
 function tplIds(p){const t0=now();p.id=p.id||uid();p.createdAt=p.createdAt||t0;p.updatedAt=p.updatedAt||p.createdAt;return p}
 function apply(d){if(!d||!(d.v===1||d.v===DATA_V))return;for(const k of['prof','item','order','lib','price'])if(d[k]!=null)S[k]=clone(d[k]);if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet=sheetOf(d.sheet);else if(num(d.coil)>0)S.sheet.w=num(d.coil);if(LANGS.includes(d.lang))S.lang=d.lang;if(d.theme==='light'||d.theme==='dark')S.theme=d.theme;if(d.skMode==='pts')S.skMode='pts';if([0,5,10,20,50].includes(d.skGrid))S.skGrid=d.skGrid;if(d.angFreq&&typeof d.angFreq==='object')for(const k in d.angFreq){const a=num(k,-1),c=num(d.angFreq[k]);if(a>=0&&a<=180&&c>0)S.angFreq[String(a)]=c}if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
   if(S.item&&S.item.mat==null)S.item.mat='paint';if(S.order.sample)S.order=sample();withIds(S.order);S.lib.forEach(tplIds);S.ts=d.ts||0}
 // размер листа и нахлёст стыка (ov — необязательное поле, с 1.13)
 function sheetOf(r){const o={w:num(r.w),l:num(r.l)},ov=num(r.ov,-1);if(r.ov!=null&&ov>=0&&ov<=1000)o.ov=ov;return o}
-function persist(){S.ts=Date.now();Store.save(dataObj())}
+// сохранить; true — записано. Запись не удалась — полоса-предупреждение, пока следующая запись не пройдёт (2.1.4)
+function persist(){S.ts=Date.now();const ok=Store.save(dataObj());if(!Store.lock&&Store.err===ok){Store.err=!ok;Store.ui()}return ok}
 function fixProf(p){if(!Array.isArray(p.segs)||!p.segs.length)p.segs=[50];if(!Array.isArray(p.bends))p.bends=[];p.bends=p.bends.slice(0,p.segs.length-1);while(p.bends.length<p.segs.length-1)p.bends.push({a:90,d:1});p.paint=p.paint<0?-1:1;fixDims(p)}
 const str=(v,n)=>String(v??'').slice(0,n);
 function sanitizeProf(raw){if(!raw||!Array.isArray(raw.segs)||!raw.segs.length)return null;const p={key:typeof raw.key==='string'?raw.key.slice(0,20):'',name:str(raw.name,80),segs:raw.segs.slice(0,40).map(v=>Math.min(LIM.seg,Math.max(0,num(v)))),bends:(Array.isArray(raw.bends)?raw.bends:[]).slice(0,39).map(b=>({a:Math.min(180,Math.max(0,num(b&&b.a,90))),d:b&&b.d<0?-1:1})),paint:raw.paint<0?-1:1,rot:num(raw.rot)%360};if(Array.isArray(raw.dims))p.dims=raw.dims.slice(0,12).map(d=>({a:d&&d.a,b:d&&d.b,ax:d&&d.ax,s:d&&d.s,k:d&&d.k}));fixProf(p);if(typeof raw.id==='string'&&raw.id.length<=64)p.id=raw.id;return p}
 function sanitizeItem(raw){const prof=raw&&sanitizeProf(raw.prof);if(!prof)return null;const it={prof,len:Math.min(LIM.len,Math.max(0,num(raw.len))),qty:Math.min(LIM.qty,Math.max(1,Math.round(num(raw.qty,1)))),color:str(raw.color,40),t:Math.min(LIM.t1,Math.max(LIM.t0,num(raw.t,T_DEF)||T_DEF)),note:str(raw.note,200)};const mt=matKey(raw.mat);if(mt)it.mat=mt;if(typeof raw.id==='string'&&raw.id.length<=64)it.id=raw.id;if(typeof raw.createdAt==='string')it.createdAt=raw.createdAt.slice(0,40);const pt=Math.round(num(raw.parts));if(pt>=2&&pt<=9)it.parts=pt;return itemGroupFields(it,raw)}
+// дата из файла: строка ISO 8601 с часовым поясом (как пишет toISOString), иначе '' (2.1.4). Поля сверяются с календарём:
+// Date.parse сам переводит невозможное (31 февраля → 3 марта), поэтому месяц, дни месяца (с високосными), часы и пояс — здесь
+const isoDate=v=>{const m=typeof v==='string'&&v.length<=40&&/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(\.\d{1,9})?)?(Z|[+-](\d\d):(\d\d))$/.exec(v);if(!m)return'';
+  const[y,mo,d,h,mi,s]=[1,2,3,4,5,6].map(i=>+(m[i]||0)),e=new Date(0);e.setUTCFullYear(y,mo,0);// e — последний день месяца mo
+  return mo>=1&&mo<=12&&d>=1&&d<=e.getUTCDate()&&h<=23&&mi<=59&&s<=59&&(m[8]==='Z'||+m[9]<=23&&+m[10]<=59)&&isFinite(Date.parse(v))?v:''};
+/* шаблон из файла (2.1.4): id (его переносит sanitizeProf), createdAt и updatedAt — из файла, если корректны; нет updatedAt —
+   createdAt. Заменяет одноимённый old: файл без id — id прежнего; нет createdAt и id тот же — createdAt прежнего;
+   нет дат — updatedAt = время замены. Неверные даты не переносятся (время импорта) */
+function tplDates(p,raw,old){const c=isoDate(raw&&raw.createdAt),u=isoDate(raw&&raw.updatedAt);if(!p.id&&old&&old.id)p.id=old.id;
+  if(c)p.createdAt=c;else if(old&&old.id===p.id&&old.createdAt)p.createdAt=old.createdAt;
+  if(u||c)p.updatedAt=u||c;else if(old)p.updatedAt=now();return tplIds(p)}
 // ==== js/ui/lang.js ====
 /* Тема и язык интерфейса: тексты по data-t, переключение языка. */
 // тема: '' — как в системе, 'light' / 'dark' — выбрана кнопкой
@@ -2479,7 +2572,7 @@ function applyLang(){
   if(PREV&&!PREV.startsWith('__')){$('#oldWrap').hidden=false;$('#oldVer').href='v/'+PREV+'/';$('#oldVer').textContent=t('oldVer',{v:PREV})}
   if(OLD1&&!OLD1.startsWith('__')){$('#old1Wrap').hidden=false;$('#old1').href='v/'+OLD1+'/'}
 }
-function setLang(l){if(!LANGS.includes(l)||l===S.lang)return;S.lang=l;applyLang();const ib=$('#instBar');if(!ib.hidden&&ib.dataset.k)$('#instTxt').textContent=t(ib.dataset.k);renderChips();renderEditor();renderTarget();renderGForm();renderRead();renderOrder();drawMain();skMode();if(SK.prof||SK.pts.length)skShow();status('');persist()}
+function setLang(l){if(!LANGS.includes(l)||l===S.lang)return;S.lang=l;applyLang();const ib=$('#instBar');if(!ib.hidden&&ib.dataset.k)$('#instTxt').textContent=t(ib.dataset.k);storeBar();renderChips();renderEditor();renderTarget();renderGForm();renderRead();renderOrder();drawMain();skMode();if(SK.prof||SK.pts.length)skShow();status('');persist()}
 // ==== js/ui/editor.js ====
 /* Вкладка «Профиль» (2.0.0): чертёж сверху, под ним одна панель из [Стороны] [Размеры] [Торцы].
    Стороны — цепочкой «начало · 40 · 135°↷ · 160 · … · конец»; правка одной стороны или края — в карточке
@@ -2552,7 +2645,7 @@ function renderEditor(){
   PS.sel=Math.min(b,Math.max(a,PS.sel));
   renderChain();renderCard();$('#pnSn').textContent=b-a+1;$('#pnDn').textContent=(p.dims||[]).length||'';
   $('#bUndo').disabled=!S.hist.length;renderDims();renderEnds();
-  const e=S.editIdx>=0;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:S.editIdx+1}):'';renderAddBtn();
+  const e=!!S.editId;$('#editing').hidden=!e;$('#eTxt').textContent=e?t('editing',{n:editPos()+1||'?'}):'';renderAddBtn();
 }
 function showPanel(){const P=PS.panel;document.querySelectorAll('.seg3 button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.p===P)));
   $('#pSides').hidden=P!=='sides';$('#pDims').hidden=P!=='dims';$('#pEnds').hidden=P!=='ends';
@@ -2663,7 +2756,8 @@ function rowHtml(x,i){const c=itemCalc(x),lb=itemLabel(x),op=OS.open===x.id,mm=e
     <span class="olen"><b>${c.noLen?'—':mmL(num(x.len))+' '+mm}</b><small>× ${esc(fmt(num(x.qty)))} ${esc(t('pcsShort'))}</small></span></button>${more}</article>`}
 function renderOrder(){
   const it=S.order.items,h=S.order.head;$('#cnt').textContent=it.length;
-  for(const[k,id]of HEAD)if(document.activeElement!==$('#'+id))$('#'+id).value=h[k]||'';
+  // в примере заказа значения шапки — серые подсказки, поля пустые (2.1.4): ввод не дописывается к примеру
+  const smp=!!S.order.sample;for(const[k,id]of HEAD){const el=$('#'+id);if(document.activeElement!==el)el.value=smp?'':h[k]||'';el.placeholder=smp?h[k]||'':''}
   renderOHead();$('#sampleNote').hidden=!S.order.sample;
   if(OS.open&&!it.some(x=>x.id===OS.open))OS.open=null;
   const gs=S.order.groups||[],box=$('#rows');
@@ -2696,7 +2790,9 @@ function renderTotals(){
 function oMoreHtml(){return`<div class="menu"><button class="btn" data-act="gNewO" data-close="1">${esc(t('newGroup'))}</button><button class="btn" data-act="opPick">${esc(t('opCopy'))}</button><button class="btn" data-act="pdfImport" id="bPdfIn">${esc(t('pdfOpen'))}</button><button class="btn" data-act="clear" id="bClear">${esc(t('clear'))}</button></div>`}
 function opPickHtml(){const l=[];for(const g of grpList())if(g.kind==='open')[...new Set(S.order.items.filter(x=>x.g===g.id).map(x=>num(x.o)))].sort((a,b)=>a-b).forEach(o=>l.push(`<button class="btn" data-act="opCopy" data-g="${esc(g.id)}" data-o="${o}" data-close="1">${esc(g.name)} · ${esc(t('opening',{n:(g.code||'')+o}))}</button>`));
   return l.length?`<div class="menu">${l.join('')}</div>`:`<p class="hint">${esc(t('noOpenings'))}</p>`}
-for(const[k,id]of HEAD)$('#'+id).addEventListener('input',e=>{S.order.head[k]=e.target.value;S.order.sample=false;$('#sampleNote').hidden=true;renderOHead();persist()});
+// первый ввод в шапку примера — настоящий заказ: демо-позиции и демо-значения уходят, введённое остаётся
+// (поле в фокусе renderOrder не трогает — ввод продолжается)
+for(const[k,id]of HEAD)$('#'+id).addEventListener('input',e=>{const was=realOrder();S.order.head[k]=e.target.value;if(was){renderOrder();renderEditor();renderTarget()}else renderOHead();persist()});
 $('#rows').addEventListener('input',e=>{const i=e.target.dataset.q;if(i==null)return;S.order.items[+i].qty=e.target.value;renderTotals();
   const r=e.target.closest('.orow');if(r)r.querySelector('.olen small').textContent='× '+fmt(num(e.target.value))+' '+t('pcsShort');persist()});
 $('#pMode').addEventListener('change',e=>{S.price.mode=e.target.value;renderTotals();persist()});
@@ -2740,9 +2836,11 @@ function closeBs(quiet){if(!BS.el)return;BS.el.hidden=true;$('#shade').hidden=tr
 const menuHtml=items=>`<div class="menu">${items.map(([act,key,x])=>`<button class="btn" data-act="${act}" data-close="1"${x||''}>${esc(t(key))}</button>`).join('')}</div>`;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&BS.el)closeBs()});
 // в шаблоны: шаблон с тем же именем заменяется (id и дата создания сохраняются)
-function libSave(p){delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();persist();toast(t('tplSaved',{n}))}
+function libSave(p){delete p.id;if(!pname(p))p.name=t('myProfile');const n=pname(p),j=S.lib.findIndex(x=>pname(x)===n);if(j>=0){p.id=S.lib[j].id;p.createdAt=S.lib[j].createdAt;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));renderChips();toast(persist()?t('tplSaved',{n}):t('notSaved'))}
 const emptyHead=()=>({site:'',client:'',contact:'',phone:'',date:'',note:''});
 const newOrder=()=>({id:uid(),createdAt:now(),head:emptyHead(),groups:[],items:[]});
+// пример заказа заменяется пустым настоящим: первая своя позиция, созданная группа, ввод в шапку; правка сбрасывается
+const realOrder=()=>{if(S.order.sample){S.order=newOrder();S.editId=null;return true}return false};
 // что уже стоит на крайней стороне i (0 — начало, последняя — конец): 'hem' загиб 180°, 'nek' подгиб EDGE.nekA (полоса ≤ NEK_MIN)
 function edgeKind(p,i){const b=p.segs.length>1?p.bends[i===0?0:i-1]:null;if(!b)return'';if(isHem(b.a))return'hem';if(num(b.a)===EDGE.nekA&&num(p.segs[i])<=NEK_MIN)return'nek';return''}
 // загиб / подгиб на краю: кнопка работает как переключатель — нет → ставит, стоит этот → снимает,
@@ -2792,28 +2890,29 @@ const A={
   dimAx(i,b){push();S.prof.dims[i].ax=b.dataset.ax;profChanged(true)},
   dimDel(i){push();S.prof.dims.splice(i,1);fixDims(S.prof);S.dhl=-1;profChanged(true)},
   undo(){const s=S.hist.pop();if(s){S.prof=JSON.parse(s);profChanged(true)}},
-  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editIdx=-1;PS.edge=null;PS.sel=0;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true);const l=$('#L0');if(l)l.focus()},
+  newp(){push();S.prof={key:'',name:'',segs:[50,50],bends:[{a:90,d:1}],paint:1,rot:0};S.editId=null;PS.edge=null;PS.sel=0;if(PS.panel!=='sides'){PS.panel='sides';showPanel()}profChanged(true);const l=$('#L0');if(l)l.focus()},
   preset(i){push();S.prof=preset(i);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   lib(i){push();S.prof=clone(S.lib[i]);PS.edge=null;PS.sel=0;closeBs();profChanged(true)},
   libDel(i){S.lib.splice(i,1);renderChips();persist()},
   saveLib(){libSave(clone(S.prof))},
   add(){const Lv=num(S.item.len),Qv=num(S.item.qty);if(!(Lv>0)){fieldErr('ilen');toast(t('needLen'));return}if(!(Qv>=1)){fieldErr('iqty');toast(t('needQty'));return}if(Lv>LIM.len){fieldErr('ilen');toast(t('maxLen',{n:fmt(LIM.len,0)}));return}if(Qv>LIM.qty){fieldErr('iqty');toast(t('maxQty',{n:LIM.qty}));return}
     const it={prof:clone(S.prof),len:num(S.item.len),qty:Math.max(1,num(S.item.qty,1)),color:S.item.color,t:num(S.item.t,.5),note:S.item.note};const mt=matKey(S.item.mat);if(mt)it.mat=mt;const pt=Math.round(num(S.item.parts));if(pt>=2&&pt<=9)it.parts=pt;it.prof.segs=it.prof.segs.map(v=>num(v));it.prof.bends=it.prof.bends.slice(0,it.prof.segs.length-1).map(b=>({a:num(b.a),d:b.d}));
-    if(S.order.sample)S.order=newOrder();
-    const g=grpById(S.item.g),open=!!g&&g.kind==='open';if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(open&&SIDES.includes(S.item.side))it.side=S.item.side}const wasEdit=S.editIdx>=0;
-    let msg;if(S.editIdx>=0&&S.order.items[S.editIdx]){const old=S.order.items[S.editIdx];it.id=old.id||uid();it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[S.editIdx]=it;msg=t('updated',{n:itemLabel(it)||S.editIdx+1});S.editIdx=-1}else{it.id=uid();it.createdAt=now();S.order.items.push(it);msg=itemLabel(it)?t(sameSide(it).length>1?'addedPart':'addedL',{l:itemLabel(it)}):t('added',{n:S.order.items.length})}
+    realOrder();
+    const g=grpById(S.item.g),open=!!g&&g.kind==='open';if(g){it.g=g.id;it.o=Math.max(1,Math.round(num(S.item.o)))||grpNext(g.id);if(open&&SIDES.includes(S.item.side))it.side=S.item.side}const wasEdit=!!S.editId,ei=editPos();
+    let msg;if(ei>=0){const old=S.order.items[ei];it.id=old.id;it.createdAt=old.createdAt||now();it.updatedAt=now();S.order.items[ei]=it;msg=t('updated',{n:itemLabel(it)||ei+1})}else{it.id=uid();it.createdAt=now();S.order.items.push(it);msg=(wasEdit?t('editLost')+' · ':'')+(itemLabel(it)?t(sameSide(it).length>1?'addedPart':'addedL',{l:itemLabel(it)}):t('added',{n:S.order.items.length}))}
+    S.editId=null;
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same=sameAs(it.prof,it.id);toast(msg+(same?' · '+t('sameHint',{l:same}):''));
     if(g&&!open)S.item.o=grpNext(g.id);if(open&&it.side)S.item.side=SIDES[(SIDES.indexOf(it.side)+1)%SIDES.length];
     S.item.len='';S.item.qty=1;S.item.note='';S.item.parts='';renderItem();renderRead();renderEditor();renderTarget();renderOrder();persist();
     if(!wasEdit&&open&&BS.cur==='bsOrder')$('#ilen').focus();else closeBs()},
   pickSide(_,b){S.item.side=b.dataset.s;renderTarget();persist()},
-  cancelEdit(){S.editIdx=-1;renderEditor();renderTarget();renderBar()},
-  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',side:it.side||'',parts:it.parts||''};S.editIdx=i;S.hist=[];PS.edge=null;PS.sel=0;renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
+  cancelEdit(){S.editId=null;renderEditor();renderTarget();renderBar()},
+  edit(i){const it=S.order.items[i];S.prof=clone(it.prof);S.item={len:it.len,qty:it.qty,mat:it.mat||'',color:it.color,t:it.t,note:it.note||'',g:it.g||'',o:it.o||'',side:it.side||'',parts:it.parts||''};S.editId=it.id;S.hist=[];PS.edge=null;PS.sel=0;renderEditor();renderItem();renderTarget();drawMain();renderRead();location.hash='profile'},
   dup(i){const c=clone(S.order.items[i]);c.id=uid();c.createdAt=now();delete c.updatedAt;S.order.items.splice(i+1,0,c);renderOrder();persist()},
-  rm(i){S.order.items.splice(i,1);if(S.editIdx===i)S.editIdx=-1;else if(S.editIdx>i)S.editIdx--;renderOrder();renderEditor();persist()},
+  rm(i){const x=S.order.items.splice(i,1)[0];if(x&&x.id===S.editId)S.editId=null;renderOrder();renderEditor();persist()},
   clear(){const b=$('#bClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent=t('clearSure');clearTimeout(clearT);clearT=setTimeout(()=>{if(document.contains(b))b.textContent=t('clear')},4000);return}
-    clearArm=0;closeBs(true);S.order=newOrder();S.editIdx=-1;S.item.g='';S.item.o='';renderTarget();renderOrder();renderEditor();persist()},
+    clearArm=0;closeBs(true);S.order=newOrder();S.editId=null;S.item.g='';S.item.o='';renderTarget();renderOrder();renderEditor();persist()},
   pdfImport(){const b=$('#bPdfIn');if(S.order.items.length&&!S.order.sample&&Date.now()-pdfArm>4000){pdfArm=Date.now();b.textContent=t('pdfReplace');clearTimeout(pdfT);pdfT=setTimeout(()=>{if(document.contains(b))b.textContent=t('pdfOpen')},4000);return}
     pdfArm=0;closeBs(true);$('#pdfFile').click()},
   // «Заказ»: строка позиции, ± шт, «⋯», выбор проёма для копии
@@ -2831,6 +2930,7 @@ const A={
   // загиб по кругу: нет → ↶ → ↷ → нет
   // загиб: кнопка включает/выключает, «⇅» переворачивает на другую сторону
   // на краю либо загиб 180°, либо подгиб 165° (nekkaus): включение одного выключает другое; «⇅» переворачивает тот, что стоит
+  storeReset(){storeReset()},
   copy(){navigator.clipboard.writeText(orderText()).then(()=>status(t('copied'))).catch(()=>status(t('copyFail')))}
 };
 document.addEventListener('click',e=>{
@@ -2838,6 +2938,15 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const fn=A[b.dataset.act];if(fn){e.preventDefault();if(b.dataset.close)closeBs(true);fn(b.dataset.i!=null?+b.dataset.i:undefined,b)}});
 $('#shade').addEventListener('click',()=>closeBs());
 function status(m){$('#status').textContent=m}
+// полоса хранилища (2.1.4): запись запрещена (данные не прочитаны) или не удалась — видна, пока так
+const STORE_K={newer:'storeNewer',bad:'storeBad',noread:'storeNoread',crash:'storeCrash',stale:'storeStale'};
+function storeBar(){const b=$('#storeBar'),k=Store.lock?STORE_K[Store.lock]:Store.err?'storeErr':'';b.hidden=!k;b.dataset.k=k;if(!k)return;$('#storeTxt').textContent=t(k);
+  const r=$('#bStoreReset');r.hidden=Store.lock!=='bad';if(Date.now()-resetArm>4000)r.textContent=t('storeReset')}
+// «Начать заново» (только повреждённые данные): второе касание за 4 с — резервная копия, потом запись (Store.reset)
+let resetArm=0,resetT=0;
+function storeReset(){const b=$('#bStoreReset');if(Date.now()-resetArm>4000){resetArm=Date.now();b.textContent=t('storeResetSure');clearTimeout(resetT);resetT=setTimeout(()=>{if(document.contains(b))b.textContent=t('storeReset')},4000);return}
+  resetArm=0;clearTimeout(resetT);S.ts=Date.now();const bk=Store.reset(dataObj());toast(bk?t('storeResetOk',{k:bk}):t(Store.lock==='bad'?'storeResetFail':'storeResetStale'));storeBar()}
+Store.ui=storeBar;
 // ==== js/ui/groups.js ====
 /* Группы в интерфейсе: «Добавить в» на вкладке «Профиль» (группа, № проёма, кнопки сторон V/O/Y/A),
    окно группы (создать / изменить), действия с группами и проёмами во вкладке «Заказ». */
@@ -2854,7 +2963,7 @@ function renderTarget(){
 }
 // кнопка панели «В заказ»: «Добавить A12V» для проёма, «Сохранить позицию N» при правке
 function renderAddBtn(){const g=grpById(S.item.g),b=$('#bAdd');if(!b)return;
-  if(S.editIdx>=0)b.textContent=t('saveItem',{n:S.editIdx+1});
+  if(S.editId)b.textContent=t('saveItem',{n:editPos()+1||'?'});
   else if(g&&g.kind==='open')b.textContent=t('addX',{l:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)+(S.item.side||'')});
   else b.textContent=t('addS')}
 function renderSides(){renderAddBtn();const g=grpById(S.item.g),l=$('#opSideL');if(l&&g)l.textContent=t('opSide',{n:(g.code||'')+(Math.max(1,Math.round(num(S.item.o)))||1)});renderBar()}
@@ -2872,8 +2981,6 @@ function renderGForm(){const f=S.gf;$('#gfP').innerHTML=f&&f.at==='p'?gFormHtml(
 function gOpenForm(at,g){S.gf=g?{at,id:g.id,kind:g.kind,name:g.name,code:g.code}:{at,id:null,kind:'open',name:'',code:''};
   if(at==='o')openBs('bsMenu',gfTitle(S.gf),gFormHtml(true),'gf');else renderGForm();
   const n=$('#gfName');if(n){n.focus();if(at==='p')n.scrollIntoView({block:'center',behavior:'smooth'})}}
-// пример заказа заменяется пустым, как при первом «Добавить»
-const realOrder=()=>{if(S.order.sample){S.order=newOrder();S.editIdx=-1}};
 let gDelArm={id:null,t:0};
 Object.assign(A,{
   addAt(i,b){S.item.side=b.dataset.s;A.add()},
@@ -2893,7 +3000,7 @@ Object.assign(A,{
     renderOrder();renderTarget();persist();toast(t('gDeleted'))},
   // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером
   // «+ Проём» / «+ Деталь» из заказа: в «Профиль» с выбранной группой и номером (видно в нижней полосе)
-  gAdd(i,b){const id=b.dataset.g;S.item.g=id;S.item.o=b.dataset.o||grpNext(id);if(!b.dataset.o)S.item.side=SIDES[0];S.editIdx=-1;renderEditor();renderTarget();persist();location.hash='profile'},
+  gAdd(i,b){const id=b.dataset.g;S.item.g=id;S.item.o=b.dataset.o||grpNext(id);if(!b.dataset.o)S.item.side=SIDES[0];S.editId=null;renderEditor();renderTarget();persist();location.hash='profile'},
   opCopy(i,b){const id=b.dataset.g,o=num(b.dataset.o),n=grpNext(id),src=S.order.items.filter(it=>it.g===id&&num(it.o)===o);
     src.forEach(it=>{const c=clone(it);c.id=uid();c.createdAt=now();delete c.updatedAt;c.o=n;S.order.items.push(c)});
     renderOrder();persist();toast(t('opCopied',{a:o,b:n}))}
@@ -3056,7 +3163,7 @@ $('#pdfFile').addEventListener('change',async e=>{const f=e.target.files&&e.targ
     const items=d.order.items.slice(0,500).map(sanitizeItem).filter(Boolean),h=d.order.head||{},head={};for(const k of HEAD.map(x=>x[0]))head[k]=str(h[k],300);
     S.order=withIds({id:typeof d.order.id==='string'?d.order.id.slice(0,64):uid(),createdAt:typeof d.order.createdAt==='string'?d.order.createdAt.slice(0,40):now(),head,groups:sanitizeGroups(d.order.groups),items});S.item.g='';S.item.o='';
     if(d.sheet&&num(d.sheet.w)>0&&num(d.sheet.l)>0)S.sheet=sheetOf(d.sheet);if(LANGS.includes(d.sheetLang))S.sheetLang=d.sheetLang;
-    S.editIdx=-1;persist();renderAll();if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',{n:items.length}))}
+    S.editId=null;persist();renderAll();if(location.hash!=='#order')location.hash='order';toast(t('pdfLoaded',{n:items.length}))}
   catch(err){toast(t('pdfBad'))}});
 async function buildFile(kind){
   const pages=await renderPages();
@@ -3071,25 +3178,28 @@ const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.g
 const fname=ext=>`${SH[S.sheetLang].file}-${stamp()}.${ext}`;
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000)}
 const canShareFiles=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]}))}catch(e){return false}};
-async function shareBlob(blob,name,type){const f=new File([blob],name,{type});if(!(navigator.canShare&&navigator.canShare({files:[f]})))return false;try{await navigator.share({files:[f],title:name})}catch(e){if(e&&e.name==='AbortError')return true;throw e}return true}
+// поделиться файлом: true — отправлено, 'cancel' — человек отменил (2.1.4: не «Отправлено»), false — так нельзя
+// (тогда скачивание); другая ошибка (например, NotAllowedError) — исключение
+async function shareBlob(blob,name,type){const f=new File([blob],name,{type});if(!(navigator.canShare&&navigator.canShare({files:[f]})))return false;try{await navigator.share({files:[f],title:name})}catch(e){if(e&&e.name==='AbortError')return'cancel';throw e}return true}
 async function exportFile(kind,share){
-  status(t('preparing'));
-  try{const blob=await buildFile(kind),name=fname(kind);
-    if(share&&await shareBlob(blob,name,kind==='pdf'?'application/pdf':'image/png')){status(t('sentTo',{f:name}));return}
-    saveBlob(blob,name);status(t('savedTo',{f:name}))}
-  catch(e){status(t('saveFail')+(kind==='pdf'&&!window.jspdf?t('pdfLib'):''))}
+  status(t('preparing'));let blob,name;
+  try{blob=await buildFile(kind);name=fname(kind)}catch(e){status(t('saveFail')+(kind==='pdf'&&!window.jspdf?t('pdfLib'):''));return}
+  // отправка: отмена — «Отправка отменена», ошибка — «Не получилось отправить»; в обоих случаях без скачивания
+  if(share){let r;try{r=await shareBlob(blob,name,kind==='pdf'?'application/pdf':'image/png')}catch(e){status(t('sendFail'));return}
+    if(r==='cancel'){status(t('sendCancel'));return}if(r){status(t('sentTo',{f:name}));return}}
+  try{saveBlob(blob,name);status(t('savedTo',{f:name}))}catch(e){status(t('saveFail'))}
 }
 async function tplExport(){
   if(!S.lib.length){toast(t('tplNone'));return}
   const blob=new Blob([JSON.stringify({app:'pellitilaus',kind:'templates',v:DATA_V,appVersion:APP_VERSION,exportedAt:now(),templates:S.lib},null,1)],{type:'application/json'}),name=`pellitilaus-templates-${stamp()}.json`;
-  try{if(await shareBlob(blob,name,'application/json'))return}catch(e){}
+  try{const r=await shareBlob(blob,name,'application/json');if(r==='cancel'){toast(t('sendCancel'));return}if(r)return}catch(e){}
   saveBlob(blob,name)
 }
 $('#tplFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d&&Array.isArray(d.templates)?d.templates:null;if(!list)throw 0;let n=0;
     for(const raw of list){const p=sanitizeProf(raw);if(!p)continue;
-      const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(j>=0){p.id=p.id||S.lib[j].id;p.updatedAt=now();S.lib[j]=tplIds(p)}else S.lib.push(tplIds(p));n++}
-    if(!n)throw 0;renderChips();persist();toast(t('tplImported',{n}))}catch(err){toast(t('tplBad'))}});
+      const nm=pname(p)||t('untitled'),j=S.lib.findIndex(x=>pname(x)===nm);if(j>=0)S.lib[j]=tplDates(p,raw,S.lib[j]);else S.lib.push(tplDates(p,raw,null));n++}
+    if(!n)throw 0;renderChips();toast(persist()?t('tplImported',{n}):t('notSaved'))}catch(err){toast(t('tplBad'))}});
 // ==== js/ui/tabs.js ====
 /* Вкладки по location.hash и нижняя полоса (2.0.0): итог вкладки и главная кнопка —
    Профиль «В заказ →», Заказ «Лист заказа →», Лист заказа «Отправить PDF» и «⋯», Эскиз «В профиль →». */
@@ -3103,7 +3213,7 @@ function renderBar(){const v=curView(),sh=(id,on)=>{const e=$('#'+id);if(e)e.hid
   sh('bToOrder',v==='profile');sh('bToSheet',v==='order');sh('bLsMore',v==='sheet');sh('bShare',v==='sheet');sh('bTake',v==='draw');
   let h='';
   if(v==='profile'){const it=S.item,L=num(it.len),tg=tgtLabel();
-    h=`<b>${S.editIdx>=0?'✎ ':''}${esc(pname(S.prof)||t('untitled'))}</b>`+(L>0?` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(fmt(Math.max(1,num(it.qty,1))))}`:`<br>${esc(t('barNoLen'))}`)+(tg?` · → ${esc(tg)}`:'')}
+    h=`<b>${S.editId?'✎ ':''}${esc(pname(S.prof)||t('untitled'))}</b>`+(L>0?` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(fmt(Math.max(1,num(it.qty,1))))}`:`<br>${esc(t('barNoLen'))}`)+(tg?` · → ${esc(tg)}`:'')}
   else if(v==='order')h=barOrderHtml();
   else if(v==='sheet')h=barSheetHtml();
   else h=barDrawHtml();
@@ -3346,7 +3456,7 @@ Object.assign(A,{
   skEdgeFlip(){const e=SK.edge;SK['h'+e]*=-1;SK['n'+e]*=-1;skBuild()},
   skAng(i,b){skSetAng(SK.sel,b.dataset.a)},
   skDir(i,b){const bi=SK.sel-skShiftS();skEdit(()=>{SK.ed.d[bi]=+b.dataset.d})},
-  skUse(){const p=skOut();if(!p){toast(t('skNeedDraw'));return}push();S.prof=p;S.editIdx=-1;PS.sel=0;PS.edge=null;profChanged(true);location.hash='profile';dimFlash()}
+  skUse(){const p=skOut();if(!p){toast(t('skNeedDraw'));return}push();S.prof=p;S.editId=null;PS.sel=0;PS.edge=null;profChanged(true);location.hash='profile';dimFlash()}
 });
 // нижняя полоса «Эскиза»: сколько сторон и развёртка, или подсказка
 function barDrawHtml(){const p=SK.prof;return p?`<b>${esc(t('skSidesN',{n:p.segs.length}))}</b> · ${esc(t('blankW'))} ${esc(fmtD(blank(p)))} ${esc(t('mm'))}`:`<b>${esc(t('skEmpty'))}</b><br>${esc(t('skEmptyH'))}`}
@@ -3364,8 +3474,14 @@ document.addEventListener('change',e=>{const tg=e.target;if(tg.dataset&&(tg.data
 // ==== js/main.js ====
 /* Запуск: загрузка сохранённого, первая отрисовка, service worker, подсказка установки. */
 function renderAll(){angList();applyLang();renderChips();renderEditor();renderItem();renderTarget();renderGForm();renderRead();renderOrder();drawMain()}
+/* 2.1.4: что не прочитано — не перезаписывается (Store.lock). Сбой при запуске — не доказательство повреждения данных:
+   запись запрещена (crash, без «Начать заново»), приложение открывается с начальным состоянием */
 function start(){
-  const d=Store.load();if(d)apply(d);else withIds(S.order);$('#ver').textContent=APP_VERSION;renderAll();route();
+  const S0=JSON.stringify(S),r=Store.read();$('#ver').textContent=APP_VERSION;
+  if(r.st==='ok')try{apply(r.d)}catch(e){Store.lock='crash';console.error(e)}else if(r.st==='none')withIds(S.order);else Store.lock=r.st;
+  if(Store.lock==='crash')Object.assign(S,JSON.parse(S0));
+  try{renderAll();route()}catch(e){console.error(e);if(!Store.lock)Store.lock='crash';Object.assign(S,JSON.parse(S0));try{renderAll();route()}catch(e2){}}
+  storeBar();
   try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)applyTheme()})}catch(e){}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
