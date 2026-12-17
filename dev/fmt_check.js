@@ -13,7 +13,7 @@
       Сравниваются полностью: TemplateElement (value.raw и value.cooked), регулярные выражения (regex.pattern,
       regex.flags, raw), BigInt (bigint, raw), директивы (directive), имена, операторы, порядок, структура.
    3) Комментарии: ни один не потерян (содержимое — с точностью до пробелов); новые — ошибка, кроме файлов
-      из --allow-added (они перечисляются); перемещения и изменения пробелов — отдельным списком для просмотра.
+      из --allow-added (они перечисляются); перемещения (порядок; Terser с comments: all) и изменения пробелов — отдельным списком (NOTE).
    Расхождение — FAIL и код выхода 1. Инструменты — точные версии через npx, без package.json: если библиотеки
    не найдены, скрипт сам перезапускается через npx. Сборка приложения (build.py) от них не зависит.
    Переводы строк CRLF в рабочей копии (Windows) читаются как LF: в git файлы хранятся с LF. */
@@ -101,7 +101,7 @@ async function runCompare() {
   items.push(['скрипт приложения (docs/index.html)', htmlB.code, htmlA.code]);
   const notes = [];
   for (const [name, b, a] of items) {
-    const ok = [await viaTerser(name, b, a), viaAcorn(name, b, a), comments(name, b, a, notes)];
+    const ok = [await viaTerser(name, b, a, notes), viaAcorn(name, b, a), comments(name, b, a, notes)];
     if (ok.every(Boolean)) console.log(`OK   ${name}${b === a ? ' (без изменений)' : ''}`);
   }
   for (const n of notes) console.log(n);
@@ -109,7 +109,7 @@ async function runCompare() {
   process.exit(fails ? 1 : 0);
 }
 
-async function viaTerser(name, b, a) {
+async function viaTerser(name, b, a, notes) {
   const opt = c => ({ compress: false, mangle: false, module: false, format: { ascii_only: true, comments: c } });
   const [tb, ta] = [(await terser.minify(b, opt(false))).code, (await terser.minify(a, opt(false))).code];
   if (tb !== ta) {
@@ -118,6 +118,9 @@ async function viaTerser(name, b, a) {
     fail(name, `Terser: различие с позиции ${i}: «${tb.slice(i, i + 60)}» / «${ta.slice(i, i + 60)}»`);
     return false;
   }
+  // тот же вывод с комментариями: различие — комментарий сместился относительно кода (не ошибка, просмотреть)
+  const [cb, ca] = [(await terser.minify(b, opt('all'))).code, (await terser.minify(a, opt('all'))).code];
+  if (cb !== ca) notes.push(`NOTE ${name}: комментарии сместились относительно кода (Terser comments: all)`);
   return true;
 }
 
