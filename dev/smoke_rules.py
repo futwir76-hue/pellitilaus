@@ -455,6 +455,125 @@ async def rules(browser, url, check):
     check(a == s0 and b == s0, f'{tag}: эскиз — край «3001» и угол края «181» — профиль как до правки', f'{s0[:80]} / {b[:80]}')
     await ctx.close()
 
+    # ---------- 6б. «Добавить» / «Сохранить» прямо из неверного поля (аудит 2.1.5, замечание 7) ----------
+    # настоящее нажатие (мышь или касание) без ухода из поля заранее: уход из поля возвращает прежнее значение,
+    # но позиция не добавляется и не меняется; затем исправить значение — добавляется ровно одна
+    tag = 'нажатие из неверного поля'
+    ready = {'len': 1000, 'qty': 2, 'mat': 'paint', 'color': 'RAL 9002', 't': 0.5, 'note': '', 'g': '', 'o': ''}
+
+    async def press(page, how):
+        await page.evaluate("document.querySelector('#toast').textContent=''")
+        if how == 'tap':
+            await page.tap('#bAdd')
+        elif how == 'js':  # фокус остался в поле (как бывает в iPhone): click без ухода из поля
+            await page.evaluate("document.querySelector('#bAdd').click()")
+        else:
+            await page.click('#bAdd')
+        await page.wait_for_timeout(250)
+
+    async def reopen(page):  # на старой сборке нажатие добавило позицию и закрыло панель — открыть, чтобы проверить дальше
+        if await page.evaluate("document.querySelector('#bsOrder').hidden"):
+            await order_sheet(page)
+
+    async def paste(page, sel, text):
+        loc = page.locator(sel).first
+        await loc.click()
+        await page.keyboard.press('Control+A')
+        await page.keyboard.press('Delete')
+        await page.keyboard.insert_text(text)
+        await page.wait_for_timeout(100)
+
+    opn = {'id': 'o1', 'createdAt': T0, 'head': {'site': 'K'}, 'groups': [grp('g1')], 'items': []}
+    cases7 = [
+        ('материал 41', data(item=ready), '#imat', 'M' * 41, 'typing', 'click', ('item', 'mat'), 'Alu'),
+        ('№ проёма 100000', data(item={**ready, 'g': 'g1', 'o': 7, 'side': 'V'}, order=opn), '#iop', '100000', 'typing', 'tap',
+         ('item', 'o'), '8'),
+        ('нахлёст 1001', data(item=ready, sheet={'w': 1250, 'l': 2500, 'ov': 200}), '#shOv', '1001', 'typing', 'click',
+         ('sheet', 'ov'), '300'),
+        ('ширина листа 1500abc', data(item=ready), '#shW', '1500abc', 'paste', 'tap', ('sheet', 'w'), '1500'),
+        ('длина листа 333x', data(item=ready), '#shL', '333x', 'typing', 'click', ('sheet', 'l'), '3000'),
+        ('материал 41, фокус в поле', data(item=ready), '#imat', 'M' * 41, 'paste', 'js', ('item', 'mat'), 'Alu'),
+    ]
+    for name, raw, sel, text, way, how, (sk, kk), fix in cases7:
+        ctx, page = await page_with(raw)
+        await order_sheet(page)
+        s0 = await stored(page, reload=False)
+        await (typing if way == 'typing' else paste)(page, sel, text)
+        await press(page, how)
+        t1 = await toast(page)
+        v1 = await val(page, sel)
+        s1 = await stored(page, reload=False)
+        await reopen(page)
+        await typing(page, sel, fix)
+        await press(page, how)
+        t2 = await toast(page)
+        s2 = await stored(page)
+        n2 = len(s2['order']['items'])
+        x = s2['order']['items'][-1] if n2 else {}
+        want = fix if kk == 'mat' else int(fix)
+        got = x.get('o') if kk == 'o' else (s2[sk].get(kk) if sk == 'sheet' else x.get('mat'))
+        check(not s1['order']['items'] and s1[sk].get(kk) == s0[sk].get(kk) and 'не сохранена' in t1 and 'Добавлено' not in t1
+              and v1 == str(s0[sk].get(kk) if kk != 'mat' else 'Окрашенная сталь') and n2 == 1 and got == want
+              and 'Добавлено' in t2,
+              f'{tag}: {name} ({way}, {how}) — отказ без позиции, прежнее в поле; исправлено — одна позиция',
+              f'{t1!r}, поле {v1!r}, {s1[sk].get(kk)!r} → {got!r}, позиций {n2}, {t2!r}')
+        await ctx.close()
+
+    # цвет 41 (контроль: отказ был и раньше); после отказа «Добавить» ещё раз — с показанным прежним значением, один раз
+    ctx, page = await page_with(data(item=ready, sheet={'w': 1250, 'l': 2500, 'ov': 200}))
+    await order_sheet(page)
+    await typing(page, '#icol', 'C' * 41)
+    await press(page, 'click')
+    tc = await toast(page)
+    nc = len((await stored(page, reload=False))['order']['items'])
+    await reopen(page)
+    await typing(page, '#icol', 'RAL 7016')
+    await typing(page, '#shOv', '1001')
+    await press(page, 'click')
+    n1 = len((await stored(page, reload=False))['order']['items'])
+    v1 = await val(page, '#shOv')
+    await reopen(page)
+    await press(page, 'click')  # фокус снова в поле нахлёста, в нём 200: нажатие ещё раз — добавить с 200
+    t2 = await toast(page)
+    s = await stored(page)
+    its = s['order']['items']
+    check(nc == 0 and 'не больше 40' in tc and n1 == 0 and v1 == '200' and len(its) == 1 and s['sheet']['ov'] == 200
+          and its[0]['color'] == 'RAL 7016' and 'Добавлено' in t2,
+          f'{tag}: цвет 41 — отказ; нахлёст 1001 — отказ, затем нажатие ещё раз — одна позиция, нахлёст 200',
+          f'{tc!r}, {nc}, {n1}, {v1!r}, {len(its)}, {s["sheet"]}, {t2!r}')
+    # после перезагрузки форма работает как обычно
+    await order_sheet(page)
+    await typing(page, '#ilen', '1500')
+    await typing(page, '#imat', 'Zn')
+    await press(page, 'tap')
+    s = await stored(page)
+    check(len(s['order']['items']) == 2 and s['order']['items'][-1]['len'] == 1500 and s['order']['items'][-1]['mat'] == 'Zn',
+          f'{tag}: после перезагрузки обычное добавление', [x['len'] for x in s['order']['items']])
+    await ctx.close()
+
+    # «Сохранить» правленой позиции: цвет сменён, материал 41 — позиция не меняется; затем материал исправлен
+    for how in ('click', 'tap'):
+        ctx, page = await page_with(data([item('e', 1000, mat='Steel')]))
+        before = await page.evaluate("k=>localStorage.getItem(k)", KEY)
+        await act(page, 'edit', {'i': '0'})
+        await order_sheet(page)
+        await typing(page, '#icol', 'RAL 3009')
+        await typing(page, '#imat', 'M' * 41)
+        await press(page, how)
+        t1 = await toast(page)
+        x1 = (await stored(page, reload=False))['order']['items']
+        await reopen(page)
+        await typing(page, '#imat', 'Alu')
+        await press(page, how)
+        t2 = await toast(page)
+        x2 = (await stored(page))['order']['items']
+        o1 = json.loads(before)['order']['items']
+        check(x1 == o1 and 'не сохранена' in t1 and 'обновлена' not in t1 and len(x2) == 1 and x2[0]['id'] == 'e'
+              and x2[0]['color'] == 'RAL 3009' and x2[0]['mat'] == 'Alu' and 'обновлена' in t2,
+              f'{tag}: правка ({how}) — материал 41: позиция прежняя; исправлено — сохранена одна',
+              f'{t1!r}, {x1[0]["color"]}/{x1[0]["mat"]} → {x2[0]["color"]}/{x2[0].get("mat")}, {t2!r}')
+        await ctx.close()
+
     # ---------- 7. импорт PDF: всё или ничего ----------
     tag = 'импорт PDF'
     tmp = tempfile.mkdtemp()

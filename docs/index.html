@@ -5806,7 +5806,29 @@ function liveOut(el, good, hint) {
   if (good) return undefined;
   if (had) el.value = v0 ?? '';
   if (hint) toast(hint);
+  liveRev = { el, hint: hint || '' };
   return v0;
+}
+/* Неверное значение, которое вернуло к прежнему это же нажатие (аудит 2.1.5, замечание 7): касание «Добавить»
+   прямо из неверного поля сначала уводит из него фокус (change раньше click). Такое нажатие не должно молча
+   добавить позицию с прежним значением — add() отказывает один раз. Сбрасывается в начале каждого нажатия и
+   клавиши: уход из поля раньше (Tab, другое поле) прежнее значение уже показал — повторное «Добавить» работает. */
+let liveRev = null;
+for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => (liveRev = null), true);
+// для add(): неверное поле ещё в фокусе (уход из него не случился) — уйти из него, как при касании кнопки;
+// значение вернулось к прежнему этим нажатием — подсказка, поле в фокусе, true (ничего не делать)
+function liveStop(msg) {
+  const ae = document.activeElement;
+  if (ae && ae.classList && ae.classList.contains('bad')) ae.blur();
+  const r = liveRev;
+  liveRev = null;
+  if (!r) return false;
+  toast(t(msg, { r: r.hint }));
+  if (document.contains(r.el)) {
+    r.el.focus();
+    r.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  return true;
 }
 // поле заново заполнено из состояния — правка закончена
 function liveReset(el) {
@@ -6212,7 +6234,9 @@ const A = {
   },
   add() {
     // правила 2.1.5 (решение 44): позиция — по rules.js; правка старой позиции — не хуже прежней; не больше MAXN.items
-    // неверное значение в поле позиции не попало в состояние — сказать о нём, а не добавлять прежнее
+    // неверное значение в поле позиции не попало в состояние — сказать о нём, а не добавлять прежнее;
+    // поля, которые при уходе возвращают прежнее (материал, лист, нахлёст, № в группе), — liveStop
+    if (liveStop('itemBad')) return;
     for (const id of ITEM_LIVE) {
       const el = $('#' + id);
       if (el.classList.contains('bad')) {
