@@ -10,6 +10,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 «Начать заново», отмена отправки, даты шаблонов;
 подвал не перекрыт нижней панелью (dev/smoke_footer.py): все вкладки, размеры окна, языки, имитация безопасной области.
 правила ввода (dev/smoke_rules.py): строгие числа, длинный текст, пределы 500 / 99999, копия проёма, отсутствующая группа.
+архивы в подвале (dev/smoke_archive.py): «Старый вид (1.x)» не пишет в pellitilaus.v1, PDF при неполном заказе, откат 2.1.4.
 
 Нужно: pip install playwright, браузер Chrome/Chromium
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
@@ -19,6 +20,7 @@ import asyncio, functools, hashlib, json, http.server, os, re, socketserver, sub
 from smoke_safety import MSG, safety
 from smoke_footer import footer
 from smoke_rules import rules
+from smoke_archive import archive
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -654,6 +656,7 @@ async def run(url):
         await safety(browser, url, check)  # защита от потери данных (2.1.4): dev/smoke_safety.py
         await footer(browser, url, check)  # подвал не под нижней панелью (2.1.5): dev/smoke_footer.py
         await rules(browser, url, check)  # правила ввода (2.1.5): dev/smoke_rules.py
+        await archive(browser, url, check)  # архивы в подвале, «только просмотр» 1.x (2.1.5): dev/smoke_archive.py
         await browser.close()
 
 
