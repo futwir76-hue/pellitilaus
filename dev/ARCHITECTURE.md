@@ -42,8 +42,8 @@
 | `ui/editor.js` | вкладка «Профиль»: `PS` (панель, выбранная сторона или край), `mainRange`, `edgeAt`, `drawMain`, `renderRead`, `renderChips`, цепочка `renderChain` и карточка `renderCard`, `renderEditor`, `renderItem`, размеры `renderDims`, заглушка торцов `renderEnds`, отмена `push` |
 | `ui/order.js` | вкладка «Заказ»: `HEAD`, `OS` (раскрытая позиция), строка `rowHtml`, `renderOrder`, `renderTotals`, «⋯» (`oMoreHtml`, `opPickHtml`), поля заказа и цены, `barOrderHtml` |
 | `ui/sheet.js` | вкладка «Лист заказа»: `LS` (число страниц), `renderLsTop`, превью `renderSheet`, страница во весь экран (`pgOpen`), `barSheetHtml` |
-| `ui/actions.js` | действия `A.*` (по `data-act`, один обработчик кликов), нижние панели `BS` / `openBs` / `closeBs` / `menuHtml`, края `edgeKind` / `edgeAdd` / `edgeDel`, `libSave`, `newOrder` / `realOrder` (пример → настоящий заказ), `storeBar` / `storeReset` (полоса хранилища, «Начать заново»), `toast`, `status`, `fieldErr` |
-| `ui/groups.js` | «Куда» в панели «В заказ» (`renderTarget`, стороны V/O/Y/A `pickSide`, кнопка `renderAddBtn`), форма группы (`S.gf`, `renderGForm`: в «Профиле» — в панели «В заказ», в «Заказе» — своя нижняя панель), действия `A.gSave`, `gDel`, `gAdd`, `opCopy` |
+| `ui/actions.js` | действия `A.*` (по `data-act`, один обработчик кликов), нижние панели `BS` / `openBs` / `closeBs` / `menuHtml`, края `edgeKind` / `edgeAdd` / `edgeDel`, `libSave`, `newOrder` / `realOrder` (пример → настоящий заказ), `storeBar` / `storeReset` (полоса хранилища, «Начать заново»), `toast`, `status`, `fieldErr`; поля с автосохранением `liveIn` / `liveOut` (2.1.5) и `liveStop` — отказ «Добавить», если неверное значение вернуло к прежнему это же нажатие |
+| `ui/groups.js` | «Куда» в панели «В заказ» (`renderTarget`, стороны V/O/Y/A `pickSide`, кнопка `renderAddBtn`), форма группы (`S.gf`, `renderGForm`: в «Профиле» — в панели «В заказ», в «Заказе» — своя нижняя панель), действия `A.gSave`, `gDel`, `gAdd`, `opCopy`; `edTgt` / `tgtKept` — «Добавить в» правленой позиции не меняли → её `g`, `o`, `side` как были |
 | `pdf.js` | `orderText`, страницы A4 `renderPages`, `buildFile` (PDF/PNG), данные в PDF (`orderPayload`, base64url), «Открыть из PDF» |
 | `files.js` | имя файла, сохранить / поделиться (`saveBlob`, `shareBlob`), `exportFile`, экспорт и импорт шаблонов |
 | `ui/tabs.js` | вкладки `route()` по `location.hash`, нижняя полоса `renderBar()` (итог вкладки и главная кнопка) |
@@ -199,6 +199,8 @@
 
 Не сохраняется: `S.editId` — `id` позиции в правке (2.1.4, вместо номера `editIdx`). `editPos()` ищет её по `id`;
 нет такой или `id` повторяется → −1, и «Сохранить» добавляет новую позицию с сообщением, ничего не перезаписывая.
+`edTgt` (2.1.5) — группа, № и сторона позиции на момент «Изменить»: пока в форме те же, `renderTarget` не подставляет
+сторону и номер, а «Сохранить» оставляет их как в позиции.
 Пример заказа (`order.sample`): значения шапки показаны серыми подсказками; первая своя позиция, созданная группа
 или ввод в шапку → `realOrder()` (пустой настоящий заказ); копия, шт и удаление остаются внутри примера, при
 загрузке пример строится заново.
