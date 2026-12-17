@@ -587,39 +587,68 @@ const orderPayload = () => ({
     items: S.order.items,
   },
 });
+// импорт (2.1.5, решение 44): всё или ничего — файл проверяется по rules.js целиком; сначала записывается
+// проверенный заказ, и только после удачной записи он показывается. Отказ — заказ и хранилище прежние
 $('#pdfFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!f) return;
+  if (Store.lock) {
+    toast(t('pdfLock'));
+    return;
+  }
+  let d, m;
   try {
-    const txt = new TextDecoder('latin1').decode(await f.arrayBuffer()),
-      m = txt.match(/pellitilaus-data:v(\d+):([A-Za-z0-9_-]+)/);
+    const txt = new TextDecoder('latin1').decode(await f.arrayBuffer());
+    m = txt.match(/pellitilaus-data:v(\d+):([A-Za-z0-9_-]+)/);
     if (!m) throw 0;
-    const d = JSON.parse(b64urlDecode(m[2]));
-    if (!d || d.kind !== 'order' || !d.order || !Array.isArray(d.order.items)) throw 0;
-    const items = d.order.items.slice(0, MAXN.items).map(sanitizeItem).filter(Boolean),
-      h = d.order.head || {},
-      head = {};
-    for (const k of HEAD.map(x => x[0])) head[k] = str(h[k], TXT.head);
-    S.order = withIds({
-      id: typeof d.order.id === 'string' ? d.order.id.slice(0, TXT.id) : uid(),
-      createdAt: typeof d.order.createdAt === 'string' ? d.order.createdAt.slice(0, TXT.date) : now(),
-      head,
-      groups: sanitizeGroups(d.order.groups),
-      items,
-    });
-    S.item.g = '';
-    S.item.o = '';
-    if (d.sheet && num(d.sheet.w) > 0 && num(d.sheet.l) > 0) S.sheet = sheetOf(d.sheet);
-    if (LANGS.includes(d.sheetLang)) S.sheetLang = d.sheetLang;
-    S.editId = null;
-    persist();
-    renderAll();
-    if (location.hash !== '#order') location.hash = 'order';
-    toast(t('pdfLoaded', { n: items.length }));
+    d = JSON.parse(b64urlDecode(m[2]));
   } catch (err) {
     toast(t('pdfBad'));
+    return;
   }
+  const bad = orderFileIssues(d, m[1]);
+  if (bad.length) {
+    toast(bad[0].f === 'file' ? t('pdfBad') : t('pdfNo', { r: issuesText(bad) }));
+    return;
+  }
+  const items = d.order.items.map(sanitizeItem),
+    h = d.order.head || {},
+    head = {};
+  if (items.some(x => !x)) {
+    toast(t('pdfBad'));
+    return;
+  }
+  for (const k of HEAD.map(x => x[0])) head[k] = str(h[k], TXT.head);
+  const groups = sanitizeGroups(d.order.groups);
+  // проверка прошла — чистка ничего не должна отбросить; отбросила — отказ, а не молчаливая потеря
+  if (groups.length !== (Array.isArray(d.order.groups) ? d.order.groups.length : 0)) {
+    toast(t('pdfBad'));
+    return;
+  }
+  const order = withIds({
+      id: typeof d.order.id === 'string' ? d.order.id : uid(),
+      createdAt: typeof d.order.createdAt === 'string' ? d.order.createdAt : now(),
+      head,
+      groups,
+      items,
+    }),
+    sheet = isNone(d.sheet) ? S.sheet : sheetOf(d.sheet),
+    sheetLang = LANGS.includes(d.sheetLang) ? d.sheetLang : S.sheetLang,
+    item = { ...S.item, g: '', o: '' };
+  if (!persist({ order, sheet, sheetLang, item })) {
+    toast(t('pdfNoSave'));
+    return;
+  }
+  S.order = order;
+  S.sheet = sheet;
+  S.sheetLang = sheetLang;
+  S.item.g = '';
+  S.item.o = '';
+  S.editId = null;
+  renderAll();
+  if (location.hash !== '#order') location.hash = 'order';
+  toast(t('pdfLoaded', { n: items.length }));
 });
 async function buildFile(kind) {
   const pages = await renderPages();

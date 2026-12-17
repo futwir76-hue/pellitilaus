@@ -9,11 +9,13 @@ python3 build.py && python3 dev/smoke_rules.py
 шапку, «шт» в списке, «+»/«−» на дробном количестве, пределы 500 позиций и 99999 номера (авто-номер, следующий
 проём, «+ Проём», копия проёма 499 + 4), правку при 500, снятие подгиба до 3005,
 отсутствующую группу. Каждый случай — по содержимому localStorage после перезагрузки.
+Импорт PDF (всё или ничего): отказ по каждому правилу, более новая версия, расхождение версий, блокировка
+хранилища, ошибка записи — заказ и localStorage побайтно прежние; старые PDF без новых полей и границы — принимаются.
 Все данные вымышленные и живут только в отдельном контексте браузера каждого сценария.
 """
-import asyncio, json, os, sys
+import asyncio, base64, copy, json, os, sys, tempfile
 
-from smoke_safety import KEY, T0, data, item, prof
+from smoke_safety import INIT, KEY, T0, data, item, prof
 
 
 def grp(i, kind='open', code='A'):
@@ -23,15 +25,17 @@ def grp(i, kind='open', code='A'):
 async def rules(browser, url, check):
     errors = []
 
-    async def page_with(raw):
+    async def page_with(raw, flags=None):
         ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, locale='ru-RU', is_mobile=True,
                                         has_touch=True)
+        await ctx.add_init_script(INIT)
         page = await ctx.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
         await page.goto(url)
         await page.wait_for_timeout(600)
-        await page.evaluate("([k,r])=>localStorage.setItem(k,r)", [KEY, raw])
+        await page.evaluate("([k,r,f])=>{localStorage.setItem(k,r);for(const n in f)sessionStorage.setItem('__t_'+n,f[n])}",
+                            [KEY, raw, flags or {}])
         await page.reload()
         await page.wait_for_timeout(800)
         return ctx, page
@@ -138,7 +142,7 @@ async def rules(browser, url, check):
     check(q_up == 3 and q_dn == 2, f'{tag}: «+»/«−» на 2,5 — 3 и 2', f'{q_up}, {q_dn}')
     await ctx.close()
 
-    # ---------- 3. стороны и углы, подгиб, эскиз ----------
+    # ---------- 3. стороны и углы, подгиб ----------
     tag = 'ввод: профиль'
     ctx, page = await page_with(data())
     await inp(page, '#L0', '12abc')
@@ -260,6 +264,107 @@ async def rules(browser, url, check):
     check(sel == 'нет' and kept and 'g' not in x and 'o' not in x,
           f'{tag}: правка оставляет ссылку; «Без группы» — снимает', f'{sel!r}, {json.dumps(x)[:100]}')
     await ctx.close()
+
+    # ---------- 7. импорт PDF: всё или ничего ----------
+    tag = 'импорт PDF'
+    tmp = tempfile.mkdtemp()
+    edge = item('e1', 30000, qty=999, color='C' * 40, note='N' * 200, g='g1', o=99999, side='A',
+                prof={**prof('P' * 80), 'segs': [3000] * 40, 'bends': [{'a': 180, 'd': 1}] * 39})
+    hk = ('site', 'client', 'contact', 'phone', 'date', 'note')
+    base = {'app': 'pellitilaus', 'kind': 'order', 'v': 2, 'appVersion': '2.1.4', 'exportedAt': T0, 'sheetLang': 'en',
+            'sheet': {'w': 1250, 'l': 2500, 'ov': 1000},
+            'order': {'id': 'imp', 'createdAt': T0, 'head': {k: ('H' * 300 if k == 'site' else '') for k in hk},
+                      'groups': [{**grp('g1'), 'name': 'G' * 60, 'code': 'ABC'}], 'items': [edge, item('e2', 1000)]}}
+
+    def pdf_of(d, mark='v2', name='x.pdf'):
+        b = base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')
+        path = os.path.join(tmp, name)
+        with open(path, 'w') as fh:
+            fh.write(f'%PDF-1.3\n/Keywords (pellitilaus-data:{mark}:{b})\n%%EOF\n')
+        return path
+
+    def bad_of(fn, mark='v2'):
+        d = copy.deepcopy(base)
+        fn(d)
+        return d, mark
+
+    def items_of(d, n):
+        d['order']['items'] = [item(f'n{k}', 1000) for k in range(n)]
+
+    cases = [
+        ('v3 в маркере и данных', *bad_of(lambda d: d.update(v=3), 'v3')),
+        ('маркер v2, данные v3', *bad_of(lambda d: d.update(v=3))),
+        ('маркер v3, данные v2', *bad_of(lambda d: None, 'v3')),
+        ('«шт» 2,5', *bad_of(lambda d: d['order']['items'][1].update(qty=2.5))),
+        ('сторона 3001', *bad_of(lambda d: d['order']['items'][1]['prof'].update(segs=[3001, 50]))),
+        ('501 позиция', *bad_of(lambda d: items_of(d, 501))),
+        ('нахлёст 2000', *bad_of(lambda d: d['sheet'].update(ov=2000))),
+        ('язык листа «xx»', *bad_of(lambda d: d.update(sheetLang='xx'))),
+        ('шапка 301', *bad_of(lambda d: d['order']['head'].update(site='H' * 301))),
+        ('неизвестное поле позиции', *bad_of(lambda d: d['order']['items'][1].update(extra=1))),
+        ('№ 100000', *bad_of(lambda d: d['order']['items'][0].update(o=100000))),
+    ]
+    raw0 = data([item('keep', 1234)])
+    ctx, page = await page_with(raw0)
+    before = await page.evaluate("k=>localStorage.getItem(k)", KEY)
+    for i, (name, d, mark) in enumerate(cases):
+        await page.set_input_files('#pdfFile', pdf_of(d, mark, f'bad{i}.pdf'))
+        await page.wait_for_timeout(250)
+        tt = await toast(page)
+        after = await page.evaluate("k=>localStorage.getItem(k)", KEY)
+        cnt = await page.evaluate("document.querySelector('#cnt').textContent")
+        check(after == before and cnt == '1' and tt and 'загружен' not in tt,
+              f'{tag}: {name} — отказ с причиной, хранилище побайтно прежнее', tt[:90])
+    await ctx.close()
+
+    # границы — принимаются без изменений (кроме updatedAt позиции и служебных дат профиля внутри позиции)
+    def strip(its):
+        out = []
+        for x in its:
+            x = copy.deepcopy(x)
+            x.pop('updatedAt', None)
+            for k in ('createdAt', 'updatedAt', 'id'):
+                x['prof'].pop(k, None)
+            out.append(x)
+        return out
+
+    ctx, page = await page_with(raw0)
+    await page.set_input_files('#pdfFile', pdf_of(base, name='edge.pdf'))
+    await page.wait_for_timeout(300)
+    s = await stored(page)
+    o = s['order']
+    same = (strip(o['items']) == strip(base['order']['items']) and o['head'] == base['order']['head']
+            and o['groups'] == base['order']['groups'] and o['id'] == 'imp' and o['createdAt'] == T0)
+    check(same and s['sheet'] == base['sheet'] and s['sheetLang'] == 'en' and s['ts'] > 1,
+          f'{tag}: границы (30000, 999, 40 × 3000, 99999, тексты) — принимаются без изменений',
+          json.dumps(o['items'][0])[:120] if o['items'] else '—')
+    # старый формат: нет языка листа, нахлёста, групп, материала — принимается
+    old = copy.deepcopy(base)
+    old.pop('sheetLang')
+    old['sheet'].pop('ov')
+    old['order'].pop('groups')
+    for x in old['order']['items']:
+        for k in ('g', 'o', 'side', 'mat'):
+            x.pop(k, None)
+    await page.set_input_files('#pdfFile', pdf_of(old, name='old.pdf'))
+    await page.wait_for_timeout(300)
+    s = await stored(page)
+    check(len(s['order']['items']) == 2 and s['sheetLang'] == 'en' and 'ov' not in s['sheet'],
+          f'{tag}: без языка листа, нахлёста, групп и материала (старые PDF) — принимается', s['sheet'])
+    await ctx.close()
+    # запись запрещена (хранилище не читается) и запись не удалась — отказ, заказ на экране и хранилище прежние
+    for fl, nm in (({'noread': '1'}, 'хранилище заблокировано'), ({'nowrite': 'main'}, 'ошибка записи')):
+        ctx, page = await page_with(raw0, fl)
+        before = await page.evaluate("k=>window.__raw(k)", KEY)
+        cnt0 = await page.evaluate("document.querySelector('#cnt').textContent")
+        await page.set_input_files('#pdfFile', pdf_of(base, name='lock.pdf'))
+        await page.wait_for_timeout(300)
+        tt = await toast(page)
+        after = await page.evaluate("k=>window.__raw(k)", KEY)
+        cnt = await page.evaluate("document.querySelector('#cnt').textContent")
+        check(after == before and cnt == cnt0 and tt and 'загружен' not in tt and 'ladattu' not in tt,
+              f'{tag}: {nm} — отказ, заказ и хранилище прежние', f'{tt!r}, cnt {cnt0} → {cnt}')
+        await ctx.close()
 
     check(not errors, 'правила ввода: нет ошибок в консоли', '; '.join(errors)[:300])
 

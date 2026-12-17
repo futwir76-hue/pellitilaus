@@ -119,7 +119,8 @@ function storeCheck(d) {
   for (const k of ['item', 'price', 'sheet', 'angFreq']) if (d[k] != null && !isObj(d[k])) return 'bad';
   return '';
 }
-const dataObj = () => ({
+// over — подстановка (импорт 2.1.5: сначала записать проверенное, потом показать): поля поверх состояния
+const dataObj = (over = {}) => ({
   v: DATA_V,
   app: APP_VERSION,
   ts: S.ts,
@@ -135,6 +136,7 @@ const dataObj = () => ({
   lib: S.lib,
   sheet: S.sheet,
   price: S.price,
+  ...over,
 });
 /* every saved template, order and order line carries an id and timestamps, ready for a server database.
    Группы не чистятся (2.1.4): для своих данных sanitizeGroups молча отбрасывала группы (без id, повтор, сверх 200)
@@ -190,9 +192,12 @@ function sheetOf(r) {
   return o;
 }
 // сохранить; true — записано. Запись не удалась — полоса-предупреждение, пока следующая запись не пройдёт (2.1.4)
-function persist() {
-  S.ts = Date.now();
-  const ok = Store.save(dataObj());
+// over (импорт, 2.1.5): записать состояние с этими полями, само состояние не меняя; S.ts — только если записано
+function persist(over) {
+  const ts = Date.now();
+  if (!over) S.ts = ts;
+  const ok = Store.save(dataObj(over ? { ...over, ts } : {}));
+  if (over && ok) S.ts = ts;
   if (!Store.lock && Store.err === ok) {
     Store.err = !ok;
     Store.ui();
