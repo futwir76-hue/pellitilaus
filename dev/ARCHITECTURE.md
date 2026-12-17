@@ -52,6 +52,15 @@
 
 ## Проверки
 
+- Оформление (решение 43): Prettier 3.10.3 по `.prettierrc`, область — `.prettierignore` (`src/js/**/*.js`, `dev/test_calc.js`,
+  `dev/fmt_check.js`, `dev/eslint.config.mjs`); LF для них — `.gitattributes`. `npx --yes prettier@3.10.3 --check .`
+- `node dev/fmt_check.js <база>` — код до (`git show <база>:…`) и после не изменился: каждый модуль, `dev/test_calc.js`
+  и склеенный скрипт из `docs/index.html` с блоком `{ … }` — Terser 5.51.4 без сжатия и переименования, дерево Acorn
+  8.19.2 (`sourceType: 'script'`; не сравниваются только позиции и запись обычных литералов при равном значении),
+  комментарии (не потеряны; новые — только `--allow-added=файл`); страница вне скрипта — побайтно. Инструменты — через
+  `npx` (скрипт сам перезапускается), `build.py` от них не зависит. `--lint` — ESLint 10.17.0 (`dev/eslint.config.mjs`,
+  9 правил, глобальные имена браузера списком) по склеенному скрипту до и после: количества одинаковых сообщений.
+- Основные структуры данных — JSDoc `@typedef` в `state.js`: `Profile`, `Template`, `Item`, `Group`, `Order`.
 - `node dev/test_calc.js` — модули без DOM в Node: тексты трёх языков (одинаковые ключи), развёртка, детали из листа,
   гибы от края, габаритные размеры, чертёж, набросок, миграция `apply()`, `sanitize*`, `storeCheck` (и на всех образцах `dev/fixtures/`),
   `isoDate`, `tplDates`, `editPos`. Список модулей берётся из `build.py`.
