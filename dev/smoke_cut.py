@@ -128,9 +128,6 @@ async def cut(browser, url, check, xfail):
     await ctx.close()
 
     # 3) замечания аудита блока 1 (Codex): одинаковый id, повторное открытие PDF, ручной ввод количества, 0,4999
-    A1 = 'аудит блока 1: одинаковый id позиций склеивает итог'
-    A2 = 'аудит блока 1: кэш раскроя после повторного открытия — «muoto undefined»'
-    A3 = 'аудит блока 1: причины у строк не обновляются при вводе количества и размера листа'
     A4 = 'аудит блока 1: дробное количество показано округлённым до 3 знаков'
     ctx, page = await page_with(data([wide(2000, 'x'), wide(1000, 'x')]))
     ev = page.evaluate
@@ -193,15 +190,11 @@ async def cut(browser, url, check, xfail):
     await page.keyboard.type('6', delay=30)
     await page.wait_for_timeout(150)
     b, st2 = await ev(SUB, 5), await ev(STATE, 5)
-    xfail('в раскрое' not in a and not st1['w'] and st1['f'] == '5' and st1['v'] == '5' and st1['c'] == 1 and
-          'в раскрое 5 из 6 дет.: сверх предела 5000 деталей' in b and st2['w'] and st2['f'] == '5' and st2['v'] == '6',
-          'в раскрое' in a, '№3: ввод 6 → 5 → 6 в поле строки — причина обновляется, фокус и курсор в поле', A3,
-          json.dumps([a, st1, b, st2], ensure_ascii=False)[:300])
+    check('в раскрое' not in a and not st1['w'] and st1['f'] == '5' and st1['v'] == '5' and st1['c'] == 1 and
+          'в раскрое 5 из 6 дет.: сверх предела 5000 деталей' in b and st2['w'] and st2['f'] == '5' and st2['v'] == '6' and st2['c'] == 1, '№3: ввод 6 → 5 → 6 в поле строки — причина обновляется, фокус и курсор в поле', json.dumps([a, st1, b, st2], ensure_ascii=False)[:300])
     await qty_type(0, '998')
     c, st3 = await ev(SUB, 5), await ev(STATE, 0)
-    xfail('в раскрое' not in c and not st3['w'] and st3['f'] == '0' and st3['v'] == '998',
-          'в раскрое' in c, '№3: ввод 998 в первой позиции — предупреждение у 6-й снято', A3,
-          json.dumps([c, st3], ensure_ascii=False)[:300])
+    check('в раскрое' not in c and not st3['w'] and st3['f'] == '0' and st3['v'] == '998', '№3: ввод 998 в первой позиции — предупреждение у 6-й снято', json.dumps([c, st3], ensure_ascii=False)[:300])
     # размер листа (поле в панели «В заказ» на «Профиле») — строки «Заказа» тоже обновляются
     await ev("location.hash='profile'")
     await page.wait_for_timeout(200)
@@ -214,8 +207,7 @@ async def cut(browser, url, check, xfail):
     await page.fill('#shW', '1250')
     await page.wait_for_timeout(200)
     e = await ev(SUB, 0)
-    xfail('не помещается на лист' in d and 'не помещается' not in e, 'не помещается' not in d,
-          '№3: ширина листа 90 → у позиций «не помещается», 1250 → снято', A3, [d, e])
+    check('не помещается на лист' in d and 'не помещается' not in e, '№3: ширина листа 90 → у позиций «не помещается», 1250 → снято', [d, e])
     await ctx.close()
 
     # №4: 0,4999 и соседние с границей округления значения — на экране и в тексте как сохранены

@@ -5684,24 +5684,45 @@ function renderOHead() {
   const h = S.order.head;
   $('#oHeadS').textContent = [h.site, dmShort(h.date)].filter(Boolean).join(' · ') || '—';
 }
-function rowHtml(x, i) {
-  const c = itemCalc(x),
-    lb = itemLabel(x),
-    op = OS.open === x.id,
-    mm = esc(t('mm')),
-    r = OS.ns && OS.ns.st[i], // по месту позиции в заказе, не по id
+/* подстрока позиции i: причина, по которой её детали не вошли в раскрой (решение 46; частично — сколько вошло),
+   и округление дробного количества; без них — цвет и заготовка. r — итог позиции по её месту в заказе, не по id */
+function rowSub(x, i, c) {
+  const r = OS.ns && OS.ns.st[i],
     q = num(x.qty),
     qr = qRnd(q);
-  // причина, по которой детали позиции не вошли в раскрой (решение 46); частично — сколько вошло; дробное — округление
   const warn = [
     r && r.why ? (r.placed ? t('xPart', { a: r.placed, b: r.total }) + ': ' : '') + t(whyKey(r.why)) : '',
     qr !== q ? t('qRoundS', { n: qr }) : '',
   ]
     .filter(Boolean)
     .join(' · ');
-  const sub = warn
-    ? `<span class="warnt">${esc(warn)}</span>`
-    : esc([x.color || t('noColor'), t('blankS', { b: fmtD(c.b) })].join(' · '));
+  return {
+    wr: !!warn,
+    html: warn
+      ? `<span class="warnt">${esc(warn)}</span>`
+      : esc([x.color || t('noColor'), t('blankS', { b: fmtD(c.b) })].join(' · ')),
+  };
+}
+/* после ручного ввода «шт» или смены листа список не перерисовывается (фокус и курсор в поле остаются),
+   поэтому подстроки всех строк сверяются с новым раскроем здесь: меняется только текст, не поля ввода */
+function rowSubSync() {
+  for (const b of $('#rows').querySelectorAll('.orow > .ohit[data-i]')) {
+    const i = +b.dataset.i,
+      x = S.order.items[i],
+      el = b.querySelector('.osub');
+    if (!x || !el) continue;
+    const s = rowSub(x, i, itemCalc(x));
+    if (el.innerHTML !== s.html) el.innerHTML = s.html;
+    el.classList.toggle('wr', s.wr);
+  }
+}
+function rowHtml(x, i) {
+  const c = itemCalc(x),
+    lb = itemLabel(x),
+    op = OS.open === x.id,
+    mm = esc(t('mm')),
+    q = num(x.qty),
+    sb = rowSub(x, i, c);
   const per =
     esc(t('fromSheet', { w: shW(), l: shL() })) +
     ': <b>' +
@@ -5717,7 +5738,7 @@ function rowHtml(x, i) {
     ${c.noLen || c.tooLong ? '' : `<p class="meta">${c.n > 1 ? `<b>${esc(t('splitV', { n: c.n, l: mmL(c.pl) }))}</b> · ${esc(t('jointV', { o: mmL(c.ov) }))}${lb ? ' · ' + esc(partLabels(x, c.n)) : ''}<br>` : ''}${per}</p>`}</div>`
     : '';
   return `<article class="orow${op ? ' on' : ''}"><button class="ohit" data-act="oRow" data-i="${i}" aria-expanded="${op}"><span class="thumb">${svgProfile(x.prof, 96, 56, { ...scrSvg, labels: false, m: 5 })}</span>
-    <span class="otx"><span class="onm">${lb ? `<span class="lbl">${esc(lb)}</span> ` : `<span class="ono">#${i + 1}</span> `}${esc(pname(x.prof) || t('profile'))}</span><span class="osub${warn ? ' wr' : ''}">${sub}</span></span>
+    <span class="otx"><span class="onm">${lb ? `<span class="lbl">${esc(lb)}</span> ` : `<span class="ono">#${i + 1}</span> `}${esc(pname(x.prof) || t('profile'))}</span><span class="osub${sb.wr ? ' wr' : ''}">${sb.html}</span></span>
     <span class="olen"><b>${c.noLen ? '—' : mmL(num(x.len)) + ' ' + mm}</b><small>× ${esc(qtyT(q))} ${esc(t('pcsShort'))}</small></span></button>${more}</article>`;
 }
 function renderOrder() {
@@ -5789,7 +5810,7 @@ function renderOrder() {
 }
 function renderTotals() {
   const tt = totals(),
-    ns = nestOrder(),
+    ns = (OS.ns = nestOrder()),
     wst = tt.sheets && !tt.unknown, // общий отход — только при полном раскрое (решение 46)
     pr = S.price;
   $('#totS').innerHTML =
@@ -5800,6 +5821,7 @@ function renderTotals() {
   const cw = $('#cutWarn');
   cw.hidden = tt.unknown !== true;
   cw.textContent = tt.unknown ? '⚠ ' + t('cutWarn', { m: ns.excl.length, n: ns.pcs - ns.placed }) : '';
+  rowSubSync();
   $('#pMode').value = pr.mode;
   if (document.activeElement !== $('#pVal')) $('#pVal').value = pr.val;
   $('#pAlv').checked = !!pr.alv;
