@@ -525,6 +525,11 @@ const SH_EN = {
   cutOut: 'not included',
   qRound: n => `rounded ${n}`,
   partsN: n => `${n} parts`,
+  // компоновка листа (решение 46, блок 2): колонка названий, продолжение, пояснение «*», ссылка на сводку
+  colName: 'Name',
+  cont: 'continued',
+  noteMark: '* = has a note, see summary',
+  seeSum: 'see summary',
 };
 const NAMES_EN = {
   angle: 'Angle 50×50',

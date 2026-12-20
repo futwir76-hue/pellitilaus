@@ -528,6 +528,11 @@ const SH_FI = {
   cutOut: 'ei mukana',
   qRound: n => `pyör. ${n}`,
   partsN: n => `${n} osaa`,
+  // компоновка листа (решение 46, блок 2): колонка названий, продолжение, пояснение «*», ссылка на сводку
+  colName: 'Nimi',
+  cont: 'jatkuu',
+  noteMark: '* = huomautus, ks. yhteenveto',
+  seeSum: 'ks. yhteenveto',
 };
 const NAMES_FI = {
   angle: 'Kulmalista 50×50',

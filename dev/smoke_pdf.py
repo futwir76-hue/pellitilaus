@@ -192,7 +192,7 @@ async def pdf_layout(browser, url, check, xfail):
         allt = flat(pages)
         h = d['order']['head']
         miss = [k for k in ('site', 'client', 'contact', 'phone', 'note') if norm(h[k]) not in allt]
-        xfail(not miss, bool(miss), f'пределы {lang}: шапка и примечание заказа целиком', BUG, miss)
+        check(not miss, f'пределы {lang}: шапка и примечание заказа целиком', miss)
         # плитки форм: стороны, гибы от края, листы — как в тексте, целиком
         miss = []
         for start, key in ((f"   {L['sides']} ", 'sides'), (f"   {L['bends']}: ", 'bends'), (f"   {L['levyt']} ", 'levyt')):
@@ -204,7 +204,7 @@ async def pdf_layout(browser, url, check, xfail):
                     v = v.split(': ', 1)[1]
                 if norm(v) not in allt:
                     miss.append(f'{key}: {v[:40]}')
-        xfail(not miss, bool(miss), f'пределы {lang}: в плитках стороны, гибы от края и листы целиком', BUG, miss[:3])
+        check(not miss, f'пределы {lang}: в плитках стороны, гибы от края и листы целиком', miss[:3])
         sm = flat(pages, 'sum', L)
         miss = [x['id'] for x in d['order']['items'] if norm(x['prof']['name']) not in sm or norm(x['note']) not in sm or
                 norm(x['color']) not in sm] + [g['name'] for g in d['order']['groups'] if norm(g['name']) not in sm]
@@ -233,7 +233,7 @@ async def pdf_layout(browser, url, check, xfail):
     # «*» в «Osat» у позиции с примечанием и пояснение звёздочки
     st = [f['s'] for pg in pages for f in pg if 'A1Y: 1 200 mm' in f['s'] or 'A1Y: 1200' in f['s']]
     exp_star = any('*' in s for s in st) and any(f['s'].startswith('*') for pg in pages for f in pg)
-    xfail(exp_star, not exp_star, 'Osat: «*» у позиции с примечанием и пояснение звёздочки', BUG, st[:2])
+    check(exp_star, 'Osat: «*» у позиции с примечанием и пояснение звёздочки', st[:2])
     # колонка названий в сводке: автоматическое название у позиции без своего, «Profiili» у свободного профиля
     sm = flat(pages, 'sum', L)
     ok = all(norm(x) in sm for x in ('Kulmalista 50×50', 'U-saumalista', 'Vesipelti 1', 'Otsalauta', 'Profiili', 'Nimi'))
@@ -278,7 +278,7 @@ async def pdf_layout(browser, url, check, xfail):
     ctx, page, pages, ms, tx, errors = await render(browser, url, order(its))
     tt = [f['s'] for f in pages[0] if '600 24px' in f['f'] and f['y'] > M + 400]
     ok = 1 <= len(tt) <= 2 and 'muuta' in tt[-1] and '…' not in ''.join(tt)
-    xfail(ok, not ok, 'названия формы: не больше двух строк и «+N muuta – ks. yhteenveto»', BUG, tt)
+    check(ok, 'названия формы: не больше двух строк и «+N muuta – ks. yhteenveto»', tt)
     await ctx.close()
 
     # 6) заголовок группы не последняя строка страницы: 70 групп по 1–3 позиции

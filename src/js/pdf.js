@@ -158,54 +158,74 @@ function clip(x, s, w) {
   while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1);
   return s + '…';
 }
-// перенос текста на строки не шире w: рвём по «  ·  » (между гибами), затем по пробелам; последняя строка обрезается
-function wrapT(x, s, w, max) {
-  s = String(s);
-  const sep = s.includes('  ·  ') ? '  ·  ' : ' ',
-    tok = s.split(sep),
-    out = [];
-  let cur = '';
-  for (const t of tok) {
-    const c = cur ? cur + sep + t : t;
-    if (!cur || x.measureText(c).width <= w) cur = c;
-    else {
-      out.push(cur);
-      cur = t;
-    }
-  }
-  if (cur) out.push(cur);
-  const res = out.flatMap(l => (x.measureText(l).width <= w || sep === ' ' ? [l] : wrapT(x, l, w, max)));
-  if (res.length > max) {
-    const r = res.slice(0, max);
-    r[max - 1] = clip(x, res.slice(max - 1).join(sep) + '…', w);
-    return r;
-  }
-  return res.map(l => clip(x, l, w));
-}
-// список деталей под чертежом: целые записи по строкам; не влезает — последняя строка «+N — см. сводку», ничего не теряется молча
-function listLines(x, ents, w, max, s) {
-  const pack = list => {
-    const out = [];
-    let cur = '';
-    for (const e of list) {
-      const c = cur ? cur + '  ·  ' + e : e;
-      if (!cur || x.measureText(c).width <= w) cur = c;
-      else {
-        out.push(cur);
-        cur = e;
-      }
-    }
-    if (cur) out.push(cur);
-    return out;
+/* данные листа для раскладки (sheetlay.js, решение 46): шапка, плитки форм, сводка, раскрой — строки на языке листа */
+function sheetDoc(L, shapes, ns, tt) {
+  const s = SH[L],
+    h = S.order.head;
+  return {
+    head: {
+      cells: [
+        [s.site, h.site],
+        [s.delivery, fiDate(h.date, L)],
+        [s.client, h.client],
+        [s.contact, h.contact],
+        [s.phone, h.phone],
+        [
+          s.total,
+          `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
+        ],
+      ],
+      warn: '',
+      note: [s.notes, h.note],
+      cont: s.cont,
+    },
+    tiles: shapes.map(sh => shapeTile(sh, ns, L)),
+    sum: { rows: [] },
+    cut: null,
+    foot: s.foot,
   };
-  let ls = pack(ents);
-  if (ls.length <= max) return ls.map(l => clip(x, l, w));
-  for (let k = ents.length - 1; k > 0; k--) {
-    ls = pack([...ents.slice(0, k), s.moreParts(ents.length - k)]);
-    if (ls.length <= max) return ls.map(l => clip(x, l, w));
-  }
-  return [clip(x, s.moreParts(ents.length), w)];
 }
+/* плитка формы (решение 46): все разные названия позиций формы (без своего — автоматическое, у свободного профиля —
+   «Profiili»); строки: развёртка и количество, материал, стороны, гибы от края, листы, детали. Деталь с примечанием —
+   «*» в «Osat» и пояснение звёздочки под списком */
+function shapeTile(sh, ns, L) {
+  const s = SH[L],
+    it = sh.it,
+    c = sh.items[0].c,
+    q = qSum(sh.items.map(e => e.c.q)),
+    qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0),
+    star = sh.items.some(e => e.it.note);
+  return {
+    no: sh.no,
+    title: `${s.shape} ${sh.no}`,
+    names: [...new Set(sh.items.map(e => pname(e.it.prof, L) || s.profile))],
+    more: s.moreParts,
+    seeSum: s.seeSum,
+    cont: `${s.shape} ${sh.no} – ${s.cont}`,
+    prof: it.prof,
+    rows: [
+      { k: s.blank, v: `${fmtD(c.b, L)} ${s.mm}   ·   ${qtyR(q, L, qr)}`, b: true },
+      {
+        k: it.mat ? s.mat : s.color,
+        v: [
+          it.mat ? matName(it.mat, L) : '',
+          it.color || (it.mat ? '' : '—'),
+          `${s.thick} ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`,
+        ]
+          .filter(Boolean)
+          .join('   ·   '),
+      },
+      { k: s.sides, v: `${sidesText(it.prof, L)} ${s.mm}` },
+      { k: s.bends, v: marksText(it.prof, s.hem, L, s.bendW), b: true },
+      { k: `${s.sheets} ${shW()}×${shL()}`, v: shapeNos(sh, ns, s) },
+      { k: s.partsT, v: sh.items.map(e => partEntry(e, L) + (e.it.note ? ' *' : '')), b: true, list: true },
+    ],
+    foot: star ? s.noteMark : '',
+  };
+}
+const INK = '#121518',
+  MUTE = '#5a6065';
+/* Страницы A4 (1240 × 1754): сначала раскладка (laySheet, sheetlay.js), затем рисование по её координатам */
 async function renderPages() {
   try {
     await Promise.all([
@@ -216,16 +236,23 @@ async function renderPages() {
   } catch (e) {}
   const L = S.sheetLang,
     s = SH[L],
-    shapes = shapeList(),
-    per = 4,
-    W = 1240,
-    H = 1754,
-    M = 70,
+    { W, H, M } = LAY,
     h = S.order.head,
     tt = totals(),
     ns = nestOrder(),
     ng = nestGroups(ns),
-    out = [];
+    shapes = shapeList(),
+    out = [],
+    mc = document.createElement('canvas').getContext('2d');
+  let cf = '';
+  const mw = (f, t) => {
+    if (f !== cf) {
+      mc.font = f;
+      cf = f;
+    }
+    return mc.measureText(t).width;
+  };
+  const lay = laySheet(sheetDoc(L, shapes, ns, tt), mw);
   const FB = '"Fira Sans Condensed",Arial,sans-serif',
     FT = '"Fira Sans",Arial,sans-serif';
   // сводка в конце: строки таблицы (заголовок группы или деталь) и сколько страниц она займёт
@@ -241,173 +268,111 @@ async function renderPages() {
     cg = g;
     rows.push({ it, k, c: itemCalc(it) });
   });
-  const RH = 34,
+  const nS = lay.pages.length,
+    RH = 34,
     TOP = M + 64 + 14 + 44 + 20 + 56,
     perT = Math.floor((H - M - 60 - TOP) / RH),
-    nT = rows.length ? Math.ceil(rows.length / perT) : 0;
-  const nS = Math.max(1, Math.ceil(shapes.length / per)),
+    nT = rows.length ? Math.ceil(rows.length / perT) : 0,
     perC = 3,
     nC = Math.ceil(ng.length / perC),
     n = nS + nT + nC;
-  const page = pg => {
+  // рамка страницы: заголовок, дата и «Sivu X/N», со второй страницы — «kohde · tilaaja» (обрезка — согласованное
+  // исключение решения 46), подвал
+  const frame = pg => {
     const cv = document.createElement('canvas');
     cv.width = W;
     cv.height = H;
     const x = cv.getContext('2d');
     x.fillStyle = '#fff';
     x.fillRect(0, 0, W, H);
-    x.fillStyle = '#121518';
+    x.fillStyle = INK;
     x.textBaseline = 'alphabetic';
-    x.font = `700 46px ${FB}`;
+    x.font = LAYF.title;
     x.fillText(s.title, M, M + 40);
-    x.font = `400 22px ${FT}`;
+    x.font = LAYF.date;
     x.textAlign = 'right';
     x.fillText(`${today(L)}   ${s.page} ${pg + 1}/${n}`, W - M, M + 36);
     x.textAlign = 'left';
-    let y = M + 64;
-    x.fillRect(M, y, W - 2 * M, 3);
-    y += 14;
-    if (pg === 0) {
-      const cells = [
-          [s.site, h.site],
-          [s.delivery, fiDate(h.date, L)],
-          [s.client, h.client],
-          [s.contact, h.contact],
-          [s.phone, h.phone],
-          [
-            s.total,
-            `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
-          ],
-        ],
-        cw = (W - 2 * M - 30) / 2;
-      cells.forEach(([k, v], i) => {
-        const cx = M + (i % 2) * (cw + 30),
-          cy = y + Math.floor(i / 2) * 62;
-        x.fillStyle = '#5a6065';
-        x.font = `400 18px ${FT}`;
-        x.fillText(k, cx, cy + 20);
-        x.fillStyle = '#121518';
-        x.font = `600 25px ${FT}`;
-        x.fillText(clip(x, v || '—', cw), cx, cy + 50);
-      });
-      y += 3 * 62;
-      x.fillStyle = '#5a6065';
-      x.font = `400 18px ${FT}`;
-      x.fillText(s.notes, M, y + 20);
-      x.fillStyle = '#121518';
-      x.font = `400 23px ${FT}`;
-      x.fillText(clip(x, h.note || '—', W - 2 * M), M, y + 48);
-      y += 66;
-    } else {
-      x.font = `600 24px ${FT}`;
-      x.fillText(clip(x, [h.site, h.client].filter(Boolean).join(' · ') || ' ', W - 2 * M), M, y + 28);
-      y += 44;
+    x.fillRect(M, M + 64, W - 2 * M, 3);
+    if (pg) {
+      x.font = LAYF.sub;
+      x.fillText(clip(x, [h.site, h.client].filter(Boolean).join(' · ') || ' ', W - 2 * M), M, LAY.top0 + 28);
+      x.fillRect(M, LAY.top0 + 44, W - 2 * M, 1);
     }
-    x.fillStyle = '#121518';
-    x.fillRect(M, y, W - 2 * M, 1);
-    y += 20;
-    x.fillStyle = '#5a6065';
-    x.font = `400 18px ${FT}`;
-    x.fillText(clip(x, s.foot[0], W - 2 * M), M, H - M - 14);
-    x.fillText(clip(x, s.foot[1], W - 2 * M), M, H - M + 12);
-    x.fillStyle = '#121518';
-    return { cv, x, y };
+    x.fillStyle = MUTE;
+    x.font = LAYF.foot;
+    lay.foot.forEach((l, i) => x.fillText(l, M, lay.footY + 26 * i));
+    x.fillStyle = INK;
+    return { cv, x, y: LAY.top };
   };
-  // 1) формы: одна форма — один чертёж, под ним все детали этой формы (метка, длина, части, шт)
-  for (let pg = 0; pg < nS; pg++) {
-    const { cv, x, y } = page(pg);
-    const gap = 24,
-      cw = (W - 2 * M - gap) / 2,
-      ch = (H - M - 60 - y - gap) / 2,
-      slice = shapes.slice(pg * per, pg * per + per);
-    // строки под картинкой: [подпись, значение, жирный, макс. строк]; длинные гибы и список деталей переносятся
-    const LH = 29,
-      lay = slice.map(sh => {
-        const it = sh.it,
-          c = sh.items[0].c,
-          q = qSum(sh.items.map(e => e.c.q)),
-          qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
-        return [
-          [s.blank, `${fmtD(c.b, L)} ${s.mm}   ·   ${qtyR(q, L, qr)}`, true, 1],
-          [
-            it.mat ? s.mat : s.color,
-            [
-              it.mat ? matName(it.mat, L) : '',
-              it.color || (it.mat ? '' : '—'),
-              `${s.thick} ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`,
-            ]
-              .filter(Boolean)
-              .join('   ·   '),
-            false,
-            2,
-          ],
-          [s.sides, `${sidesText(it.prof, L)} ${s.mm}`, false, 2],
-          [s.bends, marksText(it.prof, s.hem, L, s.bendW), true, 5],
-          [`${s.sheets} ${shW()}×${shL()}`, shapeNos(sh, ns, s), false, 1],
-          [s.partsT, sh.items.map(e => partEntry(e, L)), true, 4],
-        ].map(([k, v, b, mx]) => {
-          x.font = `400 19px ${FT}`;
-          const kw = x.measureText(k + ' ').width;
-          x.font = `${b ? 700 : 500} 21px ${FT}`;
-          return {
-            k,
-            kw,
+  const page = frame;
+  // чертежи плиток — картинки по размеру места в плитке
+  const withImg = lay.pages.flatMap(p => p.blocks.filter(b => b.k === 'tile' || (b.k === 'tileF' && !b.a))),
+    imgs = new Map(
+      await Promise.all(
+        withImg.map(async b => {
+          const w = b.k === 'tile' ? b.img.w : W - 2 * M - 32,
+            ih = b.k === 'tile' ? b.img.h : LAY.img;
+          return [
             b,
-            ls: Array.isArray(v) ? listLines(x, v, cw - 32 - kw, mx, s) : wrapT(x, v, cw - 32 - kw, mx),
-          };
-        });
-      });
-    const extra = lay.map(r => r.reduce((a, e) => a + e.ls.length, 0) - 6);
-    const imgs = await Promise.all(
-      slice.map((sh, j) =>
-        svgImg(
-          svgProfile(sh.it.prof, Math.round(cw - 32), Math.round(ch - 252 - extra[j] * LH), {
-            ...expSvg,
-            fs: 21,
-            m: 54,
-            lang: L,
-          })
-        )
+            await svgImg(svgProfile(b.d.t.prof, Math.round(w), Math.round(ih), { ...expSvg, fs: 21, m: 54, lang: L })),
+          ];
+        })
       )
     );
-    slice.forEach((sh, j) => {
-      const cx = M + (j % 2) * (cw + gap),
-        cy = y + Math.floor(j / 2) * (ch + gap);
-      x.strokeStyle = '#bfc3bd';
-      x.lineWidth = 2;
-      x.strokeRect(cx, cy, cw, ch);
-      const lb = String(sh.no);
-      x.font = `700 30px ${FB}`;
-      const bw = Math.max(54, x.measureText(lb).width + 24);
-      x.fillStyle = '#121518';
-      x.fillRect(cx, cy, bw, 46);
-      x.fillStyle = '#fff';
-      x.textAlign = 'center';
-      x.fillText(lb, cx + bw / 2, cy + 34);
-      x.textAlign = 'left';
-      x.fillStyle = '#121518';
-      x.font = `600 24px ${FT}`;
-      x.fillText(
-        clip(x, `${s.shape} ${sh.no} · ${pname(sh.it.prof, L) || s.profile}`, cw - bw - 26),
-        cx + bw + 14,
-        cy + 32
-      );
-      x.drawImage(imgs[j], cx + 16, cy + 52);
-      let ty = cy + ch - 177 - extra[j] * LH;
-      lay[j].forEach(({ k, kw, b, ls }) => {
-        x.fillStyle = '#5a6065';
-        x.font = `400 19px ${FT}`;
-        x.fillText(k, cx + 16, ty);
-        x.fillStyle = '#121518';
-        x.font = `${b ? 700 : 500} 21px ${FT}`;
-        ls.forEach(l => {
-          x.fillText(l, cx + 16 + kw, ty);
-          ty += LH;
-        });
+  const text = (x, f, c, str, tx, ty) => {
+    x.font = f;
+    x.fillStyle = c;
+    x.fillText(str, tx, ty);
+  };
+  // плитка формы: рамка, номер, заголовок (или «Muoto N – jatkuu»), чертёж, строки «подпись значение»
+  const tileDraw = (x, b) => {
+    const t = b.d,
+      full = b.k === 'tileF',
+      X = full ? M : b.x,
+      TW = full ? W - 2 * M : b.w;
+    x.strokeStyle = '#bfc3bd';
+    x.lineWidth = 2;
+    x.strokeRect(X, b.y, TW, b.h);
+    x.fillStyle = INK;
+    x.fillRect(X, b.y, t.bw, 46);
+    x.textAlign = 'center';
+    text(x, LAYF.badge, '#fff', String(t.t.no), X + t.bw / 2, b.y + 34);
+    x.textAlign = 'left';
+    (b.a ? [t.t.cont] : t.title).forEach((l, i) => text(x, LAYF.tt, INK, l, X + t.bw + 14, b.y + 32 + 28 * i));
+    const im = imgs.get(b);
+    if (im) x.drawImage(im, X + 16, b.y + t.head);
+    for (let i = b.a; i < b.b; i++) {
+      const by = (full ? b.ys[i - b.a] : b.ty + LAY.LH * (i - b.a)) + 23;
+      t.lines[i].forEach(g => text(x, g.f, g.m ? MUTE : INK, g.s, X + 16 + g.x, by));
+    }
+  };
+  const draw = (x, b) => {
+    const d = b.d;
+    if (b.k === 'tile' || b.k === 'tileF') tileDraw(x, b);
+    else if (b.k === 'hrow')
+      d.cells.forEach(c => {
+        if (b.a && c.ls.length <= b.a) return;
+        text(x, LAYF.hk, MUTE, b.a ? `${c.k} – ${d.cont}` : c.k, c.x, b.y + 20);
+        c.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.hv, INK, l, c.x, b.ys[i] + 20));
       });
-    });
+    else if (b.k === 'hnote') {
+      text(x, LAYF.hk, MUTE, b.a ? `${d.k} – ${d.cont}` : d.k, M, b.y + 20);
+      d.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.hn, INK, l, M, b.ys[i] + 20));
+    } else if (b.k === 'warn')
+      d.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.warn, '#b3261e', l, M, b.ys[i] + 22));
+    else if (b.k === 'rule') {
+      x.fillStyle = INK;
+      x.fillRect(M, b.y, W - 2 * M, 1);
+    }
+    x.fillStyle = INK;
+  };
+  // 1) шапка и формы: одна форма — один чертёж, под ним все детали этой формы
+  lay.pages.forEach((p, pg) => {
+    const { cv, x } = frame(pg);
+    p.blocks.forEach(b => draw(x, b));
     out.push(cv);
-  }
+  });
   // 2) сводка: все детали по группам — метка, форма, длина, стык, шт, цвет, толщина, примечание
   const COLS = [
     [s.colLabel, 140],

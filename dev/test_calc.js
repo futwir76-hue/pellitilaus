@@ -1802,6 +1802,9 @@ section('раскладка листа заказа (sheetlay.js, решение
     'перенос между гибами по «  ·  », гиб не разрывается',
     lb
   );
+  const f3 = ['Maalattu teräs', 'RAL 9010', 'Paksuus 0,5 mm'].join('   ·   '),
+    l3 = M.layWrap(f3, 200, mw, F);
+  ok(l3.join('|') === 'Maalattu teräs|RAL 9010|Paksuus 0,5 mm', 'перенос по «   ·   » — строки без отступа', l3);
   const word = 'Pitkäsanailmanvälilyöntejä'.repeat(8),
     lc = M.layWrap('Kohde ' + word + ' loppu', w, mw, F);
   ok(
