@@ -52,41 +52,46 @@ function layWrap(s, w, mw, f) {
     .forEach(p => out.push(...layPara(p, w, mw, f)));
   return out;
 }
-function layPara(p, w, mw, f) {
-  if (mw(f, p) <= w) return [p];
+/* абзац: base — уже набранное начало строки (и bsep — разделитель после него), чтобы длинное слово продолжало строку,
+   а не оставляло её пустой */
+function layPara(p, w, mw, f, base = '', bsep = '') {
+  const one = base ? base + bsep + p : p;
+  if (mw(f, one) <= w) return [one];
   const sep = p.includes('  ·  ') ? '  ·  ' : ' ',
     out = [];
-  let cur = '';
+  let cur = base,
+    cs = bsep;
   for (const t of p.split(sep).filter(x => x !== '')) {
-    if (mw(f, t) > w) {
-      // часть шире строки: между гибами — по пробелам, слово — по знакам
-      if (cur) out.push(cur);
-      const sub = sep === ' ' ? layChars(t, w, mw, f) : layPara(t, w, mw, f);
-      out.push(...sub.slice(0, -1));
-      cur = sub[sub.length - 1];
-      continue;
-    }
-    const c = cur ? cur + sep + t : t;
-    if (!cur || mw(f, c) <= w) cur = c;
-    else {
+    const c = cur ? cur + cs + t : t;
+    if (mw(f, c) <= w) {
+      cur = c;
+    } else if (mw(f, t) <= w) {
       out.push(cur);
       cur = t;
+    } else {
+      // часть шире строки: между гибами — по пробелам, слово — по знакам; продолжает текущую строку
+      const sub = sep === ' ' ? layChars(t, w, mw, f, cur, cs) : layPara(t, w, mw, f, cur, cs);
+      out.push(...sub.slice(0, -1));
+      cur = sub[sub.length - 1];
     }
+    cs = sep;
   }
   out.push(cur);
   return out;
 }
-// слово без пробелов — по знакам (кодовым точкам: пара суррогатов не разрывается), без дефиса
-function layChars(t, w, mw, f) {
+// слово без пробелов — по знакам (кодовым точкам: пара суррогатов не разрывается), без дефиса; base, bsep — как в layPara
+function layChars(t, w, mw, f, base = '', bsep = '') {
   const out = [];
-  let cur = '';
+  let cur = base,
+    cs = base ? bsep : '';
   for (const ch of t) {
-    const c = cur + ch;
+    const c = cur + cs + ch;
     if (!cur || mw(f, c) <= w) cur = c;
     else {
       out.push(cur);
       cur = ch;
     }
+    cs = '';
   }
   out.push(cur);
   return out;

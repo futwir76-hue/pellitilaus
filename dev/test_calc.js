@@ -1809,6 +1809,12 @@ section('раскладка листа заказа (sheetlay.js, решение
     'слово без пробелов — по знакам, без дефиса и без потерь',
     lc.length
   );
+  const lw2 = M.layWrap('Muoto 3 · ' + 'N'.repeat(80), w, mw, F);
+  ok(
+    lw2.length === 5 && lw2[0] === 'Muoto 3 · ' + 'N'.repeat(11) && wide(lw2, w),
+    'длинное слово продолжает строку, а не начинается с новой (без пустот)',
+    lw2
+  );
   const emo = '😀'.repeat(50),
     le = M.layWrap(emo, w, mw, F);
   ok(
