@@ -418,16 +418,16 @@ function layCut(c, mw, P) {
     fw = W - 2 * M,
     nl = c.note ? layWrap(c.note, fw, mw, LAYF.note) : [],
     proH = 44 + (nl.length ? 22 * nl.length + 12 : 0),
-    slot = Math.floor(P.fresh(proH) / 3),
+    wl = c.warn ? layWrap(c.warn, fw, mw, LAYF.warn) : [],
+    wh = wl.length ? 28 * wl.length + 16 : 0,
+    // три схемы на странице раскроя; на первой — под предупреждением, оно учтено в высоте места
+    slot = Math.floor((P.fresh(proH) - wh) / 3),
     units = [];
-  if (c.warn) {
-    const ls = layWrap(c.warn, fw, mw, LAYF.warn);
-    units.push({ k: 'warn', d: { ls }, top: 0, ctop: 0, hs: ls.map(() => 28), bot: 16 });
-  }
+  if (wl.length) units.push({ k: 'warn', d: { ls: wl }, top: 0, ctop: 0, hs: wl.map(() => 28), bot: 16 });
   c.sheets.forEach(s => {
     const ls = layWrap(s.head, fw, mw, LAYF.sh),
       D = Math.max(slot - 28 * ls.length - gap, 164);
-    units.push({ k: 'sheet', d: { ls, sh: s.d }, top: 0, ctop: 0, hs: [...ls.map(() => 28), D], bot: gap });
+    units.push({ k: 'sheet', d: { ls, sh: s.d, D }, top: 0, ctop: 0, hs: [...ls.map(() => 28), D], bot: gap });
   });
   if (c.excl.length) {
     const ls = layWrap(c.exTitle, fw, mw, LAYF.exh);

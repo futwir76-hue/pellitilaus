@@ -30,17 +30,14 @@ P.fillText=function(s,x,y,mx){const c=this.canvas;if(c&&c.width===1240&&c.height
 LS = {
     'fi': {'summary': 'Yhteenveto', 'cut': 'Leikkauskaava', 'page': 'Sivu', 'note': 'Huom.', 'ex': 'Ei mukana leikkauskaavassa',
            'warn': 'Leikkauskaava on vajaa', 'sides': 'Mitat', 'bends': 'Taivutukset reunasta', 'levyt': 'Levyt',
-           'cont': 'jatkuu', 'shape': 'Muoto', 'more': 'muuta', 'waste': 'hukka', 'sheet': 'Levy', 'mm': 'mm'},
+           'cont': 'jatkuu', 'shape': 'Muoto', 'more': 'muuta', 'waste': 'hukka', 'sheet': 'Levy', 'mm': 'mm', 'see': 'ks. yhteenveto'},
     'en': {'summary': 'Order summary', 'cut': 'Cutting plan', 'page': 'Page', 'note': 'Note', 'ex': 'Not in the cutting plan',
            'warn': 'Cutting plan incomplete', 'sides': 'Sides', 'bends': 'Bends from edge', 'levyt': 'Sheets',
-           'cont': 'continued', 'shape': 'Shape', 'more': 'more', 'waste': 'waste', 'sheet': 'Sheet', 'mm': 'mm'},
+           'cont': 'continued', 'shape': 'Shape', 'more': 'more', 'waste': 'waste', 'sheet': 'Sheet', 'mm': 'mm', 'see': 'see summary'},
     'ru': {'summary': 'Сводка заказа', 'cut': 'Раскрой листов', 'page': 'Стр.', 'note': 'Прим.', 'ex': 'Не вошло в раскрой',
            'warn': 'Раскрой неполный', 'sides': 'Размеры', 'bends': 'Гибы от края', 'levyt': 'Листы',
-           'cont': 'продолжение', 'shape': 'Форма', 'more': 'ещё', 'waste': 'отход', 'sheet': 'Лист', 'mm': 'мм'},
+           'cont': 'продолжение', 'shape': 'Форма', 'more': 'ещё', 'waste': 'отход', 'sheet': 'Лист', 'mm': 'мм', 'see': 'см. сводку'},
 }
-BUG = 'блок 2 решения 46 (компоновка PDF)'
-
-
 def norm(s):
     # переносы убирают только пробелы и разделитель «  ·  » между гибами: сравнение без них
     return re.sub(r'[\s·]', '', str(s))
@@ -135,7 +132,8 @@ def sec(pg, L):
 
 def ellipsis(pages, L):
     # «…» вне согласованных исключений: подпись внутри прямоугольника схемы раскроя (по центру, на странице раскроя),
-    # повтор «kohde · tilaaja» в начале второй и следующих страниц
+    # повтор «kohde · tilaaja» в начале второй и следующих страниц; название формы длиннее двух строк (только старые
+    # данные вне пределов) — «… ks. yhteenveto» во второй строке заголовка плитки, целиком оно в сводке
     out = []
     for k, pg in enumerate(pages):
         cut = sec(pg, L) == 'cut'
@@ -146,21 +144,21 @@ def ellipsis(pages, L):
                 continue
             if k and '600 24px' in f['f'] and M + 78 <= f['y'] <= M + 78 + 40:
                 continue
+            if '600 24px' in f['f'] and f['s'].endswith('… ' + L['see']):
+                continue
             out.append(f"стр. {k + 1}: {f['s'][:60]}")
     return out
 
 
 def columns(pages, L):
     # сводка: текст каждой колонки (строки с одним левым краем по порядку сверху вниз) — ячейка в несколько строк целиком
-    out = []
-    for pg in pages:
-        if sec(pg, L) != 'sum':
-            continue
-        xs = {}
-        for f in pg:
-            xs.setdefault(round(f['x']), []).append(f)
-        out += [''.join(norm(f['s']) for f in sorted(v, key=lambda f: f['y'])) for v in xs.values()]
-    return out
+    # (ячейка, перенесённая на следующую страницу, — продолжением той же колонки)
+    xs = {}
+    for k, pg in enumerate(pages):
+        if sec(pg, L) == 'sum':
+            for f in pg:
+                xs.setdefault(round(f['x']), []).append((k, f['y'], f['s']))
+    return [''.join(norm(t) for _, _, t in sorted(v)) for v in xs.values()]
 
 
 def in_col(v, cols):
@@ -169,6 +167,22 @@ def in_col(v, cols):
 
 def flat(pages, kind=None, L=None):
     return ''.join(norm(f['s']) for k, pg in enumerate(pages) if kind is None or sec(pg, L) == kind for f in pg)
+
+
+def body_text(pages, L):
+    """Текст страниц без рамки (заголовок, дата и номер, «kohde · tilaaja», подвал) и без меток «… – jatkuu»:
+    запись, перенесённая на следующую страницу, читается подряд.
+    Возвращает весь текст подряд и, отдельно, каждую колонку (один левый край) по всем страницам: ячейка шапки или
+    сводки, перенесённая на следующую страницу, — продолжением своей колонки, а не соседней ячейки."""
+    out, xs = [], {}
+    for k, pg in enumerate(pages):
+        for f in pg:
+            if f['y'] <= M + 70 or (k and '600 24px' in f['f'] and M + 78 <= f['y'] <= M + 118) or \
+                    ('18px' in f['f'] and f['y'] > H - M - 100) or f['s'].endswith('– ' + L['cont']):
+                continue
+            out.append(norm(f['s']))
+            xs.setdefault(round(f['x']), []).append((k, f['y'], norm(f['s'])))
+    return [''.join(out)] + [''.join(t for _, _, t in sorted(v)) for v in xs.values()]
 
 
 def geometry(pages, L):
@@ -271,12 +285,12 @@ async def pdf_layout(browser, url, check, xfail):
     ctx, page, pages, ms, tx, errors = await render(browser, url, raw)
     p1 = flat(pages[:1])
     ok = norm('Leikkauskaava on vajaa') in p1 and '≥' in p1
-    xfail(ok, not ok, 'неполный раскрой: в шапке «≥» и строка предупреждения', BUG)
+    check(ok, 'неполный раскрой: в шапке «≥» и строка предупреждения')
     allt = flat(pages)
     exl = [l for l in tx.split('== Ei mukana leikkauskaavassa ==')[1].split('\n\n')[0].strip().split('\n')]
     miss = [l[:40] for l in exl if norm(l) not in allt]
     ok = norm('Ei mukana leikkauskaavassa') in allt and not miss and len(exl) == 4
-    xfail(ok, not ok, 'неполный раскрой: блок «Ei mukana leikkauskaavassa» в PDF — все позиции с причинами и частями', BUG, miss[:2])
+    check(ok, 'неполный раскрой: блок «Ei mukana leikkauskaavassa» в PDF — все позиции с причинами и частями', miss[:2])
     ok = in_col('2,5 (pyör. 3)', columns(pages, L))
     check(ok, 'сводка PDF: дробное «2,5» с пометкой округления')
     heads = text_line(tx, 'Levy ')
@@ -287,7 +301,7 @@ async def pdf_layout(browser, url, check, xfail):
     # 4) раскрой без единого листа — перечень исключённых всё равно в PDF
     ctx, page, pages, ms, tx, errors = await render(browser, url, order([item('e1', '', prof=wide), item('e2', 5000, prof=wide)]))
     ok = norm('Ei mukana leikkauskaavassa') in flat(pages) and norm('pituus puuttuu') in flat(pages)
-    xfail(ok, not ok, 'нет ни одного листа: перечень исключённых в PDF', BUG)
+    check(ok, 'нет ни одного листа: перечень исключённых в PDF')
     await ctx.close()
 
     # 5) названия формы: пять разных длинных названий одной формы — две строки и «+N muuta – ks. yhteenveto»
@@ -325,10 +339,11 @@ async def pdf_layout(browser, url, check, xfail):
     ctx, page, pages, ms, tx, errors = await render(browser, url, raw)
     check(len(pages) >= 2 and not errors, 'старые данные вне пределов: лист строится без ошибок', f'стр. {len(pages)}, {ms:.0f} мс')
     check(ms < 10000, 'старые данные вне пределов: раскладка без зависания (< 10 с)', f'{ms:.0f} мс')
-    allt = flat(pages)
+    bt = body_text(pages, L)
     el = ellipsis(pages, L)
-    ok = not el and norm(long_) in allt and norm('A' * 2000) in allt and norm('V' * 600) in allt
-    xfail(ok, not ok, 'старые данные вне пределов: тексты целиком, без «…»', BUG, '; '.join(el[:2]))
+    ok = not el and all(in_col(v, bt) for v in (long_, 'A' * 2000, 'V' * 600, 'G' * 900)) and \
+        in_col('Nimi ' * 300, columns(pages, L))
+    check(ok, 'старые данные вне пределов: тексты целиком, без «…»', '; '.join(el[:2]))
     cont = [f['s'] for pg in pages for f in pg if 'jatkuu' in f['s']]
     ok = any(s.startswith('Z 1 (muoto 1)') for s in cont)
     check(ok, 'запись длиннее страницы: продолжение с меткой и формой «Z 1 (muoto 1) – jatkuu»', cont[:3])

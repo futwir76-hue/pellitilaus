@@ -177,14 +177,33 @@ function sheetDoc(L, shapes, ns, tt) {
           `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
         ],
       ],
-      warn: '',
+      warn: tt.unknown ? s.cutPartial(ns.excl.length, ns.pcs - ns.placed) : '',
       note: [s.notes, h.note],
       cont: s.cont,
     },
     tiles: shapes.map(sh => shapeTile(sh, ns, L)),
     sum: sumDoc(L, shapes),
-    cut: null,
+    cut: cutDoc(L, shapes, ns, tt),
     foot: s.foot,
+  };
+}
+/* раскрой (решения 26, 46): схемы листов (одинаковые подряд — одной схемой) и полный перечень исключённого;
+   раздел есть, если есть хоть один лист или исключённая позиция; при неполном раскрое — предупреждение */
+function cutDoc(L, shapes, ns, tt) {
+  const s = SH[L],
+    SN = new Map();
+  if (!ns.sheets.length && !ns.excl.length) return null;
+  shapes.forEach(sh => sh.items.forEach(e => SN.set(e.i, sh.no)));
+  return {
+    title: s.cut,
+    note: ns.sheets.length ? s.cutNote : '',
+    warn: tt.unknown ? s.cutPartial(ns.excl.length, ns.pcs - ns.placed) : '',
+    sheets: nestGroups(ns).map(gr => ({ head: sheetHead(gr, ns, L), d: gr })),
+    exTitle: s.exTitle,
+    excl: exclLines(ns, L).map((t, i) => ({
+      s: t,
+      cont: `${ns.excl[i].lb} (${s.shape.toLowerCase()} ${SN.get(ns.excl[i].i)}) – ${s.cont}`,
+    })),
   };
 }
 /* сводка, вариант Б (решение 46): по группам; у каждой позиции колонка названия (своё целиком, без своего —
@@ -290,7 +309,6 @@ async function renderPages() {
     h = S.order.head,
     tt = totals(),
     ns = nestOrder(),
-    ng = nestGroups(ns),
     shapes = shapeList(),
     out = [],
     mc = document.createElement('canvas').getContext('2d');
@@ -303,12 +321,10 @@ async function renderPages() {
     return mc.measureText(t).width;
   };
   const lay = laySheet(sheetDoc(L, shapes, ns, tt), mw);
-  const FB = '"Fira Sans Condensed",Arial,sans-serif',
-    FT = '"Fira Sans",Arial,sans-serif';
-  const nS = lay.pages.length,
-    perC = 3,
-    nC = Math.ceil(ng.length / perC),
-    n = nS + nC;
+  const FT = '"Fira Sans",Arial,sans-serif', // подписи внутри схемы раскроя
+    n = lay.pages.length,
+    A = Math.max(shW(), shL()),
+    B = Math.min(shW(), shL());
   // рамка страницы: заголовок, дата и «Sivu X/N», со второй страницы — «kohde · tilaaja» (обрезка — согласованное
   // исключение решения 46), подвал
   const frame = pg => {
@@ -336,9 +352,8 @@ async function renderPages() {
     x.font = LAYF.foot;
     lay.foot.forEach((l, i) => x.fillText(l, M, lay.footY + 26 * i));
     x.fillStyle = INK;
-    return { cv, x, y: LAY.top };
+    return { cv, x };
   };
-  const page = frame;
   // чертежи плиток — картинки по размеру места в плитке
   const withImg = lay.pages.flatMap(p => p.blocks.filter(b => b.k === 'tile' || (b.k === 'tileF' && !b.a))),
     imgs = new Map(
@@ -415,111 +430,100 @@ async function renderPages() {
       d.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.gh, INK, l, M + 6, b.ys[i] + 25));
       x.fillStyle = INK;
       x.fillRect(M, b.y + b.h - 2, W - 2 * M, 2);
+    } else if (b.k === 'cnote') d.ls.forEach((l, i) => text(x, LAYF.note, MUTE, l, M, b.y + 18 + 22 * i));
+    else if (b.k === 'sheet') sheetDraw(x, b);
+    else if (b.k === 'xhead') d.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.exh, INK, l, M, b.ys[i] + 26));
+    else if (b.k === 'xrow') {
+      // исключённая позиция; продолжение на новой странице — с меткой и номером формы
+      if (b.a) text(x, LAYF.cont, MUTE, d.cont, M, b.y + 19);
+      d.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.td, INK, l, M, b.ys[i] + 20));
     } else if (b.k === 'rule') {
       x.fillStyle = INK;
       x.fillRect(M, b.y, W - 2 * M, 1);
     }
     x.fillStyle = INK;
   };
-  // 1) шапка и формы (одна форма — один чертёж, под ним все детали этой формы), 2) сводка
+  // схема листа раскроя: заголовок (переносится) и под ним сам лист; подписи в прямоугольниках обрезаются по их
+  // размеру — согласованное исключение решения 46
+  const sheetDraw = (x, b) => {
+    const d = b.d,
+      sh = d.sh.sh,
+      nl = d.ls.length,
+      k = Math.min((W - 2 * M - 78) / A, (d.D - 14 - 30) / B),
+      ox = M,
+      oy = b.ys[nl] + 14;
+    d.ls.forEach((l, i) => text(x, LAYF.sh, INK, l, M, b.ys[i] + 22));
+    x.fillStyle = '#e4e6e1';
+    x.fillRect(ox, oy, A * k, B * k);
+    // полоса и деталь → прямоугольник на схеме (длинная сторона листа — по горизонтали)
+    const R = (st, p) =>
+      sh.dir === 'L'
+        ? p
+          ? [ox + p.x * k, oy + st.y * k, p.len * k, p.h * k]
+          : [ox, oy + st.y * k, A * k, st.h * k]
+        : p
+          ? [ox + st.y * k, oy + p.x * k, p.h * k, p.len * k]
+          : [ox + st.y * k, oy, st.h * k, B * k];
+    sh.strips.forEach(st => {
+      st.pcs.forEach(p => {
+        const [rx, ry, rw, rh] = R(st, p);
+        x.fillStyle = '#fff';
+        x.fillRect(rx, ry, rw, rh);
+        x.strokeStyle = '#121518';
+        x.lineWidth = 1.5;
+        x.strokeRect(rx + 0.75, ry + 0.75, rw - 1.5, rh - 1.5);
+        // подпись: метка и размер «длина × развёртка»; узкая высокая деталь — текст повёрнут
+        const vert = rh > rw * 1.2,
+          bw = vert ? rh : rw,
+          bh = vert ? rw : rh,
+          two = bh >= 48,
+          fs = two ? Math.min(22, bh * 0.36) : Math.max(9, Math.min(18, bh * 0.62));
+        x.save();
+        x.beginPath();
+        x.rect(rx, ry, rw, rh);
+        x.clip();
+        x.translate(rx + rw / 2, ry + rh / 2);
+        if (vert) x.rotate(-Math.PI / 2);
+        x.textAlign = 'center';
+        x.fillStyle = '#121518';
+        const dim = `${mmL(p.l)}×${fmtD(p.b, L)}`;
+        if (two) {
+          x.font = `700 ${fs}px ${FT}`;
+          x.fillText(clip(x, p.lb, bw - 8), 0, -fs * 0.15);
+          x.font = `400 ${fs * 0.8}px ${FT}`;
+          x.fillText(clip(x, dim, bw - 8), 0, fs * 0.95);
+        } else {
+          x.font = `700 ${fs}px ${FT}`;
+          x.fillText(clip(x, `${p.lb}  ${dim}`, bw - 8), 0, fs * 0.35);
+        }
+        x.restore();
+      });
+      // ширина полосы — у края листа (справа или снизу)
+      const [sx, sy, sw, sh2] = R(st);
+      x.strokeStyle = '#121518';
+      x.lineWidth = 2.5;
+      x.strokeRect(sx, sy, sw, sh2);
+      x.fillStyle = '#3b4146';
+      x.font = `600 17px ${FT}`;
+      if (sh.dir === 'L') {
+        x.textAlign = 'left';
+        if (sh2 >= 14) x.fillText(fmtD(st.h, L), ox + A * k + 8, sy + sh2 / 2 + 6);
+      } else {
+        x.textAlign = 'center';
+        if (sw >= 30) x.fillText(fmtD(st.h, L), sx + sw / 2, oy + B * k + 22);
+      }
+      x.textAlign = 'left';
+    });
+    x.strokeStyle = '#121518';
+    x.lineWidth = 3;
+    x.strokeRect(ox, oy, A * k, B * k);
+  };
+  // по раскладке: шапка и формы → сводка → раскрой (схемы листов, затем исключённое)
   lay.pages.forEach((p, pg) => {
     const { cv, x } = frame(pg);
     p.blocks.forEach(b => draw(x, b));
     out.push(cv);
   });
-  // 3) раскрой (решение 26): до 3 схем листа на странице; одинаковые листы подряд — одна схема «Levy 2–4 (3 kpl)»
-  const A = Math.max(shW(), shL()),
-    B = Math.min(shW(), shL());
-  for (let cp = 0; cp < nC; cp++) {
-    const { cv, x, y: y0 } = page(nS + cp);
-    let y = y0;
-    x.font = `700 30px ${FB}`;
-    x.fillText(s.cut, M, y + 28);
-    y += 44;
-    x.fillStyle = '#5a6065';
-    x.font = `400 18px ${FT}`;
-    x.fillText(clip(x, s.cutNote, W - 2 * M), M, y + 18);
-    y += 34;
-    const gap = 26,
-      slot = (H - M - 60 - y - gap * (perC - 1)) / perC,
-      RW = 78,
-      RB = 30,
-      k = Math.min((W - 2 * M - RW) / A, (slot - 42 - RB) / B);
-    ng.slice(cp * perC, cp * perC + perC).forEach((gr, j) => {
-      const sh = gr.sh,
-        top = y + j * (slot + gap),
-        ox = M,
-        oy = top + 42;
-      x.fillStyle = '#121518';
-      x.font = `600 22px ${FT}`;
-      x.fillText(clip(x, sheetHead(gr, ns, L), W - 2 * M), M, top + 26);
-      x.fillStyle = '#e4e6e1';
-      x.fillRect(ox, oy, A * k, B * k);
-      // полоса и деталь → прямоугольник на схеме (длинная сторона листа — по горизонтали)
-      const R = (st, p) =>
-        sh.dir === 'L'
-          ? p
-            ? [ox + p.x * k, oy + st.y * k, p.len * k, p.h * k]
-            : [ox, oy + st.y * k, A * k, st.h * k]
-          : p
-            ? [ox + st.y * k, oy + p.x * k, p.h * k, p.len * k]
-            : [ox + st.y * k, oy, st.h * k, B * k];
-      sh.strips.forEach(st => {
-        st.pcs.forEach(p => {
-          const [rx, ry, rw, rh] = R(st, p);
-          x.fillStyle = '#fff';
-          x.fillRect(rx, ry, rw, rh);
-          x.strokeStyle = '#121518';
-          x.lineWidth = 1.5;
-          x.strokeRect(rx + 0.75, ry + 0.75, rw - 1.5, rh - 1.5);
-          // подпись: метка и размер «длина × развёртка»; узкая высокая деталь — текст повёрнут
-          const vert = rh > rw * 1.2,
-            bw = vert ? rh : rw,
-            bh = vert ? rw : rh,
-            two = bh >= 48,
-            fs = two ? Math.min(22, bh * 0.36) : Math.max(9, Math.min(18, bh * 0.62));
-          x.save();
-          x.beginPath();
-          x.rect(rx, ry, rw, rh);
-          x.clip();
-          x.translate(rx + rw / 2, ry + rh / 2);
-          if (vert) x.rotate(-Math.PI / 2);
-          x.textAlign = 'center';
-          x.fillStyle = '#121518';
-          const dim = `${mmL(p.l)}×${fmtD(p.b, L)}`;
-          if (two) {
-            x.font = `700 ${fs}px ${FT}`;
-            x.fillText(clip(x, p.lb, bw - 8), 0, -fs * 0.15);
-            x.font = `400 ${fs * 0.8}px ${FT}`;
-            x.fillText(clip(x, dim, bw - 8), 0, fs * 0.95);
-          } else {
-            x.font = `700 ${fs}px ${FT}`;
-            x.fillText(clip(x, `${p.lb}  ${dim}`, bw - 8), 0, fs * 0.35);
-          }
-          x.restore();
-        });
-        // ширина полосы — у края листа (справа или снизу)
-        const [sx, sy, sw, sh2] = R(st);
-        x.strokeStyle = '#121518';
-        x.lineWidth = 2.5;
-        x.strokeRect(sx, sy, sw, sh2);
-        x.fillStyle = '#3b4146';
-        x.font = `600 17px ${FT}`;
-        if (sh.dir === 'L') {
-          x.textAlign = 'left';
-          if (sh2 >= 14) x.fillText(fmtD(st.h, L), ox + A * k + 8, sy + sh2 / 2 + 6);
-        } else {
-          x.textAlign = 'center';
-          if (sw >= 30) x.fillText(fmtD(st.h, L), sx + sw / 2, oy + B * k + 22);
-        }
-        x.textAlign = 'left';
-      });
-      x.strokeStyle = '#121518';
-      x.lineWidth = 3;
-      x.strokeRect(ox, oy, A * k, B * k);
-    });
-    out.push(cv);
-  }
   return out;
 }
 /* the order travels inside every PDF (document keywords), so a PDF can be opened again here or imported into a database later */
