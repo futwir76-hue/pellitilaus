@@ -100,6 +100,15 @@ const NAMES_OUT = [
   'exclLines',
   'qtyT',
   'qtyR',
+  'LAY',
+  'LAYF',
+  'layWrap',
+  'layList',
+  'layTitle',
+  'layTile',
+  'layPager',
+  'layFlow',
+  'laySheet',
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 // имена, которых может ещё не быть (новые функции под XFAIL): undefined вместо ReferenceError
@@ -1768,6 +1777,278 @@ section('правила ввода и импорта (rules.js, этап 1.1, ш
       l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).filter(k => /^r[fk]_/.test(k)).length === 46
     ),
     'тексты проблем есть на трёх языках'
+  );
+}
+
+section('раскладка листа заказа (sheetlay.js, решение 46, блок 2)');
+/* Раскладка листа заказа (решение 46, блок 2): переносы, плитки, поток записей, страницы — без DOM.
+   Ширина строки в Node — оценка: число знаков (кодовых точек) × половина кегля шрифта. */
+{
+  const px = f => +/(\d+)px/.exec(f)[1],
+    mw = (f, s) => [...String(s)].length * px(f) * 0.5,
+    F = M.LAYF.td, // 19 px: 9,5 px на знак
+    nrm = s => String(s).replace(/[\s·]/g, ''),
+    wide = (ls, w, f = F) => ls.every(l => mw(f, l) <= w + 1e-9);
+  // перенос: по пробелам, по «  ·  », слово без пробелов — по знакам; ничего не теряется и не добавляется
+  const w = 200; // 21 знак
+  ok(M.layWrap('коротко', w, mw, F).join('|') === 'коротко', 'перенос: короткое — одна строка');
+  const words = 'раз два три четыре пять шесть семь восемь девять десять',
+    lw = M.layWrap(words, w, mw, F);
+  ok(lw.length > 1 && wide(lw, w) && lw.join(' ') === words, 'перенос по пробелам: строки не шире, текст тот же', lw);
+  const bends = ['10 ↑ taivutus 90°', '57 ↓ taivutus 135° (45°)', '120 ↑ taite', '200 ↓ taivutus 90°'].join('  ·  '),
+    lb = M.layWrap(bends, 300, mw, F);
+  ok(
+    lb.length > 1 && wide(lb, 300) && lb.join('  ·  ') === bends,
+    'перенос между гибами по «  ·  », гиб не разрывается',
+    lb
+  );
+  const word = 'Pitkäsanailmanvälilyöntejä'.repeat(8),
+    lc = M.layWrap('Kohde ' + word + ' loppu', w, mw, F);
+  ok(
+    wide(lc, w) && nrm(lc.join('')) === nrm('Kohde ' + word + ' loppu') && !lc.join('').includes('-'),
+    'слово без пробелов — по знакам, без дефиса и без потерь',
+    lc.length
+  );
+  const emo = '😀'.repeat(50),
+    le = M.layWrap(emo, w, mw, F);
+  ok(
+    le.length > 1 && le.join('') === emo && le.every(l => [...l].every(c => c === '😀')),
+    'перенос по знакам не разрывает пару суррогатов'
+  );
+  ok(M.layWrap('a\nb\r\nc', w, mw, F).join('|') === 'a|b|c', 'перенос: новая строка в тексте — новая строка');
+  ok(M.layWrap('', w, mw, F).join('|') === '' && M.layWrap('', w, mw, F).length === 1, 'перенос: пусто — одна пустая');
+  // случайные тексты: каждая строка не шире, знаки те же (переносы убирают только пробелы и «·»)
+  let seed = 7,
+    bad = 0;
+  const rnd = n => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed % n),
+    parts = ['A', 'bb', 'Ä', 'жж', ' ', '  ·  ', 'Q'.repeat(40), '1 500', '—', '°', '(45°)'];
+  for (let k = 0; k < 300; k++) {
+    let s = '';
+    for (let j = rnd(60); j >= 0; j--) s += parts[rnd(parts.length)];
+    const ww = 60 + rnd(400),
+      ls = M.layWrap(s, ww, mw, F);
+    if (!wide(ls, ww) || nrm(ls.join('')) !== nrm(s)) bad++;
+  }
+  ok(!bad, 'перенос 300 случайных текстов: не шире строки, без потерь', bad);
+  const t0 = Date.now(),
+    big = M.layWrap(('Erittäin pitkä huomautus. '.repeat(400) + 'Q'.repeat(5000)).trim(), 1000, mw, F);
+  ok(Date.now() - t0 < 2000 && wide(big, 1000) && big.length > 100, 'перенос 15 000 знаков — быстро', Date.now() - t0);
+
+  // «Osat»: не больше max строк, дальше «+N»; запись шире строки переносится
+  const more = n => `+ ${n} muuta – ks. yhteenveto`,
+    ents = Array.from({ length: 40 }, (_, k) => `A${k + 1}V: 2 400 mm, 2 kpl`),
+    ll = M.layList(ents, 500, 4, more, mw, F),
+    shown = ll
+      .join('  ·  ')
+      .split('  ·  ')
+      .filter(e => e.startsWith('A')).length,
+    nm = +/\+ (\d+) muuta/.exec(ll[ll.length - 1])[1];
+  ok(ll.length <= 4 && wide(ll, 500) && shown + nm === 40, '«Osat»: 4 строки, показанные + «+N» = все записи', ll);
+  ok(M.layList(ents.slice(0, 2), 500, 4, more, mw, F).length === 1, '«Osat»: короткий список — как есть');
+  const lx = M.layList(['X'.repeat(120), 'B 1: 100 mm'], 500, 4, more, mw, F);
+  ok(
+    wide(lx, 500) && !lx.join('').includes('…') && lx.join('').includes('B 1'),
+    '«Osat»: длинная запись — перенос',
+    lx
+  );
+
+  // заголовок плитки: не больше двух строк, «+N»; первое название не помещается — ok: false
+  const tt = names => ({ no: 1, title: 'Muoto 1', names, more, seeSum: 'ks. yhteenveto' }),
+    t1 = M.layTitle(tt(['Kulmalista']), 460, mw),
+    t6 = M.layTitle(tt(Array.from({ length: 6 }, (_, k) => `Nimi numero ${k} joka on melko pitkä`)), 460, mw),
+    tl = M.layTitle(tt(['N'.repeat(200)]), 460, mw),
+    tf = mw(M.LAYF.tt, 'x');
+  ok(t1.ok && t1.lines.length === 1, 'название формы: одно — одна строка');
+  ok(
+    t6.ok && t6.lines.length === 2 && /\+ \d muuta/.test(t6.lines[1]) && t6.lines.every(l => l.length * tf <= 460),
+    'название формы: шесть — две строки и «+N muuta»',
+    t6.lines
+  );
+  ok(
+    !tl.ok && tl.lines.length === 2 && tl.lines[1].endsWith('… ks. yhteenveto'),
+    'название длиннее двух строк — ok: false'
+  );
+
+  // плитка: значение в одну строку — подпись слева, иначе подпись над значением
+  const tile = M.layTile(
+    {
+      ...tt(['Kulmalista']),
+      rows: [
+        { k: 'Levennys', v: '100 mm · 2 kpl', b: true },
+        { k: 'Taivutukset reunasta', v: Array(6).fill('120 ↑ taivutus 90°').join('  ·  '), b: true },
+        { k: 'Osat', v: ents, b: true, list: true },
+      ],
+      foot: '* = huomautus',
+    },
+    538,
+    mw
+  );
+  ok(
+    tile.lines[0].length === 2 &&
+      tile.lines[0][0].m &&
+      tile.lines[1].length === 1 &&
+      tile.lines[1][0].s === 'Taivutukset reunasta' &&
+      tile.lines[2][0].x === 0 &&
+      tile.minH === tile.head + M.LAY.img + M.LAY.LH * tile.lines.length + 26,
+    'плитка: подпись слева у однострочного, над значением у многострочного',
+    tile.lines.map(l => l.map(x => x.s).join(' | '))
+  );
+  const osat = tile.lines.slice(tile.lines.findIndex(l => l[0].s === 'Osat') + 1, -1);
+  ok(
+    osat.length <= 4 && tile.lines[tile.lines.length - 1][0].s === '* = huomautus',
+    'плитка: «Osat» до 4 строк, пояснение «*»'
+  );
+
+  // поток записей: целиком на новую страницу, если помещается; длиннее страницы — по строкам с продолжением
+  const P = M.layPager(['подвал'], mw),
+    unit = (n, extra = {}) => ({ k: 'u', d: {}, top: 0, ctop: 26, hs: Array(n).fill(24), bot: 10, ...extra });
+  P.page('sum', { h: 90, put: y => [{ k: 'pro', y }] });
+  const fresh = P.fresh(90),
+    units = [unit(Math.floor((fresh - 40) / 24)), unit(5), unit(130), unit(1, { next: true }), unit(3)];
+  M.layFlow(P, units);
+  const bl = P.pages.flatMap((pg, k) => pg.blocks.filter(b => b.k === 'u').map(b => ({ ...b, pg: k })));
+  ok(
+    P.pages.every(pg => pg.blocks.every(b => b.y + (b.h || 0) <= P.bot + 1e-9)) &&
+      P.pages.every(pg => pg.blocks[0].k === 'pro'),
+    'поток: ничего ниже текста страницы, шапка раздела на каждой странице'
+  );
+  const u2 = bl.filter(b => b.n === 5),
+    u3 = bl.filter(b => b.n === 130);
+  ok(u2.length === 1 && u2[0].pg === 1 && u2[0].a === 0, 'поток: запись не рвётся — целиком на новой странице', u2);
+  ok(
+    u3.length >= 2 &&
+      u3.every((b, i) => (i ? b.a === u3[i - 1].b : b.a === 0)) &&
+      u3[u3.length - 1].b === 130 &&
+      u3.slice(1).every(b => b.ys[0] === b.y + 26),
+    'поток: запись длиннее страницы — по строкам, каждая строка один раз, у продолжения место под метку',
+    u3.map(b => [b.pg, b.a, b.b])
+  );
+  const hd = bl.find(b => b.n === 1),
+    nx = bl.find(b => b.n === 3);
+  ok(hd.pg === nx.pg, 'поток: заголовок группы на одной странице со следующей строкой', [hd.pg, nx.pg]);
+
+  // весь лист: 8 простых форм — 4 на странице; сводка и раскрой с новой страницы; 3 схемы на странице раскроя
+  const simple = k => ({
+      ...tt([`Profiili ${k}`]),
+      no: k + 1,
+      title: `Muoto ${k + 1}`,
+      rows: [
+        { k: 'Levennys', v: '100 mm · 2 kpl', b: true },
+        { k: 'Materiaali', v: 'Maalattu teräs · RAL 9010 · Paksuus 0,5 mm' },
+        { k: 'Mitat', v: '50 / 50 mm' },
+        { k: 'Taivutukset reunasta', v: '50 ↑ taivutus 90°', b: true },
+        { k: 'Levyt 1250×2500', v: 'nro 1 (ks. leikkauskaava)' },
+        { k: 'Osat', v: ['A1V: 2 400 mm, 2 kpl'], b: true, list: true },
+      ],
+    }),
+    cols = [
+      ['Merkintä', 120],
+      ['Muoto', 72],
+      ['Nimi', 202],
+      ['Pituus, mm', 96],
+      ['Jatkos', 190],
+      ['kpl', 80],
+      ['Materiaali', 140],
+      ['Väri', 140],
+      ['mm', 60],
+    ],
+    row = k => ({
+      cells: [`A${k}V`, '1', 'Kulmalista 50×50', '2 400', '—', '2', 'Maalattu teräs', 'RAL 9010', '0,5'],
+      note: k % 5 ? '' : 'Huom.: ' + 'pitkä huomautus '.repeat(10),
+      cont: `A${k}V (muoto 1) – jatkuu`,
+    }),
+    doc = n => ({
+      head: {
+        cells: [
+          ['Työmaa', 'Kohde'],
+          ['Toimitus', ''],
+          ['Tilaaja', 'Asiakas'],
+          ['Yhteyshenkilö', ''],
+          ['Puhelin', ''],
+          ['Yhteensä', '≥ 3 levyä'],
+        ],
+        warn: '',
+        note: ['Lisätiedot', 'Toimitus aamulla.'],
+        cont: 'jatkuu',
+      },
+      tiles: Array.from({ length: n }, (_, k) => simple(k)),
+      sum: {
+        title: 'Yhteenveto',
+        cols,
+        rows: [{ head: 'Ikkunat (A)' }, ...Array.from({ length: 60 }, (_, k) => row(k))],
+      },
+      cut: {
+        title: 'Leikkauskaava',
+        note: 'Levyt leikataan ensin kaistoiksi.',
+        warn: '',
+        sheets: Array.from({ length: 7 }, (_, k) => ({ head: `Levy ${k + 1}/7 · RAL 9010 · hukka 10 %`, d: k })),
+        exTitle: 'Ei mukana leikkauskaavassa',
+        excl: [],
+      },
+      foot: ['Mitat ovat ulkomittoja.', 'Taivutus = taivutuskulma koneella.'],
+    }),
+    sh = M.laySheet(doc(8), mw),
+    bySec = k => sh.pages.filter(p => p.sec === k),
+    tilesOn = sh.pages.map(p => p.blocks.filter(b => b.k === 'tile').length),
+    inside = sh.pages.every(p =>
+      p.blocks.every(
+        b =>
+          b.y + (b.h || 0) <= sh.bot + 1e-9 &&
+          (b.k !== 'tile' || (b.x >= M.LAY.M && b.x + b.w <= M.LAY.W - M.LAY.M + 1e-9 && b.img.h >= M.LAY.img))
+      )
+    );
+  ok(tilesOn[0] === 4 && tilesOn[1] === 4 && inside, 'лист: 8 простых форм — по 4 на странице, всё в полях', tilesOn);
+  const sums = bySec('sum'),
+    rowsCov = sums.flatMap(p => p.blocks.filter(b => b.k === 'srow')).reduce((a, b) => a + (b.b - b.a), 0),
+    need = doc(8).sum.rows.reduce((a, r) => a + (r.cells ? 1 : 0), 0);
+  ok(
+    sums.length >= 2 &&
+      sums.every(p => p.blocks[0].k === 'sec' && p.blocks[1].k === 'thead') &&
+      rowsCov >= need &&
+      sh.pages.indexOf(sums[0]) === 2,
+    'лист: сводка с новой страницы, на каждой странице — название и заголовки колонок',
+    [sums.length, rowsCov]
+  );
+  const cuts = bySec('cut'),
+    sheetsOn = cuts.map(p => p.blocks.filter(b => b.k === 'sheet').length);
+  ok(sheetsOn.join() === '3,3,1', 'лист: схемы раскроя по 3 на странице', sheetsOn);
+  const noSheets = M.laySheet(
+    {
+      ...doc(1),
+      cut: { ...doc(1).cut, sheets: [], note: '', excl: [{ s: '#1 — pituus puuttuu', cont: '#1 – jatkuu' }] },
+    },
+    mw
+  );
+  ok(
+    noSheets.pages.some(p => p.blocks.some(b => b.k === 'xhead')) &&
+      noSheets.pages.some(p => p.blocks.some(b => b.k === 'xrow')),
+    'лист: перечень исключённых есть и без единого листа'
+  );
+  // плитка выше страницы — во всю ширину, текст продолжается; шапка длиннее страницы — продолжается
+  const huge = {
+      ...simple(0),
+      rows: [
+        {
+          k: 'Levyt 1250×2500',
+          v: Array.from({ length: 1500 }, (_, k) => `#${k + 1}`).join(', ') + ' — pituus puuttuu',
+        },
+      ],
+    },
+    hdoc = doc(0);
+  hdoc.tiles = [huge, simple(1)];
+  hdoc.head.note[1] = 'Erittäin pitkä huomautus. '.repeat(500);
+  const hs = M.laySheet(hdoc, mw),
+    tfb = hs.pages.flatMap(p => p.blocks.filter(b => b.k === 'tileF')),
+    hn = hs.pages.flatMap(p => p.blocks.filter(b => b.k === 'hnote'));
+  ok(
+    tfb.length >= 1 &&
+      tfb.every((b, i) => (i ? b.a === tfb[i - 1].b : b.a === 0)) &&
+      tfb[tfb.length - 1].b === tfb[0].n &&
+      hn.length >= 2 &&
+      hn[hn.length - 1].b === hn[0].n &&
+      hs.pages.every(p => p.blocks.every(b => b.y + (b.h || 0) <= hs.bot + 1e-9)),
+    'лист: шапка и плитка длиннее страницы — продолжаются, каждая строка один раз, ничего ниже текста страницы',
+    [tfb.map(b => [b.a, b.b]), hn.map(b => [b.a, b.b])]
   );
 }
 
