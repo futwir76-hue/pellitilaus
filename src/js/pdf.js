@@ -273,19 +273,20 @@ function shapeTile(sh, ns, L) {
     cont: `${s.shape} ${sh.no} – ${s.cont}`,
     prof: it.prof,
     rows: [
-      { k: s.blank, v: `${fmtD(c.b, L)} ${s.mm}   ·   ${qtyR(q, L, qr)}`, b: true },
+      // поля служебной строки — массивом с разделителем sep: «·» внутри цвета или материала — текст человека (Codex 7.2)
+      { k: s.blank, v: [`${fmtD(c.b, L)} ${s.mm}`, qtyR(q, L, qr)], sep: '   ·   ', b: true },
       {
         k: it.mat ? s.mat : s.color,
         v: [
           it.mat ? matName(it.mat, L) : '',
           it.color || (it.mat ? '' : '—'),
           `${s.thick} ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`,
-        ]
-          .filter(Boolean)
-          .join('   ·   '),
+        ].filter(Boolean),
+        sep: '   ·   ',
       },
       { k: s.sides, v: `${sidesText(it.prof, L)} ${s.mm}` },
-      { k: s.bends, v: marksText(it.prof, s.hem, L, s.bendW), b: true },
+      // гибы: marksText — только числа и слова словаря, без текста человека; поля — по его разделителю
+      { k: s.bends, v: marksText(it.prof, s.hem, L, s.bendW).split('  ·  '), sep: '  ·  ', b: true },
       { k: `${s.sheets} ${shW()}×${shL()}`, v: shapeNos(sh, ns, s) },
       { k: s.partsT, v: sh.items.map(e => partEntry(e, L) + (e.it.note ? ' *' : '')), b: true, list: true },
     ],

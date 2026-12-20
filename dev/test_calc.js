@@ -1795,16 +1795,23 @@ section('раскладка листа заказа (sheetlay.js, решение
   const words = 'раз два три четыре пять шесть семь восемь девять десять',
     lw = M.layWrap(words, w, mw, F);
   ok(lw.length > 1 && wide(lw, w) && lw.join(' ') === words, 'перенос по пробелам: строки не шире, текст тот же', lw);
-  const bends = ['10 ↑ taivutus 90°', '57 ↓ taivutus 135° (45°)', '120 ↑ taite', '200 ↓ taivutus 90°'].join('  ·  '),
-    lb = M.layWrap(bends, 300, mw, F, '  ·  ');
+  // служебная строка — массив полей и разделитель; строка без массива — текст человека (Codex 7.2)
+  const bendA = ['10 ↑ taivutus 90°', '57 ↓ taivutus 135° (45°)', '120 ↑ taite', '200 ↓ taivutus 90°'],
+    bends = bendA.join('  ·  '),
+    lb = M.layWrap(bendA, 300, mw, F, '  ·  ');
   ok(
     lb.length > 1 && wide(lb, 300) && lb.join('  ·  ') === bends,
     'перенос между гибами по «  ·  », гиб не разрывается',
     lb
   );
-  const f3 = ['Maalattu teräs', 'RAL 9010', 'Paksuus 0,5 mm'].join('   ·   '),
-    l3 = M.layWrap(f3, 200, mw, F, '   ·   ');
+  const l3 = M.layWrap(['Maalattu teräs', 'RAL 9010', 'Paksuus 0,5 mm'], 200, mw, F, '   ·   ');
   ok(l3.join('|') === 'Maalattu teräs|RAL 9010|Paksuus 0,5 mm', 'перенос по «   ·   » — строки без отступа', l3);
+  const lf = M.layWrap(['Maalattu teräs', 'RR  ·  23 erikois', 'Paksuus 0,5 mm'], 200, mw, F, '   ·   ');
+  ok(
+    lf.join('|') === 'Maalattu teräs|RR  ·  23 erikois|Paksuus 0,5 mm',
+    'поле служебной строки с «  ·  » человека — точка на месте',
+    lf
+  );
   const word = 'Pitkäsanailmanvälilyöntejä'.repeat(8),
     lc = M.layWrap('Kohde ' + word + ' loppu', w, mw, F);
   ok(
@@ -1840,20 +1847,18 @@ section('раскладка листа заказа (sheetlay.js, решение
   }
   ok(!bad, 'перенос 300 случайных текстов: не шире строки, без потерь', bad);
   // Codex 7.2: пользовательский текст — «·» и двойные пробелы его, не служебный разделитель; строка — кусок исходного
-  const B72 = 'Codex 7.2: «  ·  » в пользовательском тексте принят за служебный разделитель',
-    nsp = s => String(s).replace(/\s/g, ''),
+  const nsp = s => String(s).replace(/\s/g, ''),
     piece = (ls, s) => ls.every(l => l === '' || s.includes(l)),
     nm72 = 'AAA  ·  BBBBBBBBBBBB',
     nt72 = 'W'.repeat(53) + '  ·  ' + 'TEST-CODE-2',
     ln72 = M.layWrap(nm72, 184, mw, F),
     lt72 = [300, 520, 988].map(ww => M.layWrap(nt72, ww, mw, F));
-  xfail(
+  ok(
     ln72.length > 1 && wide(ln72, 184) && nsp(ln72.join('')) === 'AAA·BBBBBBBBBBBB' && piece(ln72, nm72),
     'перенос названия «AAA  ·  BBBBBBBBBBBB»: точка на месте',
-    B72,
     ln72
   );
-  xfail(
+  ok(
     lt72.every(
       (ls, k) =>
         wide(ls, [300, 520, 988][k]) &&
@@ -1862,7 +1867,6 @@ section('раскладка листа заказа (sheetlay.js, решение
         piece(ls, nt72)
     ),
     'перенос примечания «W×53  ·  TEST-CODE-2»: точка на месте, дефисов не добавилось',
-    B72,
     lt72
   );
   seed = 11;
@@ -1874,7 +1878,7 @@ section('раскладка листа заказа (sheetlay.js, решение
       ls = M.layWrap(s, ww, mw, F);
     if (!wide(ls, ww) || nsp(ls.join('')) !== nsp(s) || !piece(ls, s)) bad++;
   }
-  xfail(!bad, 'перенос 300 случайных текстов: каждая строка — кусок исходного, теряются только пробелы', B72, bad);
+  ok(!bad, 'перенос 300 случайных текстов: каждая строка — кусок исходного, теряются только пробелы', bad);
   const t0 = Date.now(),
     big = M.layWrap(('Erittäin pitkä huomautus. '.repeat(400) + 'Q'.repeat(5000)).trim(), 1000, mw, F);
   ok(Date.now() - t0 < 2000 && wide(big, 1000) && big.length > 100, 'перенос 15 000 знаков — быстро', Date.now() - t0);
@@ -1920,7 +1924,7 @@ section('раскладка листа заказа (sheetlay.js, решение
       ...tt(['Kulmalista']),
       rows: [
         { k: 'Levennys', v: '100 mm · 2 kpl', b: true },
-        { k: 'Taivutukset reunasta', v: Array(6).fill('120 ↑ taivutus 90°').join('  ·  '), b: true, sep: '  ·  ' },
+        { k: 'Taivutukset reunasta', v: Array(6).fill('120 ↑ taivutus 90°'), b: true, sep: '  ·  ' },
         { k: 'Osat', v: ents, b: true, list: true },
       ],
       foot: '* = huomautus',

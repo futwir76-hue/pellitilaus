@@ -453,14 +453,12 @@ async def pdf_layout(browser, url, check, xfail):
         await ctx.close()
 
     # 10) Codex 7.2: перенос не теряет «·» пользовательского текста (название и примечание)
-    B72 = 'Codex 7.2: «  ·  » в пользовательском тексте принят за служебный разделитель'
     nm, nt = 'AAA  ·  BBBBBBBBBBBB', 'W' * 53 + '  ·  ' + 'TEST-CODE-2'
     ctx, page, pages, ms, tx, errors = await render(browser, url, order([item('t1', 1000, prof={**a90, 'name': nm}, note=nt)]))
     cl = columns(pages, L, nsp)
     ok = any(nsp(nm) in c for c in cl) and any(nsp(L['note'] + ': ' + nt) in c for c in cl) and \
         sum(c.count('-') for c in cl if 'TEST' in c) == 2
-    known = any('AAABBBBBBBBBBBB' in c for c in cl) or any(('W' * 53 + 'TEST') in c for c in cl)
-    xfail(ok, known, 'сводка PDF: «AAA  ·  BBBBBBBBBBBB» и «W×53  ·  TEST-CODE-2» — точка на месте, без лишних дефисов', B72,
+    check(ok, 'сводка PDF: «AAA  ·  BBBBBBBBBBBB» и «W×53  ·  TEST-CODE-2» — точка на месте, без лишних дефисов',
           [c[:70] for c in cl if 'AAA' in c or 'TEST' in c])
     await ctx.close()
 

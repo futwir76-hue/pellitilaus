@@ -4148,8 +4148,12 @@ const LAYF = (() => {
     exh: `700 24px ${B}`, // «Ei mukana leikkauskaavassa»
   };
 })();
-// перенос на строки не шире w; '\n' — новая строка. Пустая строка — [''] (что показать вместо — решает вызывающий)
-function layWrap(s, w, mw, f) {
+/* перенос на строки не шире w. s — строка: текст человека ('\n' — новая строка), все знаки на месте, перенос по
+   пробелам, слово шире строки — по знакам. s — массив полей служебной строки (гибы, «материал · цвет · толщина»): поля
+   через sep, перенос сначала между полями, разделитель на месте переноса не рисуется (Codex 7.2: «  ·  » внутри текста
+   человека — не разделитель). Пустая строка — [''] (что показать вместо — решает вызывающий) */
+function layWrap(s, w, mw, f, sep = '') {
+  if (Array.isArray(s)) return layFields(s, w, mw, f, sep);
   const out = [];
   String(s ?? '')
     .replace(/\r\n?/g, '\n')
@@ -4157,30 +4161,55 @@ function layWrap(s, w, mw, f) {
     .forEach(p => out.push(...layPara(p, w, mw, f)));
   return out;
 }
-/* абзац: base — уже набранное начало строки (и bsep — разделитель после него), чтобы длинное слово продолжало строку,
-   а не оставляло её пустой */
-function layPara(p, w, mw, f, base = '', bsep = '') {
-  const one = base ? base + bsep + p : p;
+function layFields(fs, w, mw, f, sep) {
+  const one = fs.join(sep);
   if (mw(f, one) <= w) return [one];
-  const m = /\s{2,}·\s{2,}/.exec(p), // «  ·  » между гибами (и «   ·   » между полями плитки)
-    sep = m ? m[0] : ' ',
-    out = [];
-  let cur = base,
-    cs = bsep;
-  for (const t of p.split(sep).filter(x => x !== '')) {
-    const c = cur ? cur + cs + t : t;
-    if (mw(f, c) <= w) {
-      cur = c;
-    } else if (mw(f, t) <= w) {
+  const out = [];
+  let cur = '';
+  for (const t of fs) {
+    if (t === '') continue;
+    const c = cur ? cur + sep + t : t;
+    if (mw(f, c) <= w) cur = c;
+    else if (mw(f, t) <= w) {
       out.push(cur);
       cur = t;
     } else {
-      // часть шире строки: между гибами — по пробелам, слово — по знакам; продолжает текущую строку
-      const sub = sep === ' ' ? layChars(t, w, mw, f, cur, cs) : layPara(t, w, mw, f, cur, cs);
+      // поле шире строки — как текст, продолжает текущую строку
+      const sub = layPara(t, w, mw, f, cur, cur ? sep : '');
       out.push(...sub.slice(0, -1));
       cur = sub[sub.length - 1];
     }
-    cs = sep;
+  }
+  out.push(cur);
+  return out;
+}
+/* абзац текста: base — уже набранное начало строки (и bsep — разделитель после него), чтобы длинное слово продолжало
+   строку, а не оставляло её пустой. Пробелы между словами внутри строки — как в тексте; пропадают только на месте
+   переноса */
+function layPara(p, w, mw, f, base = '', bsep = '') {
+  const one = base ? base + bsep + p : p;
+  if (mw(f, one) <= w) return [one];
+  const out = [];
+  let cur = base,
+    gap = bsep;
+  for (const t of p.split(/(\s+)/)) {
+    if (t === '') continue;
+    if (/^\s/.test(t)) {
+      gap += t;
+      continue;
+    }
+    const c = cur ? cur + gap + t : t;
+    if (mw(f, c) <= w) cur = c;
+    else if (mw(f, t) <= w) {
+      out.push(cur);
+      cur = t;
+    } else {
+      // слово шире строки — по знакам, продолжает текущую строку
+      const sub = layChars(t, w, mw, f, cur, gap);
+      out.push(...sub.slice(0, -1));
+      cur = sub[sub.length - 1];
+    }
+    gap = '';
   }
   out.push(cur);
   return out;
@@ -4262,7 +4291,8 @@ function layTitle(t, w, mw) {
 }
 /* плитка формы шириной w (решение 46): номер, заголовок, чертёж, строки «подпись значение». Значение в одну строку —
    подпись слева, иначе подпись строкой над значением, значение во всю ширину. Строка текста — отрезки {s, x, f, m}
-   (m — серая подпись). t = {no, title, names, more, seeSum, cont, rows: [{k, v, b, list}], foot}. */
+   (m — серая подпись). t = {no, title, names, more, seeSum, cont, rows: [{k, v, b, list, sep}], foot}; v — строка
+   текста, список записей (list) или поля служебной строки через sep. */
 function layTile(t, w, mw) {
   const iw = w - 32,
     bw = Math.max(54, mw(LAYF.badge, String(t.no)) + 24),
@@ -4271,7 +4301,7 @@ function layTile(t, w, mw) {
   for (const r of t.rows) {
     const f = r.b ? LAYF.tb : LAYF.tv,
       kw = mw(LAYF.tk, r.k + ' '),
-      fit = ww => (r.list ? layList(r.v, ww, LAY.osat, t.more, mw, f) : layWrap(r.v, ww, mw, f)),
+      fit = ww => (r.list ? layList(r.v, ww, LAY.osat, t.more, mw, f) : layWrap(r.v, ww, mw, f, r.sep)),
       one = fit(iw - kw);
     if (one.length === 1) {
       lines.push([
@@ -7990,19 +8020,20 @@ function shapeTile(sh, ns, L) {
     cont: `${s.shape} ${sh.no} – ${s.cont}`,
     prof: it.prof,
     rows: [
-      { k: s.blank, v: `${fmtD(c.b, L)} ${s.mm}   ·   ${qtyR(q, L, qr)}`, b: true },
+      // поля служебной строки — массивом с разделителем sep: «·» внутри цвета или материала — текст человека (Codex 7.2)
+      { k: s.blank, v: [`${fmtD(c.b, L)} ${s.mm}`, qtyR(q, L, qr)], sep: '   ·   ', b: true },
       {
         k: it.mat ? s.mat : s.color,
         v: [
           it.mat ? matName(it.mat, L) : '',
           it.color || (it.mat ? '' : '—'),
           `${s.thick} ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`,
-        ]
-          .filter(Boolean)
-          .join('   ·   '),
+        ].filter(Boolean),
+        sep: '   ·   ',
       },
       { k: s.sides, v: `${sidesText(it.prof, L)} ${s.mm}` },
-      { k: s.bends, v: marksText(it.prof, s.hem, L, s.bendW), b: true },
+      // гибы: marksText — только числа и слова словаря, без текста человека; поля — по его разделителю
+      { k: s.bends, v: marksText(it.prof, s.hem, L, s.bendW).split('  ·  '), sep: '  ·  ', b: true },
       { k: `${s.sheets} ${shW()}×${shL()}`, v: shapeNos(sh, ns, s) },
       { k: s.partsT, v: sh.items.map(e => partEntry(e, L) + (e.it.note ? ' *' : '')), b: true, list: true },
     ],
