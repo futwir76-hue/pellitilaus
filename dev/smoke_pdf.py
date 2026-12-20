@@ -150,6 +150,23 @@ def ellipsis(pages, L):
     return out
 
 
+def columns(pages, L):
+    # сводка: текст каждой колонки (строки с одним левым краем по порядку сверху вниз) — ячейка в несколько строк целиком
+    out = []
+    for pg in pages:
+        if sec(pg, L) != 'sum':
+            continue
+        xs = {}
+        for f in pg:
+            xs.setdefault(round(f['x']), []).append(f)
+        out += [''.join(norm(f['s']) for f in sorted(v, key=lambda f: f['y'])) for v in xs.values()]
+    return out
+
+
+def in_col(v, cols):
+    return any(norm(v) in c for c in cols)
+
+
 def flat(pages, kind=None, L=None):
     return ''.join(norm(f['s']) for k, pg in enumerate(pages) if kind is None or sec(pg, L) == kind for f in pg)
 
@@ -186,7 +203,7 @@ async def pdf_layout(browser, url, check, xfail):
         ctx, page, pages, ms, tx, errors = await render(browser, url, raw)
         check(len(pages) >= 2 and not errors, f'пределы {lang}: лист заказа строится без ошибок', f'стр. {len(pages)}; {errors[:2]}')
         el = ellipsis(pages, L)
-        xfail(not el, bool(el), f'пределы {lang}: нигде нет обрезки «…» (кроме согласованных исключений)', BUG, '; '.join(el[:4]))
+        check(not el, f'пределы {lang}: нигде нет обрезки «…» (кроме согласованных исключений)', '; '.join(el[:4]))
         g = geometry(pages, L)
         check(not g, f'пределы {lang}: ничего не заходит на подвал и за поля, «{L["page"]} X/N» верна', '; '.join(g[:4]))
         allt = flat(pages)
@@ -205,15 +222,16 @@ async def pdf_layout(browser, url, check, xfail):
                 if norm(v) not in allt:
                     miss.append(f'{key}: {v[:40]}')
         check(not miss, f'пределы {lang}: в плитках стороны, гибы от края и листы целиком', miss[:3])
-        sm = flat(pages, 'sum', L)
-        miss = [x['id'] for x in d['order']['items'] if norm(x['prof']['name']) not in sm or norm(x['note']) not in sm or
-                norm(x['color']) not in sm] + [g['name'] for g in d['order']['groups'] if norm(g['name']) not in sm]
-        xfail(not miss, bool(miss), f'пределы {lang}: в сводке название, цвет и примечание каждой позиции, группы — целиком', BUG, miss)
+        cl = columns(pages, L)
+        miss = [x['id'] for x in d['order']['items'] if not in_col(x['prof']['name'], cl) or not in_col(x['note'], cl) or
+                not in_col(x['color'], cl) or not in_col(x['mat'] if x['mat'] != 'paint' else '', cl)] + \
+            [g['name'] for g in d['order']['groups'] if not in_col(g['name'], cl)]
+        check(not miss, f'пределы {lang}: в сводке название, цвет и примечание каждой позиции, группы — целиком', miss)
         # примечание — строкой «Huom.: …» под своей позицией (между её меткой и следующей)
         sp = [(k, f) for k, pg in enumerate(pages) if sec(pg, L) == 'sum' for f in pg]
         notes = [(k, f['y']) for k, f in sp if f['s'].startswith(L['note'] + ':')]
-        xfail(len(notes) == len(d['order']['items']), len(notes) != len(d['order']['items']),
-              f'пределы {lang}: примечание строкой «{L["note"]}: …» у каждой позиции', BUG, len(notes))
+        check(len(notes) == len(d['order']['items']), f'пределы {lang}: примечание строкой «{L["note"]}: …» у каждой позиции',
+              len(notes))
         # названия формы — не больше двух строк (шрифт заголовка плитки 600 24px)
         tt = [f for pg in pages for f in pg if '600 24px' in f['f'] and f['y'] > M + 78 + 60]
         check(len(tt) <= 2 * len({l.split('.')[0] for l in text_line(tx, L['shape'] + ' ')}) or not tt,
@@ -229,7 +247,7 @@ async def pdf_layout(browser, url, check, xfail):
     g = geometry(pages, L)
     check(not g, 'простой заказ: ничего не заходит на подвал и за поля, «Sivu X/N» верна', '; '.join(g[:4]))
     el = ellipsis(pages, L)
-    xfail(not el, bool(el), 'простой заказ: нет обрезки «…» (примечание в сводке)', BUG, '; '.join(el[:4]))
+    check(not el, 'простой заказ: нет обрезки «…» (примечание в сводке)', '; '.join(el[:4]))
     # «*» в «Osat» у позиции с примечанием и пояснение звёздочки
     st = [f['s'] for pg in pages for f in pg if 'A1Y: 1 200 mm' in f['s'] or 'A1Y: 1200' in f['s']]
     exp_star = any('*' in s for s in st) and any(f['s'].startswith('*') for pg in pages for f in pg)
@@ -237,11 +255,11 @@ async def pdf_layout(browser, url, check, xfail):
     # колонка названий в сводке: автоматическое название у позиции без своего, «Profiili» у свободного профиля
     sm = flat(pages, 'sum', L)
     ok = all(norm(x) in sm for x in ('Kulmalista 50×50', 'U-saumalista', 'Vesipelti 1', 'Otsalauta', 'Profiili', 'Nimi'))
-    xfail(ok, not ok, 'сводка: колонка «Nimi», названия у каждой позиции (своё, автоматическое, «Profiili»)', BUG)
+    check(ok, 'сводка: колонка «Nimi», названия у каждой позиции (своё, автоматическое, «Profiili»)')
     # текст: название у каждой позиции сводки, «*» у детали с примечанием
     lines = [l for l in tx.split('\n') if re.match(r'^(A1[VOYA]|B [12]|#\d+) — muoto', l)]
     ok = len(lines) == 9 and all(' · ' in l.split(':')[0] for l in lines) and any('*' in l for l in text_line(tx, '   Osat:'))
-    xfail(ok, not ok, 'текст: название у каждой позиции сводки, «*» в «Osat»', BUG, lines[:2])
+    check(ok, 'текст: название у каждой позиции сводки, «*» в «Osat»', lines[:2])
     await ctx.close()
 
     # 3) неполный раскрой: предупреждение в шапке, перечень исключённых в PDF, дробное в колонке «kpl» (критерии 8, 27)
@@ -259,8 +277,8 @@ async def pdf_layout(browser, url, check, xfail):
     miss = [l[:40] for l in exl if norm(l) not in allt]
     ok = norm('Ei mukana leikkauskaavassa') in allt and not miss and len(exl) == 4
     xfail(ok, not ok, 'неполный раскрой: блок «Ei mukana leikkauskaavassa» в PDF — все позиции с причинами и частями', BUG, miss[:2])
-    ok = norm('2,5 (pyör. 3)') in flat(pages, 'sum', L)
-    xfail(ok, not ok, 'сводка PDF: дробное «2,5» с пометкой округления', BUG)
+    ok = in_col('2,5 (pyör. 3)', columns(pages, L))
+    check(ok, 'сводка PDF: дробное «2,5» с пометкой округления')
     heads = text_line(tx, 'Levy ')
     check(heads and all('hukka' in h for h in heads) and norm('hukka') not in p1,
           'неполный раскрой: отход у каждого листа, общий в шапке скрыт', len(heads))
@@ -289,11 +307,11 @@ async def pdf_layout(browser, url, check, xfail):
     for k, pg in enumerate(pages):
         if sec(pg, L) != 'sum':
             continue
-        body = [f for f in pg if f['y'] < H - M - 100 and f['y'] > M + 200]
+        body = [f for f in pg if not ('18px' in f['f'] and f['y'] > H - M - 100) and f['y'] > M + 200]
         last = max(body, key=lambda f: f['y']) if body else None
         if last and 'bold 21px' in last['f'] and 'Condensed' in last['f'] and k + 1 < len(pages) and sec(pages[k + 1], L) == 'sum':
             bad.append(f"стр. {k + 1}: {last['s']}")
-    xfail(not bad, bool(bad), 'сводка: заголовок группы не последняя строка страницы', BUG, bad[:3])
+    check(not bad, 'сводка: заголовок группы не последняя строка страницы', bad[:3])
     g = geometry(pages, L)
     check(not g, '70 групп: ничего не заходит на подвал, номера страниц', '; '.join(g[:3]))
     await ctx.close()
@@ -313,7 +331,7 @@ async def pdf_layout(browser, url, check, xfail):
     xfail(ok, not ok, 'старые данные вне пределов: тексты целиком, без «…»', BUG, '; '.join(el[:2]))
     cont = [f['s'] for pg in pages for f in pg if 'jatkuu' in f['s']]
     ok = any(s.startswith('Z 1 (muoto 1)') for s in cont)
-    xfail(ok, not ok, 'запись длиннее страницы: продолжение с меткой и формой «Z 1 (muoto 1) – jatkuu»', BUG, cont[:3])
+    check(ok, 'запись длиннее страницы: продолжение с меткой и формой «Z 1 (muoto 1) – jatkuu»', cont[:3])
     g = geometry(pages, L)
     check(not g, 'старые данные вне пределов: ничего не заходит на подвал и за поля', '; '.join(g[:3]))
     await ctx.close()

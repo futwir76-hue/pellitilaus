@@ -7733,7 +7733,7 @@ function orderText() {
       qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
     sh.items.forEach(e => SN.set(e.it, sh.no));
     out.push(
-      `${s.shape} ${sh.no}. ${pname(it.prof, L) || s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b, L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm} — ${qtyR(q, L, qr)}`
+      `${s.shape} ${sh.no}. ${[...new Set(sh.items.map(e => pname(e.it.prof, L) || s.profile))].join(' · ')}: ${s.blank.toLowerCase()} ${fmtD(c.b, L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm} — ${qtyR(q, L, qr)}`
     );
     out.push(`   ${s.sides} ${sidesText(it.prof, L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof, s.hem, L)}`);
     out.push(`   ${s.bends}: ${marksText(it.prof, s.hem, L, s.bendW)}`);
@@ -7741,7 +7741,9 @@ function orderText() {
       out.push(
         `   ${s.dims}: ${it.prof.dims.map(d => `${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof, d) * 10) / 10, L)} ${s.mm} (${d.a + 1}–${d.b + 1})`).join(', ')}`
       );
-    out.push(`   ${s.partsT}: ${sh.items.map(e => partEntry(e, L)).join('  ·  ')}`);
+    // деталь с примечанием — «*», примечание целиком — в сводке
+    out.push(`   ${s.partsT}: ${sh.items.map(e => partEntry(e, L) + (e.it.note ? ' *' : '')).join('  ·  ')}`);
+    if (sh.items.some(e => e.it.note)) out.push(`   ${s.noteMark}`);
     out.push(`   ${s.sheets} ${shW()}×${shL()}: ${shapeNos(sh, ns, s)}`);
   });
   // 2) сводка: все детали по группам
@@ -7755,7 +7757,7 @@ function orderText() {
       out.push(`== ${g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup} ==`);
     }
     out.push(
-      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${qtyR(c.q, L)}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`
+      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)} · ${pname(it.prof, L) || s.profile}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${qtyR(c.q, L)}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`
     );
     if (c.n > 1)
       out.push(
@@ -7883,9 +7885,57 @@ function sheetDoc(L, shapes, ns, tt) {
       cont: s.cont,
     },
     tiles: shapes.map(sh => shapeTile(sh, ns, L)),
-    sum: { rows: [] },
+    sum: sumDoc(L, shapes),
     cut: null,
     foot: s.foot,
+  };
+}
+/* сводка, вариант Б (решение 46): по группам; у каждой позиции колонка названия (своё целиком, без своего —
+   автоматическое на языке листа, у свободного профиля — «Profiili»), количество как сохранено с пометкой округления,
+   примечание — строкой «Huom.: …» под позицией; cont — метка продолжения «A1V (muoto 1) – jatkuu» */
+function sumDoc(L, shapes) {
+  const s = SH[L],
+    SN = new Map(),
+    rows = [];
+  shapes.forEach(sh => sh.items.forEach(e => SN.set(e.i, sh.no)));
+  let cg = 0;
+  orderedItems().forEach(({ it, i, g }, k) => {
+    if (g !== cg && (g || rows.length))
+      rows.push({ head: g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup });
+    cg = g;
+    const c = itemCalc(it),
+      lb = itemLabel(it) || '#' + (k + 1),
+      r = qRnd(c.q);
+    rows.push({
+      cells: [
+        lb,
+        String(SN.get(i)),
+        pname(it.prof, L) || s.profile,
+        mmL(num(it.len)),
+        c.n > 1 ? `${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}` : '—',
+        qtyT(c.q, L) + (r === c.q ? '' : ` (${s.qRound(r)})`),
+        it.mat ? matName(it.mat, L) : '—',
+        it.color || '—',
+        fmt(num(it.t, 0.5), 1, L),
+      ],
+      note: it.note ? `${s.note}: ${it.note}` : '',
+      cont: `${lb} (${s.shape.toLowerCase()} ${SN.get(i)}) – ${s.cont}`,
+    });
+  });
+  return {
+    title: s.summary,
+    cols: [
+      [s.colLabel, 120],
+      [s.shape, 72],
+      [s.colName, 202],
+      [`${s.length}, ${s.mm}`, 96],
+      [s.joint, 190],
+      [s.pcs, 80],
+      [s.mat, 140],
+      [s.color, 140],
+      [s.mm, 60],
+    ],
+    rows,
   };
 }
 /* плитка формы (решение 46): все разные названия позиций формы (без своего — автоматическое, у свободного профиля —
@@ -7958,27 +8008,10 @@ async function renderPages() {
   const lay = laySheet(sheetDoc(L, shapes, ns, tt), mw);
   const FB = '"Fira Sans Condensed",Arial,sans-serif',
     FT = '"Fira Sans",Arial,sans-serif';
-  // сводка в конце: строки таблицы (заголовок группы или деталь) и сколько страниц она займёт
-  const SN = new Map();
-  shapes.forEach(sh => sh.items.forEach(e => SN.set(e.it, sh.no)));
-  const rows = [];
-  let cg = 0;
-  orderedItems().forEach(({ it, g }, k) => {
-    if (g !== cg && (g || rows.length)) {
-      cg = g;
-      rows.push({ head: g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup });
-    }
-    cg = g;
-    rows.push({ it, k, c: itemCalc(it) });
-  });
   const nS = lay.pages.length,
-    RH = 34,
-    TOP = M + 64 + 14 + 44 + 20 + 56,
-    perT = Math.floor((H - M - 60 - TOP) / RH),
-    nT = rows.length ? Math.ceil(rows.length / perT) : 0,
     perC = 3,
     nC = Math.ceil(ng.length / perC),
-    n = nS + nT + nC;
+    n = nS + nC;
   // рамка страницы: заголовок, дата и «Sivu X/N», со второй страницы — «kohde · tilaaja» (обрезка — согласованное
   // исключение решения 46), подвал
   const frame = pg => {
@@ -8064,90 +8097,44 @@ async function renderPages() {
       d.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.hn, INK, l, M, b.ys[i] + 20));
     } else if (b.k === 'warn')
       d.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.warn, '#b3261e', l, M, b.ys[i] + 22));
-    else if (b.k === 'rule') {
+    else if (b.k === 'sec') text(x, LAYF.sec, INK, b.s, M, b.y + 28);
+    else if (b.k === 'thead') {
+      x.fillStyle = '#e8e9e5';
+      x.fillRect(M, b.y, W - 2 * M, b.h);
+      d.cells.forEach((c, i) => c.forEach((l, j) => text(x, LAYF.th, INK, l, d.xs[i] + 6, b.y + 24 + 24 * j)));
+      x.fillStyle = '#d5d8d2';
+      x.fillRect(M, b.y + b.h - 1, W - 2 * M, 1);
+    } else if (b.k === 'srow') {
+      // строка сводки: ячейки (каждая — своими строками), под ней примечание «Huom.: …»; продолжение — с меткой
+      if (b.a) text(x, LAYF.cont, MUTE, d.cont, M + 6, b.y + 19);
+      for (let i = b.a; i < b.b; i++) {
+        const by = b.ys[i - b.a] + 24;
+        if (i < d.n) d.cells.forEach((c, j) => c[i] && text(x, LAYF.td, INK, c[i], d.xs[j] + 6, by));
+        else text(x, LAYF.td, INK, d.note[i - d.n], d.nx, by);
+      }
+      x.fillStyle = '#d5d8d2';
+      x.fillRect(M, b.y + b.h - 1, W - 2 * M, 1);
+    } else if (b.k === 'shead') {
+      d.ls.slice(b.a, b.b).forEach((l, i) => text(x, LAYF.gh, INK, l, M + 6, b.ys[i] + 25));
+      x.fillStyle = INK;
+      x.fillRect(M, b.y + b.h - 2, W - 2 * M, 2);
+    } else if (b.k === 'rule') {
       x.fillStyle = INK;
       x.fillRect(M, b.y, W - 2 * M, 1);
     }
     x.fillStyle = INK;
   };
-  // 1) шапка и формы: одна форма — один чертёж, под ним все детали этой формы
+  // 1) шапка и формы (одна форма — один чертёж, под ним все детали этой формы), 2) сводка
   lay.pages.forEach((p, pg) => {
     const { cv, x } = frame(pg);
     p.blocks.forEach(b => draw(x, b));
     out.push(cv);
   });
-  // 2) сводка: все детали по группам — метка, форма, длина, стык, шт, цвет, толщина, примечание
-  const COLS = [
-    [s.colLabel, 140],
-    [s.shape, 80],
-    [`${s.length}, ${s.mm}`, 110],
-    [s.joint, 210],
-    [s.pcs, 60],
-    [s.mat, 170],
-    [s.color, 130],
-    [s.mm, 60],
-    [s.note, 140],
-  ];
-  for (let tp = 0; tp < nT; tp++) {
-    const { cv, x, y: y0 } = page(nS + tp);
-    let y = y0;
-    x.font = `700 30px ${FB}`;
-    x.fillText(s.summary, M, y + 28);
-    y += 56;
-    const row = (cells, bold, fill) => {
-      if (fill) {
-        x.fillStyle = fill;
-        x.fillRect(M, y, W - 2 * M, RH);
-      }
-      let cx = M;
-      x.fillStyle = '#121518';
-      x.font = `${bold ? 700 : 400} 19px ${FT}`;
-      cells.forEach((v, i) => {
-        x.fillText(clip(x, v, COLS[i][1] - 10), cx + 6, y + 24);
-        cx += COLS[i][1];
-      });
-      x.fillStyle = '#d5d8d2';
-      x.fillRect(M, y + RH - 1, W - 2 * M, 1);
-      y += RH;
-    };
-    row(
-      COLS.map(c => c[0]),
-      true,
-      '#e8e9e5'
-    );
-    rows.slice(tp * perT, tp * perT + perT).forEach(r => {
-      if (r.head) {
-        x.font = `700 21px ${FB}`;
-        x.fillStyle = '#121518';
-        x.fillText(clip(x, r.head, W - 2 * M - 12), M + 6, y + 25);
-        x.fillRect(M, y + RH - 2, W - 2 * M, 2);
-        y += RH;
-        return;
-      }
-      const it = r.it,
-        c = r.c;
-      row(
-        [
-          itemLabel(it) || '#' + (r.k + 1),
-          String(SN.get(it)),
-          mmL(num(it.len)),
-          c.n > 1 ? `${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}` : '—',
-          qtyT(c.q, L), // как сохранено; пометка округления — в плитке формы (колонка узкая, блок 2 решения 46)
-          it.mat ? matName(it.mat, L) : '—',
-          it.color || '—',
-          fmt(num(it.t, 0.5), 1, L),
-          it.note || '',
-        ],
-        false
-      );
-    });
-    out.push(cv);
-  }
   // 3) раскрой (решение 26): до 3 схем листа на странице; одинаковые листы подряд — одна схема «Levy 2–4 (3 kpl)»
   const A = Math.max(shW(), shL()),
     B = Math.min(shW(), shL());
   for (let cp = 0; cp < nC; cp++) {
-    const { cv, x, y: y0 } = page(nS + nT + cp);
+    const { cv, x, y: y0 } = page(nS + cp);
     let y = y0;
     x.font = `700 30px ${FB}`;
     x.fillText(s.cut, M, y + 28);
