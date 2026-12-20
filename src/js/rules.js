@@ -239,6 +239,51 @@ const orderIssues = () =>
     DATA_V
   );
 
+/* Перед документом (решение 47): проблемы orderIssues() делятся на fix — значения, которые человек исправит сам
+   (количество, длина, толщина, тексты, стороны и углы, номер в группе, число позиций и групп): PDF, отправка,
+   картинка и текст не создаются, пока они есть; svc — служебные (id, даты, неизвестные поля, разметка профиля),
+   их через интерфейс не исправить: прежнее предупреждение решения 44. Длину 0 и позицию без длины импорт принимает
+   (старые PDF открываются), но документ без длины не создаётся. Заказ не меняется.
+   У проблемы позиции lb — как её видно во вкладке «Заказ» (метка группы или #номер), sh — номер формы листа;
+   fix — по порядку позиций листа, сначала заказ и группы. */
+const FIXF = ['len', 'qty', 't', 'color', 'note', 'mat', 'parts', 'o', 'seg', 'segs', 'ang', 'name', 'head', 'ov'];
+const FIXF0 = ['gname', 'gcode', 'groups', 'items']; // заказ и группы
+const FIXK = ['num', 'int', 'max', 'min', 'len', 'zero', 'none'];
+function docIssues() {
+  const all = orderIssues(),
+    its = S.order.items;
+  its.forEach((it, k) => {
+    if (!isObj(it) || all.some(x => x.i === k + 1 && x.f === 'len')) return;
+    if (isNone(it.len)) all.push({ f: 'len', k: 'none', i: k + 1 });
+    else if (strictNum(it.len) === 0) all.push({ f: 'len', k: 'zero', v: 0, i: k + 1 });
+  });
+  const fix = [],
+    svc = [];
+  all.forEach(x => ([...FIXF, ...FIXF0].includes(x.f) && FIXK.includes(x.k) ? fix : svc).push(x));
+  if (!fix.length) return { fix, svc };
+  // подписи позиций; данные, на которых порядок или формы не считаются, — без номера формы
+  const ord = new Map(),
+    shp = new Map();
+  try {
+    orderedItems().forEach((e, k) => ord.set(e.i, k));
+    shapeList().forEach(sh => sh.items.forEach(e => shp.set(e.i, sh.no)));
+  } catch (e) {}
+  fix.forEach(x => {
+    const it = x.i && its[x.i - 1];
+    if (!isObj(it)) return;
+    let lb = '#' + x.i;
+    try {
+      lb = itemLabel(it) || lb;
+    } catch (e) {}
+    if ([...lb].length > 70) lb = [...lb].slice(0, 69).join('') + '…'; // старое название группы сверх пределов
+    x.lb = lb;
+    if (shp.has(x.i - 1)) x.sh = shp.get(x.i - 1);
+  });
+  const rank = x => (x.i ? 1 + (ord.has(x.i - 1) ? ord.get(x.i - 1) : x.i + its.length) : 0);
+  fix.sort((a, b) => rank(a) - rank(b));
+  return { fix, svc };
+}
+
 // файл шаблонов: старый формат — массив без версии; новый — { kind: 'templates', v, templates }.
 // Даты шаблонов — по решению 42 (tplDates: неверная дата → время импорта), здесь не проверяются
 function tplFileIssues(d) {
@@ -309,13 +354,17 @@ function numOk(v, lo, hi, int, old) {
 function issueText(x) {
   const f = t('rf_' + x.f),
     s = t('rk_' + x.k, { f, v: valShort(x.v), m: x.m });
-  const at = x.i
-    ? t('rAtItem', { n: x.i })
-    : x.g
-      ? t('rAtGroup', { n: valShort(x.g) })
-      : x.tp
-        ? t('rAtTpl', { n: valShort(x.tp) })
-        : '';
+  const at = x.lb
+    ? x.sh
+      ? t('rAtPos', { lb: x.lb, s: x.sh })
+      : x.lb
+    : x.i
+      ? t('rAtItem', { n: x.i })
+      : x.g
+        ? t('rAtGroup', { n: valShort(x.g) })
+        : x.tp
+          ? t('rAtTpl', { n: valShort(x.tp) })
+          : '';
   return at ? at + ': ' + s : s;
 }
 // несколько проблем одной строкой: первые n и «и ещё k»

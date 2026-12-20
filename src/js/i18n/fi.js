@@ -402,6 +402,7 @@ const UI_FI = {
   rk_min: '{f}: {v}, vähintään {m}',
   rk_len: '{f}: {v} merkkiä, enintään {m}',
   rk_bad: '{f}: virheellinen arvo "{v}"',
+  rk_zero: '{f}: {v} — oltava suurempi kuin 0',
   rk_unknown: 'tuntematon kenttä "{v}"',
   rk_none: '{f}: tiedot puuttuvat',
   rk_dup: '{f}: toistuu "{v}"',
@@ -409,6 +410,7 @@ const UI_FI = {
   rAtItem: 'rivi {n}',
   rAtGroup: 'ryhmä {n}',
   rAtTpl: 'malli "{n}"',
+  rAtPos: '{lb} (muoto {s})',
   rMore: 'ja {n} muuta',
   numBad: '"{v}" ei ole luku — edellinen arvo säilyy',
   maxSeg: 'Sivu 0–{n} mm, edellinen arvo säilyy',
@@ -439,6 +441,9 @@ const UI_FI = {
   pdfWarnH:
     'Tilauksessa on rajojen ulkopuolisia arvoja (vanhat tiedot). PDF:n voi luoda ja lähettää, mutta ”Avaa PDF:stä” ei hyväksy sitä. Syyt:',
   pdfWarnGo: 'Luo PDF',
+  docBadT: 'Asiakirjaa ei luotu: tilauksessa on virheellisiä arvoja',
+  docBadH: 'Korjaa ne Tilaus-välilehdellä — sen jälkeen PDF, kuva ja teksti voidaan luoda. Tietoja ei ole muutettu.',
+  docFix: 'Tilaukseen',
   tplWarnT: 'Tätä mallitiedostoa ei voi tuoda takaisin kokonaan',
   tplWarnH:
     'Kirjastossa on rajojen ulkopuolisia malleja (vanhat tiedot). Tiedoston voi tallentaa, mutta mallien tuonti ei hyväksy sitä. Syyt:',

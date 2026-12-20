@@ -83,11 +83,14 @@ async def cut(browser, url, check, xfail):
         check(warn in s['w'] and '≥' in s['ts'] and waste not in s['ts'] and s['tw'].strip() == '—' and '≥' in s['bar'],
               f'экран {lang}: «≥», предупреждение, общий отход скрыт', json.dumps(s, ensure_ascii=False)[:300])
     rows = s['rows']
-    # лист заказа строится (страницы PDF), ошибок нет
+    # лист заказа: здесь и старые значения (пустая длина, длина 40 000) — документ не строится, вместо страниц
+    # причины (решение 47); неполный раскрой на допустимых данных строится — smoke_pdf.py, сценарий 3
     await ev("location.hash='sheet'")
     await page.wait_for_timeout(2500)
     pg = await ev("document.querySelectorAll('#pages img').length")
-    check(pg >= 3, 'неполный раскрой: страницы листа заказа строятся', pg)
+    bad = await ev("(document.querySelector('#pages .docbad')||{}).textContent||''")
+    check(pg == 0 and '#4 (muoto 2): pituus: "" ei ole luku' in bad and '#5 (muoto 2): pituus: 40000' in bad,  # интерфейс к этому месту — на fi
+          'неполный раскрой со старыми значениями: лист не строится, в предпросмотре причины', f'стр. {pg}, {bad[-200:]!r}')
     check('ei mahdu levylle' in rows and 'ei voi jakaa' in rows and 'pituus puuttuu' in rows,
           'экран fi: у позиции — причина исключения', rows[:300])
     await ctx.close()

@@ -172,6 +172,23 @@ function warnFirst(issues, k, go) {
     'warn'
   );
 }
+/* перед документом (решение 47): значения, которые человек исправит сам, — документ не создаётся, панель с причинами
+   и «К заказу», без «Создать всё равно»; иначе служебные — предупреждение warnK (решение 44), без него — сразу go */
+function docGate(go, warnK) {
+  const d = docIssues();
+  if (d.fix.length) return docBlock(d.fix);
+  return warnK ? warnFirst(d.svc, warnK, go) : go();
+}
+function docBlock(fix) {
+  openBs(
+    'bsMenu',
+    t('docBadT'),
+    `<p class="hint">${esc(t('docBadH'))}</p><p class="warnt">${esc(issuesText(fix, 5))}</p>` +
+      `<div class="acts"><button class="btn pri" data-act="docFix" data-close="1">${esc(t('docFix'))}</button>` +
+      `<button class="btn" data-act="bsClose">${esc(t('close'))}</button></div>`,
+    'warn'
+  );
+}
 const menuHtml = items =>
   `<div class="menu">${items.map(([act, key, x]) => `<button class="btn" data-act="${act}" data-close="1"${x || ''}>${esc(t(key))}</button>`).join('')}</div>`;
 document.addEventListener('keydown', e => {
@@ -796,10 +813,13 @@ const A = {
     );
   },
   sendPdf() {
-    warnFirst(orderIssues(), 'pdfWarn', () => exportFile('pdf', canShareFiles()));
+    docGate(() => exportFile('pdf', canShareFiles()), 'pdfWarn');
   },
   pdf() {
-    warnFirst(orderIssues(), 'pdfWarn', () => exportFile('pdf'));
+    docGate(() => exportFile('pdf'), 'pdfWarn');
+  },
+  docFix() {
+    location.hash = 'order';
   },
   warnGo() {
     const go = warnGo;
@@ -807,7 +827,7 @@ const A = {
     if (go) go();
   },
   png() {
-    exportFile('png');
+    docGate(() => exportFile('png'));
   },
   tplExport() {
     const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib }));
@@ -829,10 +849,12 @@ const A = {
     storeReset();
   },
   copy() {
-    navigator.clipboard
-      .writeText(orderText())
-      .then(() => status(t('copied')))
-      .catch(() => status(t('copyFail')));
+    docGate(() =>
+      navigator.clipboard
+        .writeText(orderText())
+        .then(() => status(t('copied')))
+        .catch(() => status(t('copyFail')))
+    );
   },
 };
 document.addEventListener('click', e => {

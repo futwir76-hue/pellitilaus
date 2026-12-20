@@ -91,6 +91,7 @@ const NAMES_OUT = [
   'numOk',
   'issueText',
   'issuesText',
+  'docIssues',
   'valShort',
   'HEADK',
   'TXT',
@@ -112,7 +113,7 @@ const NAMES_OUT = [
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 // имена, которых может ещё не быть (новые функции под XFAIL): undefined вместо ReferenceError
-const NAMES_OPT = ['docIssues'];
+const NAMES_OPT = [];
 const M = new Function(
   code +
     `\nreturn {${NAMES_OUT.join(',')}, ${NAMES_OPT.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',')}};`
@@ -1774,7 +1775,8 @@ section('правила ввода и импорта (rules.js, этап 1.1, ш
   ok(M.issueText({ f: 'items', k: 'none' }) === 'позиций: нет данных', 'текст проблемы без значения — без «undefined»');
   ok(
     ['ru', 'en', 'fi'].every(
-      l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).filter(k => /^r[fk]_/.test(k)).length === 46
+      // 47: rk_zero — длина 0 перед документом (решение 47)
+      l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).filter(k => /^r[fk]_/.test(k)).length === 47
     ),
     'тексты проблем есть на трёх языках'
   );
@@ -2186,8 +2188,7 @@ section('запрет документов при исправимых знач�
    служебные (svc) — прежнее предупреждение решения 44. Сообщение называет позицию так, как её видно во вкладке
    «Заказ», и номер формы листа. */
 {
-  const B47 = 'решение 47: запрет документов ещё не сделан',
-    pa = P('angle'),
+  const pa = P('angle'),
     base = { prof: pa, len: 1000, qty: 1, t: 0.5 },
     fk = l => l.map(x => x.f + ':' + x.k + (x.i ? '@' + x.i : '')).join(',');
   S.lang = 'ru';
@@ -2206,15 +2207,14 @@ section('запрет документов при исправимых знач�
     ],
   };
   const before = JSON.stringify(S.order),
-    di = M.docIssues ? M.docIssues() : { fix: [], svc: [] },
+    di = M.docIssues(),
     tx = di.fix.map(x => M.issueText(x));
-  xfail(
+  ok(
     fk(di.fix) === 'qty:int@1,len:zero@2,note:len@3,len:none@6' && fk(di.svc) === 'field:unknown@4',
     'дробное количество, длина 0, длинное примечание, нет длины — исправить; неизвестное поле — служебное',
-    B47,
     [fk(di.fix), fk(di.svc)]
   );
-  xfail(
+  ok(
     tx.length === 4 &&
       tx[0].startsWith('A1V (форма 1): ') &&
       tx[0].includes('количество') &&
@@ -2222,22 +2222,20 @@ section('запрет документов при исправимых знач�
       tx[2].startsWith('#3 (форма 2): примечание: 250') &&
       tx[3].startsWith('#6 (форма 1): длина'),
     'сообщение: позиция как во вкладке «Заказ», номер формы, поле, значение',
-    B47,
     tx
   );
-  xfail(
+  ok(
     ['en', 'fi'].every(l => {
       S.lang = l;
       return di.fix.length && M.issueText(di.fix[1]).startsWith(l === 'fi' ? '#2 (muoto 1)' : '#2 (shape 1)');
     }),
-    'сообщение на en и fi',
-    B47
+    'сообщение на en и fi'
   );
   S.lang = 'ru';
   ok(JSON.stringify(S.order) === before, 'проверка перед документом ничего не меняет в заказе');
   S.order.items = [{ id: 'e1', ...base }];
-  const d0 = M.docIssues ? M.docIssues() : null;
-  xfail(d0 && !d0.fix.length && !d0.svc.length, 'заказ в пределах — ни запрета, ни предупреждения', B47, d0);
+  const d0 = M.docIssues();
+  ok(d0 && !d0.fix.length && !d0.svc.length, 'заказ в пределах — ни запрета, ни предупреждения', d0);
 }
 
 console.log(

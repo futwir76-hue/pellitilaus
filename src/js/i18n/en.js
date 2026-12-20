@@ -399,6 +399,7 @@ const UI_EN = {
   rk_min: '{f}: {v}, minimum {m}',
   rk_len: '{f}: {v} characters, maximum {m}',
   rk_bad: '{f}: invalid value "{v}"',
+  rk_zero: '{f}: {v} — must be greater than 0',
   rk_unknown: 'unknown field "{v}"',
   rk_none: '{f}: no data',
   rk_dup: '{f}: repeated "{v}"',
@@ -406,6 +407,7 @@ const UI_EN = {
   rAtItem: 'item {n}',
   rAtGroup: 'group {n}',
   rAtTpl: 'template "{n}"',
+  rAtPos: '{lb} (shape {s})',
   rMore: 'and {n} more',
   numBad: '"{v}" is not a number — previous value kept',
   maxSeg: 'Side — 0 to {n} mm, previous value kept',
@@ -436,6 +438,9 @@ const UI_EN = {
   pdfWarnH:
     'The order has values outside the limits (old data). You can still create and send the PDF, but “Open from PDF” will not accept it. Reasons:',
   pdfWarnGo: 'Create PDF',
+  docBadT: 'Document not created: the order has invalid values',
+  docBadH: 'Correct them on the Order tab — then the PDF, image and text can be created. Nothing has been changed.',
+  docFix: 'Go to order',
   tplWarnT: 'This template file cannot be fully imported back',
   tplWarnH:
     'The library has templates outside the limits (old data). You can still save the file, but template import will not accept it. Reasons:',

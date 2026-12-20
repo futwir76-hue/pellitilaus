@@ -1092,15 +1092,33 @@ async def rules(browser, url, check):
         check(after == before and not chips and tt and 'Добавлено шаблонов' not in tt, f'{tag}: {nm} — отказ, библиотека прежняя', repr(tt))
         await ctx.close()
 
-    # ---------- 9. предупреждение перед PDF и экспортом шаблонов (вариант Б) ----------
+    # ---------- 9. перед PDF: исправимые значения — запрет (решение 47), служебные — предупреждение (вариант Б) ----------
     tag = 'предупреждение'
 
     async def sheet(page):
         return await page.evaluate("""(()=>{const b=document.querySelector('#bsMenu');
           return b&&!b.hidden?document.querySelector('#bsMenuT').textContent+' | '+document.querySelector('#bsMenuB').textContent:''})()""")
 
+    async def has(page, a):
+        return await page.evaluate("a=>!!document.querySelector('#bsMenu:not([hidden]) [data-act='+a+']')", a)
+
     for act_ in ('pdf', 'sendPdf'):
+        # старое «шт» 2,5 — человек исправит сам: документа нет, «Создать всё равно» нет
         ctx, page = await page_with(data([item('a', 1000, qty=2.5)]))
+        await act(page, act_)
+        w = await sheet(page)
+        go, fx = await has(page, 'warnGo'), await has(page, 'docFix')
+        await page.wait_for_timeout(1500)
+        dl = await page.evaluate("window.__dl")
+        check(('2,5' in w or '2.5' in w) and '#1' in w and fx and not go and dl == 0,
+              f'{tag}: «{act_}» со старым «шт» 2,5 — документ не создаётся, причина и «К заказу», без «Создать»',
+              f'{w[-90:]!r}, скачиваний {dl}')
+        await tap(page, '#bsMenu [data-act="docFix"]')
+        hs = await page.evaluate("location.hash")
+        check(hs == '#order', f'{tag}: «К заказу» открывает вкладку «Заказ»', hs)
+        await ctx.close()
+        # служебное (неизвестное поле) — прежнее предупреждение: «Отмена» — без файла, «Создать» — файл
+        ctx, page = await page_with(data([item('a', 1000, zz=1)]))
         await act(page, act_)
         w = await sheet(page)
         await tap(page, '#bsMenu [data-act="bsClose"]')
@@ -1111,8 +1129,8 @@ async def rules(browser, url, check):
         await page.wait_for_timeout(4000)
         dl1 = await page.evaluate("window.__dl")
         stt = await page.evaluate("document.querySelector('#status').textContent+' '+document.querySelector('#toast').textContent")
-        check('PDF' in w and ('2,5' in w or '2.5' in w) and dl0 == 0 and (dl1 == 1 or act_ == 'sendPdf') and 'Готов' not in w,
-              f'{tag}: «{act_}» со старым «шт» 2,5 — панель с причиной; «Отмена» — без файла; «Создать» — файл',
+        check('PDF' in w and 'zz' in w and dl0 == 0 and (dl1 == 1 or act_ == 'sendPdf') and 'Готов' not in w,
+              f'{tag}: «{act_}» с неизвестным полем — панель с причиной; «Отмена» — без файла; «Создать» — файл',
               f'{w[-90:]!r}, скачиваний {dl0} → {dl1}, {stt[:60]!r}')
         await ctx.close()
     ctx, page = await page_with(data([item('a', 1000)]))

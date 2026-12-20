@@ -334,9 +334,10 @@ async def archive(browser, url, check, docs=None):
         m = re.search(rb'pellitilaus-data:v(\d+):([A-Za-z0-9_-]+)', open(path, 'rb').read())
         return json.loads(base64.urlsafe_b64decode(m.group(2) + b'=' * (-len(m.group(2)) % 4))) if m else None
 
-    async def make_pdf(raw, name):
-        """Настоящий PDF из основной версии (через «Скачать PDF»; старые значения — «Создать» в предупреждении)."""
-        ctx, page = await open_with(raw, '#sheet')
+    async def make_pdf(raw, name, base=''):
+        """Настоящий PDF через «Скачать PDF». Заказ со значениями сверх пределов (201 группа, название 63 знака) основная
+        версия в PDF не превращает (решение 47) — такие PDF делал прошлый выпуск, base = 'v/<прошлый>/'."""
+        ctx, page = await open_with(raw, base + '#sheet')
         async with page.expect_download(timeout=20000) as d:
             await page.evaluate("document.querySelector('#bLsMore').click()")
             await page.evaluate("document.querySelector('#bPdf').click()")
@@ -351,12 +352,25 @@ async def archive(browser, url, check, docs=None):
     lng = json.loads(D['обычный заказ'])
     lng['order']['groups'][1]['name'] = NAME63
     lng['order']['items'][1].update(g='g1', o=1)
-    P = {'201 группа': await make_pdf(D['201 группа и 63 знака'], 'big.pdf'),
+    # основная версия: старые значения — документ не создаётся (предпросмотр с причинами, «Скачать PDF» — панель)
+    ctx, page = await open_with(D['201 группа и 63 знака'], '#sheet')
+    await page.wait_for_timeout(500)
+    bad = await page.evaluate("(document.querySelector('#pages .docbad')||{}).textContent||''")
+    await page.evaluate("document.querySelector('#bLsMore').click()")
+    await page.evaluate("document.querySelector('#bPdf').click()")
+    await page.wait_for_timeout(800)
+    fx = await page.evaluate("!!document.querySelector('#bsMenu:not([hidden]) [data-act=docFix]')")
+    out = await page.evaluate("window.__out")
+    check('201' in bad and fx and not out['pdf'], 'основная версия: 201 группа и 63 знака — PDF не создаётся, причины и «К заказу»',
+          f'{bad[:80]!r} {out}')
+    await ctx.close()
+    old = f'v/{prev}/' if prev else ''
+    P = {'201 группа': await make_pdf(D['201 группа и 63 знака'], 'big.pdf', old),
          'обычный': await make_pdf(D['обычный заказ'], 'small.pdf'),
-         'длинное название': await make_pdf(json.dumps(lng), 'long.pdf')}
+         'длинное название': await make_pdf(json.dumps(lng), 'long.pdf', old)}
     pb = pdf_data(P['201 группа'])
-    check(pb and len(pb['order']['groups']) == 201 and pb['order']['groups'][-1]['name'] == NAME63
-          and pb['order']['items'][1]['g'] == 'g200', 'PDF из основной версии: 201 группа, позиция в последней группе')
+    check(prev and pb and len(pb['order']['groups']) == 201 and pb['order']['groups'][-1]['name'] == NAME63
+          and pb['order']['items'][1]['g'] == 'g200', f'PDF прошлого выпуска v{prev}: 201 группа, позиция в последней группе')
     bad_pdf = os.path.join(tmp, 'bad.pdf')
     open(bad_pdf, 'wb').write(b'%PDF-1.4 not an order')
     raw = D['обычный заказ']

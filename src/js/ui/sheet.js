@@ -11,6 +11,21 @@ async function renderSheet() {
   if ($('#v-sheet').hidden) return;
   const run = ++sheetRun,
     box = $('#pages');
+  // решение 47: значения, которые человек исправит сам, — страницы не строятся, вместо них причины и «К заказу»
+  // (старые страницы не остаются; после исправления лист строится при следующем открытии вкладки)
+  const fix = docIssues().fix;
+  if (fix.length) {
+    const n = 10,
+      li = fix.slice(0, n).map(x => `<li>${esc(issueText(x))}</li>`);
+    if (fix.length > n) li.push(`<li>${esc(t('rMore', { n: fix.length - n }))}</li>`);
+    box.innerHTML =
+      `<div class="docbad" role="alert"><h3>${esc(t('docBadT'))}</h3><p class="hint">${esc(t('docBadH'))}</p>` +
+      `<ul class="warnt">${li.join('')}</ul><button class="btn pri" data-act="docFix">${esc(t('docFix'))}</button></div>`;
+    LS.pages = 0;
+    renderLsTop();
+    renderBar();
+    return;
+  }
   box.innerHTML = `<p class="note">${esc(t('drawing'))}</p>`;
   try {
     const pages = await renderPages();

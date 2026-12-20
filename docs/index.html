@@ -356,6 +356,11 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 #v-sheet .status:empty{display:none}
 #v-sheet .pages{margin-top:12px}
 .pages img{cursor:zoom-in}
+.docbad{max-width:820px;display:grid;gap:10px;padding:14px;border:2px solid var(--paint);border-radius:8px;background:var(--soft)}
+.docbad h3{margin:0;font:700 18px "Fira Sans",Arial,sans-serif;color:var(--paint)}
+.docbad .hint{margin:0}
+.docbad ul{margin:0;padding-left:20px;display:grid;gap:4px;overflow-wrap:anywhere}
+.docbad .btn{justify-self:start}
 .pgfull{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);overflow:auto;cursor:zoom-out;padding:10px 0 40px}
 .pgfull img{display:block;width:min(1400px,200vw);max-width:none;margin:0 auto;background:#fff}
 @media(min-width:900px){.pgfull img{width:min(1400px,96vw)}}
@@ -1415,6 +1420,7 @@ const UI_RU = {
   rk_min: '{f}: {v}, минимум {m}',
   rk_len: '{f}: {v} знаков, максимум {m}',
   rk_bad: '{f}: неверное значение «{v}»',
+  rk_zero: '{f}: {v} — нужно больше 0',
   rk_unknown: 'неизвестное поле «{v}»',
   rk_none: '{f}: нет данных',
   rk_dup: '{f}: повтор «{v}»',
@@ -1422,6 +1428,7 @@ const UI_RU = {
   rAtItem: 'позиция {n}',
   rAtGroup: 'группа {n}',
   rAtTpl: 'шаблон «{n}»',
+  rAtPos: '{lb} (форма {s})',
   rMore: 'и ещё {n}',
   numBad: '«{v}» — не число, оставлено прежнее',
   maxSeg: 'Сторона — от 0 до {n} мм, оставлено прежнее',
@@ -1453,6 +1460,9 @@ const UI_RU = {
   pdfWarnH:
     'В заказе есть значения вне пределов (старые данные). PDF можно создать и отправить, но «Открыть из PDF» его не примет. Причины:',
   pdfWarnGo: 'Создать PDF',
+  docBadT: 'Документ не создан: в заказе недопустимые значения',
+  docBadH: 'Исправьте их во вкладке «Заказ» — после этого PDF, картинка и текст создадутся. Данные не изменены.',
+  docFix: 'К заказу',
   tplWarnT: 'Этот файл шаблонов не удастся полностью открыть обратно',
   tplWarnH:
     'В библиотеке есть шаблоны вне пределов (старые данные). Файл можно сохранить, но импорт шаблонов его не примет. Причины:',
@@ -1971,6 +1981,7 @@ const UI_EN = {
   rk_min: '{f}: {v}, minimum {m}',
   rk_len: '{f}: {v} characters, maximum {m}',
   rk_bad: '{f}: invalid value "{v}"',
+  rk_zero: '{f}: {v} — must be greater than 0',
   rk_unknown: 'unknown field "{v}"',
   rk_none: '{f}: no data',
   rk_dup: '{f}: repeated "{v}"',
@@ -1978,6 +1989,7 @@ const UI_EN = {
   rAtItem: 'item {n}',
   rAtGroup: 'group {n}',
   rAtTpl: 'template "{n}"',
+  rAtPos: '{lb} (shape {s})',
   rMore: 'and {n} more',
   numBad: '"{v}" is not a number — previous value kept',
   maxSeg: 'Side — 0 to {n} mm, previous value kept',
@@ -2008,6 +2020,9 @@ const UI_EN = {
   pdfWarnH:
     'The order has values outside the limits (old data). You can still create and send the PDF, but “Open from PDF” will not accept it. Reasons:',
   pdfWarnGo: 'Create PDF',
+  docBadT: 'Document not created: the order has invalid values',
+  docBadH: 'Correct them on the Order tab — then the PDF, image and text can be created. Nothing has been changed.',
+  docFix: 'Go to order',
   tplWarnT: 'This template file cannot be fully imported back',
   tplWarnH:
     'The library has templates outside the limits (old data). You can still save the file, but template import will not accept it. Reasons:',
@@ -2529,6 +2544,7 @@ const UI_FI = {
   rk_min: '{f}: {v}, vähintään {m}',
   rk_len: '{f}: {v} merkkiä, enintään {m}',
   rk_bad: '{f}: virheellinen arvo "{v}"',
+  rk_zero: '{f}: {v} — oltava suurempi kuin 0',
   rk_unknown: 'tuntematon kenttä "{v}"',
   rk_none: '{f}: tiedot puuttuvat',
   rk_dup: '{f}: toistuu "{v}"',
@@ -2536,6 +2552,7 @@ const UI_FI = {
   rAtItem: 'rivi {n}',
   rAtGroup: 'ryhmä {n}',
   rAtTpl: 'malli "{n}"',
+  rAtPos: '{lb} (muoto {s})',
   rMore: 'ja {n} muuta',
   numBad: '"{v}" ei ole luku — edellinen arvo säilyy',
   maxSeg: 'Sivu 0–{n} mm, edellinen arvo säilyy',
@@ -2566,6 +2583,9 @@ const UI_FI = {
   pdfWarnH:
     'Tilauksessa on rajojen ulkopuolisia arvoja (vanhat tiedot). PDF:n voi luoda ja lähettää, mutta ”Avaa PDF:stä” ei hyväksy sitä. Syyt:',
   pdfWarnGo: 'Luo PDF',
+  docBadT: 'Asiakirjaa ei luotu: tilauksessa on virheellisiä arvoja',
+  docBadH: 'Korjaa ne Tilaus-välilehdellä — sen jälkeen PDF, kuva ja teksti voidaan luoda. Tietoja ei ole muutettu.',
+  docFix: 'Tilaukseen',
   tplWarnT: 'Tätä mallitiedostoa ei voi tuoda takaisin kokonaan',
   tplWarnH:
     'Kirjastossa on rajojen ulkopuolisia malleja (vanhat tiedot). Tiedoston voi tallentaa, mutta mallien tuonti ei hyväksy sitä. Syyt:',
@@ -5044,6 +5064,51 @@ const orderIssues = () =>
     DATA_V
   );
 
+/* Перед документом (решение 47): проблемы orderIssues() делятся на fix — значения, которые человек исправит сам
+   (количество, длина, толщина, тексты, стороны и углы, номер в группе, число позиций и групп): PDF, отправка,
+   картинка и текст не создаются, пока они есть; svc — служебные (id, даты, неизвестные поля, разметка профиля),
+   их через интерфейс не исправить: прежнее предупреждение решения 44. Длину 0 и позицию без длины импорт принимает
+   (старые PDF открываются), но документ без длины не создаётся. Заказ не меняется.
+   У проблемы позиции lb — как её видно во вкладке «Заказ» (метка группы или #номер), sh — номер формы листа;
+   fix — по порядку позиций листа, сначала заказ и группы. */
+const FIXF = ['len', 'qty', 't', 'color', 'note', 'mat', 'parts', 'o', 'seg', 'segs', 'ang', 'name', 'head', 'ov'];
+const FIXF0 = ['gname', 'gcode', 'groups', 'items']; // заказ и группы
+const FIXK = ['num', 'int', 'max', 'min', 'len', 'zero', 'none'];
+function docIssues() {
+  const all = orderIssues(),
+    its = S.order.items;
+  its.forEach((it, k) => {
+    if (!isObj(it) || all.some(x => x.i === k + 1 && x.f === 'len')) return;
+    if (isNone(it.len)) all.push({ f: 'len', k: 'none', i: k + 1 });
+    else if (strictNum(it.len) === 0) all.push({ f: 'len', k: 'zero', v: 0, i: k + 1 });
+  });
+  const fix = [],
+    svc = [];
+  all.forEach(x => ([...FIXF, ...FIXF0].includes(x.f) && FIXK.includes(x.k) ? fix : svc).push(x));
+  if (!fix.length) return { fix, svc };
+  // подписи позиций; данные, на которых порядок или формы не считаются, — без номера формы
+  const ord = new Map(),
+    shp = new Map();
+  try {
+    orderedItems().forEach((e, k) => ord.set(e.i, k));
+    shapeList().forEach(sh => sh.items.forEach(e => shp.set(e.i, sh.no)));
+  } catch (e) {}
+  fix.forEach(x => {
+    const it = x.i && its[x.i - 1];
+    if (!isObj(it)) return;
+    let lb = '#' + x.i;
+    try {
+      lb = itemLabel(it) || lb;
+    } catch (e) {}
+    if ([...lb].length > 70) lb = [...lb].slice(0, 69).join('') + '…'; // старое название группы сверх пределов
+    x.lb = lb;
+    if (shp.has(x.i - 1)) x.sh = shp.get(x.i - 1);
+  });
+  const rank = x => (x.i ? 1 + (ord.has(x.i - 1) ? ord.get(x.i - 1) : x.i + its.length) : 0);
+  fix.sort((a, b) => rank(a) - rank(b));
+  return { fix, svc };
+}
+
 // файл шаблонов: старый формат — массив без версии; новый — { kind: 'templates', v, templates }.
 // Даты шаблонов — по решению 42 (tplDates: неверная дата → время импорта), здесь не проверяются
 function tplFileIssues(d) {
@@ -5114,13 +5179,17 @@ function numOk(v, lo, hi, int, old) {
 function issueText(x) {
   const f = t('rf_' + x.f),
     s = t('rk_' + x.k, { f, v: valShort(x.v), m: x.m });
-  const at = x.i
-    ? t('rAtItem', { n: x.i })
-    : x.g
-      ? t('rAtGroup', { n: valShort(x.g) })
-      : x.tp
-        ? t('rAtTpl', { n: valShort(x.tp) })
-        : '';
+  const at = x.lb
+    ? x.sh
+      ? t('rAtPos', { lb: x.lb, s: x.sh })
+      : x.lb
+    : x.i
+      ? t('rAtItem', { n: x.i })
+      : x.g
+        ? t('rAtGroup', { n: valShort(x.g) })
+        : x.tp
+          ? t('rAtTpl', { n: valShort(x.tp) })
+          : '';
   return at ? at + ': ' + s : s;
 }
 // несколько проблем одной строкой: первые n и «и ещё k»
@@ -6486,6 +6555,21 @@ async function renderSheet() {
   if ($('#v-sheet').hidden) return;
   const run = ++sheetRun,
     box = $('#pages');
+  // решение 47: значения, которые человек исправит сам, — страницы не строятся, вместо них причины и «К заказу»
+  // (старые страницы не остаются; после исправления лист строится при следующем открытии вкладки)
+  const fix = docIssues().fix;
+  if (fix.length) {
+    const n = 10,
+      li = fix.slice(0, n).map(x => `<li>${esc(issueText(x))}</li>`);
+    if (fix.length > n) li.push(`<li>${esc(t('rMore', { n: fix.length - n }))}</li>`);
+    box.innerHTML =
+      `<div class="docbad" role="alert"><h3>${esc(t('docBadT'))}</h3><p class="hint">${esc(t('docBadH'))}</p>` +
+      `<ul class="warnt">${li.join('')}</ul><button class="btn pri" data-act="docFix">${esc(t('docFix'))}</button></div>`;
+    LS.pages = 0;
+    renderLsTop();
+    renderBar();
+    return;
+  }
   box.innerHTML = `<p class="note">${esc(t('drawing'))}</p>`;
   try {
     const pages = await renderPages();
@@ -6714,6 +6798,23 @@ function warnFirst(issues, k, go) {
     `<p class="hint">${esc(t(k + 'H'))}</p><p class="warnt">${esc(issuesText(issues, 5))}</p>` +
       `<div class="acts"><button class="btn pri" data-act="warnGo" data-close="1">${esc(t(k + 'Go'))}</button>` +
       `<button class="btn" data-act="bsClose">${esc(t('cancel'))}</button></div>`,
+    'warn'
+  );
+}
+/* перед документом (решение 47): значения, которые человек исправит сам, — документ не создаётся, панель с причинами
+   и «К заказу», без «Создать всё равно»; иначе служебные — предупреждение warnK (решение 44), без него — сразу go */
+function docGate(go, warnK) {
+  const d = docIssues();
+  if (d.fix.length) return docBlock(d.fix);
+  return warnK ? warnFirst(d.svc, warnK, go) : go();
+}
+function docBlock(fix) {
+  openBs(
+    'bsMenu',
+    t('docBadT'),
+    `<p class="hint">${esc(t('docBadH'))}</p><p class="warnt">${esc(issuesText(fix, 5))}</p>` +
+      `<div class="acts"><button class="btn pri" data-act="docFix" data-close="1">${esc(t('docFix'))}</button>` +
+      `<button class="btn" data-act="bsClose">${esc(t('close'))}</button></div>`,
     'warn'
   );
 }
@@ -7341,10 +7442,13 @@ const A = {
     );
   },
   sendPdf() {
-    warnFirst(orderIssues(), 'pdfWarn', () => exportFile('pdf', canShareFiles()));
+    docGate(() => exportFile('pdf', canShareFiles()), 'pdfWarn');
   },
   pdf() {
-    warnFirst(orderIssues(), 'pdfWarn', () => exportFile('pdf'));
+    docGate(() => exportFile('pdf'), 'pdfWarn');
+  },
+  docFix() {
+    location.hash = 'order';
   },
   warnGo() {
     const go = warnGo;
@@ -7352,7 +7456,7 @@ const A = {
     if (go) go();
   },
   png() {
-    exportFile('png');
+    docGate(() => exportFile('png'));
   },
   tplExport() {
     const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib }));
@@ -7374,10 +7478,12 @@ const A = {
     storeReset();
   },
   copy() {
-    navigator.clipboard
-      .writeText(orderText())
-      .then(() => status(t('copied')))
-      .catch(() => status(t('copyFail')));
+    docGate(() =>
+      navigator.clipboard
+        .writeText(orderText())
+        .then(() => status(t('copied')))
+        .catch(() => status(t('copyFail')))
+    );
   },
 };
 document.addEventListener('click', e => {
@@ -8044,6 +8150,8 @@ const INK = '#121518',
   MUTE = '#5a6065';
 /* Страницы A4 (1240 × 1754): сначала раскладка (laySheet, sheetlay.js), затем рисование по её координатам */
 async function renderPages() {
+  // решение 47: на значениях, которые человек исправит сам, документ не строится (кнопки и предпросмотр проверяют раньше)
+  if (docIssues().fix.length) throw new Error('docIssues');
   try {
     await Promise.all([
       document.fonts.load('700 40px "Fira Sans Condensed"', 'AÄЖ'),

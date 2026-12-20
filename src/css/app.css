@@ -335,6 +335,11 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 #v-sheet .status:empty{display:none}
 #v-sheet .pages{margin-top:12px}
 .pages img{cursor:zoom-in}
+.docbad{max-width:820px;display:grid;gap:10px;padding:14px;border:2px solid var(--paint);border-radius:8px;background:var(--soft)}
+.docbad h3{margin:0;font:700 18px "Fira Sans",Arial,sans-serif;color:var(--paint)}
+.docbad .hint{margin:0}
+.docbad ul{margin:0;padding-left:20px;display:grid;gap:4px;overflow-wrap:anywhere}
+.docbad .btn{justify-self:start}
 .pgfull{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);overflow:auto;cursor:zoom-out;padding:10px 0 40px}
 .pgfull img{display:block;width:min(1400px,200vw);max-width:none;margin:0 auto;background:#fff}
 @media(min-width:900px){.pgfull img{width:min(1400px,96vw)}}

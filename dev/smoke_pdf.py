@@ -396,17 +396,16 @@ async def pdf_layout(browser, url, check, xfail):
 
     # 7) старые данные вне пределов (критерий 30, решение 47): тексты в тысячи знаков, сторона 5000 — документ не
     # создаётся: вместо страниц — причины, без зависания; данные не изменены
-    B47 = 'решение 47: запрет документов при исправимых значениях ещё не сделан'
     long_ = 'Erittäin pitkä vanha huomautus ilman rajoja. ' * 120 + 'Q' * 3000
     its = [item('o1', 2000, prof={**sp, 'name': 'Nimi ' * 300, 'segs': [5000, 50]}, note=long_, color='V' * 600, g='gz', o=1),
            item('o2', 2400, note='lyhyt')]
     raw = order(its, [grp('gz', 'G' * 900, 'Z', 'plain')], {'note': long_, 'client': 'A' * 2000})
     ctx, page, pages, ms, tx, errors = await render(browser, url, raw)
     bad = await page.evaluate("(document.querySelector('#pages .docbad')||{}).innerText||''")
-    xfail(bad and not pages and not errors, len(pages) > 0 and not bad,
-          'старые данные вне пределов: страницы не строятся, вместо них — причины', B47, f'стр. {len(pages)}, {ms:.0f} мс')
+    check(bad and not pages and not errors,
+          'старые данные вне пределов: страницы не строятся, вместо них — причины', f'стр. {len(pages)}, {ms:.0f} мс')
     check(ms < 10000, 'старые данные вне пределов: без зависания (< 10 с)', f'{ms:.0f} мс')
-    xfail('Z 1' in bad and len(bad) < 3000, not bad, 'старые данные: в причинах позиция, огромные значения — не целиком', B47,
+    check('Z 1' in bad and len(bad) < 3000, 'старые данные: в причинах позиция, огромные значения — не целиком',
           bad[:120])
     st0 = await page.evaluate("k=>localStorage.getItem(k)", KEY)
     for a in ('pdf', 'sendPdf', 'png', 'copy'):
@@ -464,14 +463,13 @@ async def pdf_layout(browser, url, check, xfail):
 
     # 11) решение 47: исправимые значения (дробное количество, длина 0, примечание 250) — предпросмотр не строится,
     # PDF, отправка, картинка и текст не создаются; «Создать всё равно» нет; заказ не меняется
-    B47 = 'решение 47: запрет документов при исправимых значениях ещё не сделан'
     its = [item('d1', 2000, qty=2.5, g='ga', o=1, side='V'), item('d2', 0), item('d3', 1500, note='n' * 250), item('d4', 1200)]
     raw = order(its, [grp('ga', 'Ikkunat', 'A')])
     ctx, page, pages, ms, tx, errors = await render(browser, url, raw)
     bad = await page.evaluate("(document.querySelector('#pages .docbad')||{}).innerText||''")
     want = ('A1V (форма 1)', 'количество', '2.5', '#2 (форма 1)', 'длина', '#3 (форма 1)', 'примечание: 250', 'максимум 200')
-    xfail(bad and not pages and all(w in bad for w in want), len(pages) > 0 and not bad,
-          'запрет: предпросмотр не строится — позиция, номер формы, поле, значение, предел', B47, bad[:200] or f'стр. {len(pages)}')
+    check(bad and not pages and all(w in bad for w in want),
+          'запрет: предпросмотр не строится — позиция, номер формы, поле, значение, предел', bad[:200] or f'стр. {len(pages)}')
     st0 = await page.evaluate("k=>localStorage.getItem(k)", KEY)
     for a in ('pdf', 'sendPdf', 'png', 'copy'):
         n0 = len(DL[id(page)])
@@ -479,8 +477,8 @@ async def pdf_layout(browser, url, check, xfail):
         await menu(page, a)
         pn = await panel(page)
         made = len(DL[id(page)]) > n0 or await page.evaluate("window.__ft.length>0||window.__clip.length>0")
-        xfail(pn['fix'] and not pn['go'] and not made and 'A1V (форма 1)' in pn['text'], pn['go'] or made,
-              f'запрет «{a}»: панель с причинами и «К заказу», без «Создать всё равно», файл и текст не созданы', B47,
+        check(pn['fix'] and not pn['go'] and not made and 'A1V (форма 1)' in pn['text'],
+              f'запрет «{a}»: панель с причинами и «К заказу», без «Создать всё равно», файл и текст не созданы',
               pn['text'][:80])
         await page.keyboard.press('Escape')
         await page.wait_for_timeout(200)
@@ -492,14 +490,14 @@ async def pdf_layout(browser, url, check, xfail):
     fx = await page.evaluate("(()=>{const b=document.querySelector('#pages [data-act=docFix]');if(b)b.click();return !!b})()")
     await page.wait_for_timeout(300)
     hs = await page.evaluate("location.hash")
-    xfail(fx and hs == '#order', not fx, 'запрет: «К заказу» в предпросмотре открывает вкладку «Заказ»', B47, hs)
+    check(fx and hs == '#order', 'запрет: «К заказу» в предпросмотре открывает вкладку «Заказ»', hs)
     check(not errors, 'запрет: без ошибок в консоли', errors[:2])
     await ctx.close()
 
     # 12) исправление без перезагрузки: 2,5 шт → «+» (3) → лист строится, PDF создаётся
     raw = order([item('r1', 2000, qty=2.5, g='ga', o=1, side='V'), item('r2', 1200)], [grp('ga', 'Ikkunat', 'A')])
     ctx, page, pages, ms, tx, errors = await render(browser, url, raw)
-    xfail(not pages, len(pages) > 0, 'исправление: до исправления страницы не строятся', B47)
+    check(not pages, 'исправление: до исправления страницы не строятся')
     await page.evaluate("location.hash='order'")
     await page.wait_for_timeout(300)
     await page.evaluate("""([n,d])=>{const b=document.createElement('button');b.dataset.act=n;

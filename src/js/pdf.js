@@ -297,6 +297,8 @@ const INK = '#121518',
   MUTE = '#5a6065';
 /* Страницы A4 (1240 × 1754): сначала раскладка (laySheet, sheetlay.js), затем рисование по её координатам */
 async function renderPages() {
+  // решение 47: на значениях, которые человек исправит сам, документ не строится (кнопки и предпросмотр проверяют раньше)
+  if (docIssues().fix.length) throw new Error('docIssues');
   try {
     await Promise.all([
       document.fonts.load('700 40px "Fira Sans Condensed"', 'AÄЖ'),
