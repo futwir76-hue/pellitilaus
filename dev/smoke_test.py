@@ -12,6 +12,8 @@ PDF с зашитым заказом и обратную загрузку, ра�
 правила ввода (dev/smoke_rules.py): строгие числа, длинный текст, пределы 500 / 99999, копия проёма, отсутствующая группа.
 архивы в подвале (dev/smoke_archive.py): «Старый вид (1.x)» не пишет в pellitilaus.v1, PDF при неполном заказе, откат 2.1.4.
 полнота раскроя (dev/smoke_cut.py): исключённые детали с причинами, «≥», отход, дробное количество — в тексте и на экране.
+компоновка листа заказа (dev/smoke_pdf.py): ничего производственного не обрезано, подвал и поля, «Sivu X/N», плитки, сводка,
+продолжения, неполный раскрой и исключённые в PDF.
 
 Нужно: pip install playwright, браузер Chrome/Chromium
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
@@ -23,6 +25,7 @@ from smoke_footer import footer
 from smoke_rules import rules
 from smoke_archive import archive
 from smoke_cut import cut
+from smoke_pdf import pdf_layout
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -660,6 +663,7 @@ async def run(url):
         await rules(browser, url, check)  # правила ввода (2.1.5): dev/smoke_rules.py
         await archive(browser, url, check)  # архивы в подвале, «только просмотр» 1.x (2.1.5): dev/smoke_archive.py
         await cut(browser, url, check, xfail)  # полнота раскроя в тексте и на экране (2.1.6): dev/smoke_cut.py
+        await pdf_layout(browser, url, check, xfail)  # компоновка листа заказа (2.1.6): dev/smoke_pdf.py
         await browser.close()
 
 
