@@ -1046,9 +1046,7 @@ section('раскрой: полнота (решение 46, блок 1)');
 
 section('раскрой: замечания аудита блока 1 (Codex)');
 {
-  const BUG1 = 'аудит блока 1: одинаковый id позиций склеивает итог',
-    BUG2 = 'аудит блока 1: кэш раскроя после повторного открытия — «muoto undefined»',
-    BUG4 = 'аудит блока 1: дробное количество показано округлённым до 3 знаков';
+  const BUG4 = 'аудит блока 1: дробное количество показано округлённым до 3 знаков';
   const wide = { segs: [1300], bends: [], paint: 1, rot: 0 },
     clone = o => JSON.parse(JSON.stringify(o));
   const W = (id, len, x = {}) => ({
@@ -1097,12 +1095,16 @@ section('раскрой: замечания аудита блока 1 (Codex)');
   S.order = { items: clone(S.order.items) };
   ns = M.nestOrder();
   const e2 = M.exclLines(ns, 'fi');
-  xfail(
+  ok(
     e1.length === 1 && eq(e1, e2) && /^#1 — muoto 1 · /.test(e2[0]) && ns.excl[0].it === S.order.items[0],
     '№2: тот же заказ новыми объектами — «muoto 1», не «undefined»; итог ссылается на текущие позиции',
-    BUG2,
     [e1, e2]
   );
+  // тот же массив, позиция заменена копией — кэш тоже не годится; те же объекты — годится
+  const ns2 = M.nestOrder();
+  S.order.items[1] = clone([S.order.items[1]])[0];
+  const ns3 = M.nestOrder();
+  ok(ns2 === ns && ns3 !== ns && ns3.st[1].it === S.order.items[1], '№2: кэш раскроя — по тем же объектам позиций');
   // №4: количество как сохранено, без округления до 3 знаков; раскрой — Math.round, как раньше
   const vals = [
     [0.4999, '0,4999', 0],

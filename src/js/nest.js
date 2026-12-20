@@ -135,11 +135,19 @@ function nestPack(pcs, SL, SS) {
 /* весь раскрой: sheets — [{no, mat, color, t, dir: 'L' (полосы вдоль длинной стороны) | 'W', SL, SS, strips, area}],
    waste — отход, % от площади листов; st[i] — итог позиции S.order.items[i] (nestPieces), в нём nos — номера её
    листов; excl — позиции с неразложенными деталями, в порядке заказа; pcs / placed — всего физических деталей и
-   разложено; full — раскрой полный (excl пуст). Кэш — пока заказ и лист те же. */
-let nestCache = { k: '', v: null };
+   разложено; full — раскрой полный (excl пуст). Кэш — пока заказ и лист те же, причём те же объекты позиций:
+   итог ссылается на позиции (it), а заказ из файла или PDF приходит новыми объектами с тем же содержимым. */
+let nestCache = { k: '', v: null, its: [] };
 function nestOrder() {
-  const ck = JSON.stringify([S.order.items, S.order.groups || [], S.sheet]);
-  if (nestCache.k === ck && nestCache.v) return nestCache.v;
+  const its = S.order.items,
+    ck = JSON.stringify([its, S.order.groups || [], S.sheet]);
+  if (
+    nestCache.k === ck &&
+    nestCache.v &&
+    nestCache.its.length === its.length &&
+    nestCache.its.every((x, i) => x === its[i])
+  )
+    return nestCache.v;
   const W = shW(),
     Lg = shL(),
     A = Math.max(W, Lg),
@@ -191,7 +199,7 @@ function nestOrder() {
   out.full = !out.excl.length;
   const tot = out.sheets.length * W * Lg;
   out.waste = tot > 0 ? Math.max(0, (1 - out.used / tot) * 100) : 0;
-  nestCache = { k: ck, v: out };
+  nestCache = { k: ck, v: out, its: its.slice() };
   return out;
 }
 // номера листов списком с диапазонами: 1–3, 5
