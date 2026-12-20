@@ -12,7 +12,7 @@ python3 build.py && python3 dev/smoke_cut.py
 листы и отход как в 2.1.5 (критерий 10). Предупреждение на экране видно и не перекрыто: 390 px и 1280 px, ru/en/fi,
 светлая и тёмная тема. Все данные вымышленные.
 """
-import asyncio, json, os, sys
+import asyncio, json, os, sys, tempfile
 
 from smoke_safety import KEY, T0, VIS, data, item
 
@@ -127,7 +127,116 @@ async def cut(browser, url, check, xfail):
           'экран: дробное количество как сохранено, пометка округления, частичное включение', rows[-400:])
     await ctx.close()
 
-    # 3) seed.json — листы и отход как в 2.1.5 (критерий 10), раскрой полный
+    # 3) замечания аудита блока 1 (Codex): одинаковый id, повторное открытие PDF, ручной ввод количества, 0,4999
+    A1 = 'аудит блока 1: одинаковый id позиций склеивает итог'
+    A2 = 'аудит блока 1: кэш раскроя после повторного открытия — «muoto undefined»'
+    A3 = 'аудит блока 1: причины у строк не обновляются при вводе количества и размера листа'
+    A4 = 'аудит блока 1: дробное количество показано округлённым до 3 знаков'
+    ctx, page = await page_with(data([wide(2000, 'x'), wide(1000, 'x')]))
+    ev = page.evaluate
+    tx = await ev("orderText()")
+    ex = tx.split('== Ei mukana leikkauskaavassa ==')[1].strip().split('\n')[0] if 'Ei mukana' in tx else ''
+    await ev("location.hash='order'")
+    await page.wait_for_timeout(300)
+    s = await ev("""()=>({w:document.querySelector('#cutWarn').hidden?'':document.querySelector('#cutWarn').textContent,
+      o:[...document.querySelectorAll('#rows .osub')].map(e=>e.textContent)})""")
+    xfail(ex.startswith('#1 — muoto 1 · Leveä: ') and '× 2000 mm' in ex and 'Раскрой неполный' in s['w'] and
+          'не помещается на лист' in s['o'][0] and 'не помещается' not in s['o'][1], not ex,
+          '№1: одинаковый id — неполный раскрой виден в тексте и на экране, причина у первой позиции', A1,
+          json.dumps([ex, s], ensure_ascii=False)[:300])
+    await ctx.close()
+    two = data([item('x', 1000, color='RAL 1'), item('x', 1000, color='RAL 2')])
+    ctx, page = await page_with(two)
+    lv = [l.strip() for l in (await page.evaluate("orderText()")).split('\n') if l.strip().startswith('Levyt 1250')]
+    xfail(lv == ['Levyt 1250×2500: nro 1 (ks. leikkauskaava)', 'Levyt 1250×2500: nro 2 (ks. leikkauskaava)'],
+          lv == ['Levyt 1250×2500: nro 1–2 (ks. leikkauskaava)'] * 2,
+          '№1: одинаковый id в разных формах — у каждой формы свои номера листов', A1, lv)
+    await ctx.close()
+
+    # №2: свой PDF, открыть его дважды подряд — перечень исключённых с номером формы
+    ctx, page = await page_with(data([wide(2000, 'a'), wide(1000, 'b')]))
+    await page.evaluate("location.hash='sheet'")
+    await page.wait_for_timeout(1500)
+    async with page.expect_download() as dl:
+        await page.click('#bLsMore')
+        await page.click('#bPdf')
+    pdf = os.path.join(tempfile.mkdtemp(), 'reopen.pdf')
+    await (await dl.value).save_as(pdf)
+    got = []
+    for _ in range(2):
+        await page.set_input_files('#pdfFile', pdf)
+        await page.wait_for_timeout(600)
+        t2 = await page.evaluate("orderText()")
+        got.append(next((l for l in t2.split('\n') if l.startswith('#1 — muoto') and ' · Leveä: ' in l), ''))
+    xfail(all(g.startswith('#1 — muoto 1 · Leveä') for g in got) and len(got) == 2, 'muoto undefined' in got[1],
+          '№2: свой PDF открыт дважды — «muoto 1» в перечне исключённых', A2, got)
+    await ctx.close()
+
+    # №3: ручной ввод количества — причины у всех затронутых строк, фокус и курсор на месте
+    sm = {'key': '', 'name': '', 'segs': [100], 'bends': [], 'paint': 1, 'rot': 0}
+    ctx, page = await page_with(data([item(f's{k}', 100, qty=999 if k < 5 else 6, prof=sm) for k in range(6)]))
+    ev = page.evaluate
+    await ev("location.hash='order'")
+    await page.wait_for_timeout(300)
+    SUB = "i=>document.querySelectorAll('#rows .osub')[i].textContent"
+    STATE = """i=>{const a=document.activeElement;return {f:a&&a.dataset.q,v:a&&a.value,c:a&&a.selectionStart,
+      w:!document.querySelector('#cutWarn').hidden,t:document.querySelector('#tot .big:last-child')&&[...document.querySelectorAll('#tot .big')].pop().textContent}}"""
+    p0 = await ev(SUB, 5)
+    check('в раскрое 5 из 6 дет.: сверх предела 5000 деталей' in p0, '№3: исходно у 6-й позиции «в раскрое 5 из 6»', p0)
+
+    async def qty_type(i, txt):
+        await page.click(f'#rows .ohit[data-i="{i}"]')
+        await page.wait_for_timeout(150)
+        await page.click(f'#rows input[data-q="{i}"]')
+        await page.keyboard.press('Control+A')
+        await page.keyboard.type(txt, delay=30)
+        await page.wait_for_timeout(150)
+
+    await qty_type(5, '5')
+    a, st1 = await ev(SUB, 5), await ev(STATE, 5)
+    await page.keyboard.press('Backspace')
+    await page.keyboard.type('6', delay=30)
+    await page.wait_for_timeout(150)
+    b, st2 = await ev(SUB, 5), await ev(STATE, 5)
+    xfail('в раскрое' not in a and not st1['w'] and st1['f'] == '5' and st1['v'] == '5' and st1['c'] == 1 and
+          'в раскрое 5 из 6 дет.: сверх предела 5000 деталей' in b and st2['w'] and st2['f'] == '5' and st2['v'] == '6',
+          'в раскрое' in a, '№3: ввод 6 → 5 → 6 в поле строки — причина обновляется, фокус и курсор в поле', A3,
+          json.dumps([a, st1, b, st2], ensure_ascii=False)[:300])
+    await qty_type(0, '998')
+    c, st3 = await ev(SUB, 5), await ev(STATE, 0)
+    xfail('в раскрое' not in c and not st3['w'] and st3['f'] == '0' and st3['v'] == '998',
+          'в раскрое' in c, '№3: ввод 998 в первой позиции — предупреждение у 6-й снято', A3,
+          json.dumps([c, st3], ensure_ascii=False)[:300])
+    # размер листа (поле в панели «В заказ» на «Профиле») — строки «Заказа» тоже обновляются
+    await ev("location.hash='profile'")
+    await page.wait_for_timeout(200)
+    await page.click('#bToOrder')
+    if not await ev("document.querySelector('#iMore').open"):
+        await page.click('#iMore > summary')
+    await page.fill('#shW', '90')
+    await page.wait_for_timeout(200)
+    d = await ev(SUB, 0)
+    await page.fill('#shW', '1250')
+    await page.wait_for_timeout(200)
+    e = await ev(SUB, 0)
+    xfail('не помещается на лист' in d and 'не помещается' not in e, 'не помещается' not in d,
+          '№3: ширина листа 90 → у позиций «не помещается», 1250 → снято', A3, [d, e])
+    await ctx.close()
+
+    # №4: 0,4999 и соседние с границей округления значения — на экране и в тексте как сохранены
+    ctx, page = await page_with(data([item('q1', 1000, qty=0.4999), item('q2', 1000, qty=2.4999), item('q3', 1000, qty=2.5001)]))
+    ev = page.evaluate
+    tx = await ev("orderText()")
+    await ev("location.hash='order'")
+    await page.wait_for_timeout(300)
+    rows = await ev("document.querySelector('#rows').innerText")
+    xfail('0,4999 kpl (pyör. 0) — määrä alle 0,5' in tx and '2,4999 kpl (pyör. 2)' in tx and '2,5001 kpl (pyör. 3)' in tx
+          and '× 0,4999 шт' in rows and '× 2,4999 шт' in rows and '× 2,5001 шт' in rows and 'в раскрой 0 шт' not in rows,
+          '0,5 kpl (pyör. 0)' in tx, '№4: 0,4999, 2,4999, 2,5001 — как сохранены, пометка не противоречит', A4,
+          rows[-300:])
+    await ctx.close()
+
+    # 4) seed.json — листы и отход как в 2.1.5 (критерий 10), раскрой полный
     seed = open(os.path.join(ROOT, 'dev', 'fixtures', 'seed.json'), encoding='utf-8').read()
     ctx, page = await page_with(seed)
     tx = await page.evaluate("orderText()")

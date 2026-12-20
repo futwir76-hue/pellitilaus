@@ -1044,6 +1044,102 @@ section('раскрой: полнота (решение 46, блок 1)');
   S.sheet = { w: 1250, l: 2500 };
 }
 
+section('раскрой: замечания аудита блока 1 (Codex)');
+{
+  const BUG1 = 'аудит блока 1: одинаковый id позиций склеивает итог',
+    BUG2 = 'аудит блока 1: кэш раскроя после повторного открытия — «muoto undefined»',
+    BUG4 = 'аудит блока 1: дробное количество показано округлённым до 3 знаков';
+  const wide = { segs: [1300], bends: [], paint: 1, rot: 0 },
+    clone = o => JSON.parse(JSON.stringify(o));
+  const W = (id, len, x = {}) => ({
+    id,
+    prof: clone(wide),
+    len,
+    qty: 1,
+    color: 'RAL 9002',
+    t: 0.5,
+    mat: 'paint',
+    ...x,
+  });
+  S.sheet = { w: 1250, l: 2500 };
+  // №1: две позиции с одинаковым id — у каждой свой итог (данные не меняются, id остаются как есть)
+  S.order = { items: [W('x', 2000), W('x', 1000)] };
+  let ns = M.nestOrder();
+  xfail(
+    ns.pcs === 2 &&
+      ns.placed === 1 &&
+      ns.full === false &&
+      M.totals().unknown === true &&
+      ns.excl.length === 1 &&
+      ns.excl[0].lb === '#1' &&
+      ns.excl[0].why === 'noFit',
+    '№1: одинаковый id, 2000 (не помещается) и 1000 — исключена первая, раскрой неполный',
+    BUG1,
+    [ns.pcs, ns.placed, ns.full, ns.excl.map(r => r.lb + ':' + r.why)]
+  );
+  S.order = { items: [W('x', 1000), W('x', 2000)] };
+  ns = M.nestOrder();
+  xfail(
+    ns.pcs === 2 && ns.placed === 1 && ns.excl.length === 1 && ns.excl[0].lb === '#2' && ns.sheets.length === 1,
+    '№1: обратный порядок — исключена только вторая, первая разложена',
+    BUG1,
+    [ns.pcs, ns.placed, ns.excl.map(r => r.lb + ':' + r.why)]
+  );
+  S.order = { items: [W('x', 2000), W('x', 1000)] };
+  ok(
+    eq(
+      S.order.items.map(i => i.id),
+      ['x', 'x']
+    ),
+    '№1: id позиций не меняются'
+  );
+  // №2: заказ заменён новыми объектами с тем же содержимым (повторное «Открыть из PDF») — перечень по новым объектам
+  S.order = { items: [W('a', 2000), W('b', 1000)] };
+  const e1 = M.exclLines(M.nestOrder(), 'fi');
+  S.order = { items: clone(S.order.items) };
+  ns = M.nestOrder();
+  const e2 = M.exclLines(ns, 'fi');
+  xfail(
+    e1.length === 1 && eq(e1, e2) && /^#1 — muoto 1 · /.test(e2[0]) && ns.excl[0].it === S.order.items[0],
+    '№2: тот же заказ новыми объектами — «muoto 1», не «undefined»; итог ссылается на текущие позиции',
+    BUG2,
+    [e1, e2]
+  );
+  // №4: количество как сохранено, без округления до 3 знаков; раскрой — Math.round, как раньше
+  const vals = [
+    [0.4999, '0,4999', 0],
+    [0.49999, '0,49999', 0],
+    [0.5, '0,5', 1],
+    [2.4999, '2,4999', 2],
+    [2.5, '2,5', 3],
+    [2.5001, '2,5001', 3],
+    [0.49999999999999994, '0,49999999999999994', 0],
+  ];
+  xfail(
+    vals.every(([q, s]) => M.qtyT(q, 'fi') === s) && M.qtyT(2.4999, 'en') === '2.4999',
+    '№4: дробное количество — как сохранено (0,4999, 2,4999, 2,5001)',
+    BUG4,
+    vals.map(([q]) => M.qtyT(q, 'fi'))
+  );
+  xfail(
+    M.qtyR(0.4999, 'fi') === '0,4999 kpl (pyör. 0)' && M.qtyR(2.4999, 'ru') === '2,4999 шт (округл. 2)',
+    '№4: пометка округления не противоречит значению',
+    BUG4,
+    [M.qtyR(0.4999, 'fi'), M.qtyR(2.4999, 'ru')]
+  );
+  S.order = { items: vals.map(([q], k) => ({ ...W('v' + k, 1000, { qty: q }), prof: P('angle') })) };
+  ns = M.nestOrder();
+  ok(
+    eq(
+      ns.excl.map(r => r.it.id),
+      ['v0', 'v1', 'v6']
+    ) && ns.placed === 0 + 0 + 1 + 2 + 3 + 3 + 0,
+    '№4: в раскрой — Math.round, как раньше (0,4999 → 0, 0,5 → 1, 2,4999 → 2, 2,5001 → 3)',
+    [ns.placed, ns.excl.map(r => r.it.id)]
+  );
+  S.sheet = { w: 1250, l: 2500 };
+}
+
 section('2.0.0: самая длинная сторона на месте при смене угла');
 {
   const B = (a, d) => a.map((x, i) => ({ a: x, d: d[i] }));
