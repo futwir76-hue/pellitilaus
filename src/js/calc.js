@@ -71,7 +71,8 @@ const partLabels = (it, n) => {
   return Array.from({ length: n }, (_, k) => `${lb}${sep}${k + 1}`).join(', ');
 };
 /* листы — по общему раскрою всего заказа (nest.js, решение 26): детали всех позиций одного материала, цвета и толщины
-   раскладываются вместе. waste — доля отхода листов, %. */
+   раскладываются вместе. waste — доля отхода листов, %; unknown — раскрой неполный (решение 46): листов не меньше
+   указанного, общий отход не показывается. */
 function totals() {
   const a = { q: 0, jm: 0, m2: 0, kg: 0, sheets: 0, waste: 0, unknown: false };
   S.order.items.forEach(it => {
@@ -80,11 +81,11 @@ function totals() {
     a.jm += c.jm;
     a.m2 += c.m2;
     a.kg += c.kg;
-    if (c.sheets == null) a.unknown = true;
   });
   const ns = nestOrder();
   a.sheets = ns.sheets.length;
   a.waste = ns.waste;
+  a.unknown = !ns.full;
   return a;
 }
 const shapeSheets = sh =>

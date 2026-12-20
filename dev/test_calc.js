@@ -878,10 +878,9 @@ section('раскрой: полнота (решение 46, блок 1)');
   S.order = { items: [I('a', P('angle'), 2500, 5), I('w', wide, 2000, 1)] };
   let ns = M.nestOrder();
   const rw = rec(ns, 'w');
-  xfail(
+  ok(
     placed(ns) === 5 && ns.sheets.length === 1 && !!rw && rw.why === 'noFit' && rw.total === 1 && rw.placed === 0,
     'критерий 4: невлезающая деталь исключена одна, 5 уголков той же группы разложены',
-    BUG,
     [placed(ns), ns.sheets.length, rw]
   );
   ok(M.totals().unknown === true, 'критерий 4: итог листов с «≥»');
@@ -895,7 +894,7 @@ section('раскрой: полнота (решение 46, блок 1)');
   S.order = { items: fill(5001) };
   ns = M.nestOrder();
   const r9 = rec(ns, 's9');
-  xfail(
+  ok(
     placed(ns) === 5000 &&
       M.totals().unknown === true &&
       !!r9 &&
@@ -904,15 +903,13 @@ section('раскрой: полнота (решение 46, блок 1)');
       r9.placed === 500 &&
       ns.excl.length === 1,
     'критерий 5: 5001 — одна деталь сверх лимита, «≥»',
-    BUG,
     [placed(ns), M.totals().unknown, r9]
   );
   S.order = { items: [I('w', wide, 2000, 10), ...fill(5000)] };
   ns = M.nestOrder();
-  xfail(
+  ok(
     placed(ns) === 5000 && ns.excl && ns.excl.length === 1 && ns.excl[0].why === 'noFit' && ns.excl[0].total === 10,
     'критерий 5: 10 невлезающих впереди не расходуют лимит — 5000 подходящих разложены',
-    BUG,
     placed(ns)
   );
 
@@ -947,7 +944,7 @@ section('раскрой: полнота (решение 46, блок 1)');
       one = one && typeof r.why === 'string' && r.why !== '';
     }
   }
-  xfail(
+  ok(
     !!ns.st &&
       tot === 4996 + 6 + 3 + 2 + 1 + 0 + 2 &&
       inn === placed(ns) &&
@@ -957,11 +954,10 @@ section('раскрой: полнота (решение 46, блок 1)');
       one &&
       eq(why, { limit: 2, noLen: 3, noSplit: 2, noBlank: 1, qty0: 0, noFit: 2 }),
     'критерий 6: разложено + исключено по причинам = все детали, у детали одна причина',
-    BUG,
     [tot, inn, placed(ns), why]
   );
   const rv = rec(ns, 'v');
-  xfail(
+  ok(
     !!rv &&
       rv.q === 2.5 &&
       rv.qr === 3 &&
@@ -972,19 +968,17 @@ section('раскрой: полнота (решение 46, блок 1)');
       eq(rv.pin, [3, 1]) &&
       rv.lb === 'A1V',
     'критерий 27: 2,5 → 3 × 2 части, вошли A1V/1 ×3 и A1V/2 ×1',
-    BUG,
     rv
   );
   const rq = rec(ns, 'q0');
-  xfail(!!rq && rq.why === 'qty0' && rq.total === 0, 'критерий 8: 0,4 → 0 деталей — исключение «меньше 0,5»', BUG, rq);
-  xfail(
+  ok(!!rq && rq.why === 'qty0' && rq.total === 0, 'критерий 8: 0,4 → 0 деталей — исключение «меньше 0,5»', rq);
+  ok(
     ns.excl &&
       eq(
         ns.excl.map(r => r.it.id),
         ['v', 'nl', 'ns', 'nb', 'q0', 'nf']
       ),
     'перечень исключённых — по позициям, в порядке заказа',
-    BUG,
     ns.excl && ns.excl.map(r => r.it.id)
   );
   const pt = typeof M.cutPartsText === 'function' && rv ? M.cutPartsText(rv, 'fi') : '';
@@ -1011,10 +1005,9 @@ section('раскрой: полнота (решение 46, блок 1)');
   S.order = { items: [I('o', P('angle'), 3000, 1), I('k', P('angle'), 2000, 1)] };
   ns = M.nestOrder();
   const ro = rec(ns, 'o');
-  xfail(
+  ok(
     !!ro && ro.why === 'noSplit' && placed(ns) === 1,
     'нахлёст ≥ половины листа — «нельзя разделить», остальное разложено',
-    BUG,
     ro
   );
   // критерий 10: seed.json — листов и отход как в 2.1.5 (5 листов, 62,55… %)

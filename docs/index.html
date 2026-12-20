@@ -3600,7 +3600,8 @@ const partLabels = (it, n) => {
   return Array.from({ length: n }, (_, k) => `${lb}${sep}${k + 1}`).join(', ');
 };
 /* листы — по общему раскрою всего заказа (nest.js, решение 26): детали всех позиций одного материала, цвета и толщины
-   раскладываются вместе. waste — доля отхода листов, %. */
+   раскладываются вместе. waste — доля отхода листов, %; unknown — раскрой неполный (решение 46): листов не меньше
+   указанного, общий отход не показывается. */
 function totals() {
   const a = { q: 0, jm: 0, m2: 0, kg: 0, sheets: 0, waste: 0, unknown: false };
   S.order.items.forEach(it => {
@@ -3609,11 +3610,11 @@ function totals() {
     a.jm += c.jm;
     a.m2 += c.m2;
     a.kg += c.kg;
-    if (c.sheets == null) a.unknown = true;
   });
   const ns = nestOrder();
   a.sheets = ns.sheets.length;
   a.waste = ns.waste;
+  a.unknown = !ns.full;
   return a;
 }
 const shapeSheets = sh =>
@@ -3771,28 +3772,67 @@ const nestKey = it =>
       .toUpperCase(),
     num(it.t, 0.5),
   ]);
-// детали заказа по группам «материал + цвет + толщина», в порядке заказа; метки частей — как в листе заказа (A12V/1)
+/* Итог позиции в раскрое (решение 46): физических деталей total = округлённое количество qr × части n; placed — сколько
+   разложено, pin — разложено по частям (/1, /2 …). why — одна причина для всех неразложенных деталей позиции:
+   noLen — нет длины; noSplit — нельзя разделить (длина больше LIM.len или нахлёст ≥ половины листа); noBlank — развёртка 0;
+   qty0 — после округления 0 деталей; noFit — деталь не помещается на лист ни так, ни повёрнутой; limit — сверх NEST_MAX
+   (позиция может войти частично). Количество не меняется: дробное округляется только здесь (Math.round, как в 2.1.5). */
+const NEST_WHY = ['noLen', 'noSplit', 'noBlank', 'qty0', 'noFit', 'limit'];
+// метка части детали: A12V/1 (у метки с «/» — A12V/2.1); одна часть — без номера
+const partLb = (lb, n, p) => (n > 1 ? `${lb}${lb.includes('/') ? '.' : '/'}${p + 1}` : lb);
+/* детали заказа по группам «материал + цвет + толщина», в порядке заказа; метки частей — как в листе заказа (A12V/1).
+   Сначала отделяются детали, которые не могут попасть в раскрой; лимит NEST_MAX — только по подходящим, в порядке
+   заказа (позиция за позицией, внутри — все /1, затем /2). st — итог каждой позиции (по id), в порядке заказа. */
 function nestPieces() {
-  const gs = new Map();
+  const gs = new Map(),
+    st = new Map(),
+    E = 1e-6,
+    A = Math.max(shW(), shL()),
+    B = Math.min(shW(), shL()),
+    fits = (b, l) => (l <= A + E && b <= B + E) || (b <= A + E && l <= B + E);
   let cnt = 0;
   orderedItems().forEach((e, k) => {
     const it = e.it,
-      c = itemCalc(it);
-    if (c.noLen || c.tooLong || !(c.b > 0) || !(c.pl > 0)) return;
+      c = itemCalc(it),
+      lb = itemLabel(it) || '#' + (k + 1),
+      q = Math.max(0, Math.round(c.q)),
+      r = { it, lb, q: c.q, qr: q, n: c.n, b: c.b, pl: c.pl, total: q * c.n, placed: 0, why: '', pin: [] };
+    for (let p = 0; p < c.n; p++) r.pin.push(0);
+    st.set(it.id || it, r);
+    r.why =
+      c.noLen || !(c.pl > 0)
+        ? 'noLen'
+        : c.tooLong
+          ? 'noSplit'
+          : !(c.b > 0)
+            ? 'noBlank'
+            : !q
+              ? 'qty0'
+              : !fits(c.b, c.pl)
+                ? 'noFit'
+                : '';
+    if (r.why) return;
     const key = nestKey(it);
     let g = gs.get(key);
     if (!g) {
       g = { key, mat: matKey(it.mat), color: String(it.color || '').trim(), t: num(it.t, 0.5), pcs: [] };
       gs.set(key, g);
     }
-    const lb = itemLabel(it) || '#' + (k + 1),
-      q = Math.max(0, Math.round(c.q));
     for (let p = 0; p < c.n; p++) {
-      const pl = c.n > 1 ? `${lb}${lb.includes('/') ? '.' : '/'}${p + 1}` : lb;
-      for (let j = 0; j < q && cnt < NEST_MAX; j++, cnt++) g.pcs.push({ b: c.b, l: c.pl, lb: pl, it });
+      const pl = partLb(lb, c.n, p);
+      for (let j = 0; j < q; j++) {
+        if (cnt >= NEST_MAX) {
+          r.why = 'limit';
+          return;
+        }
+        g.pcs.push({ b: c.b, l: c.pl, lb: pl, it, rec: r, pi: p });
+        cnt++;
+        r.placed++;
+        r.pin[p]++;
+      }
     }
   });
-  return [...gs.values()].filter(g => g.pcs.length);
+  return { groups: [...gs.values()].filter(g => g.pcs.length), st };
 }
 // раскладка деталей pcs по листам: полосы длиной SL, укладываются поперёк на SS. null — какая-то деталь не влезает
 function nestPack(pcs, SL, SS) {
@@ -3845,7 +3885,9 @@ function nestPack(pcs, SL, SS) {
   return sheets;
 }
 /* весь раскрой: sheets — [{no, mat, color, t, dir: 'L' (полосы вдоль длинной стороны) | 'W', SL, SS, strips, area}],
-   waste — отход, % от площади листов; byItem — номера листов каждой позиции (по id). Кэш — пока заказ и лист те же. */
+   waste — отход, % от площади листов; byItem — номера листов каждой позиции (по id); st — итог каждой позиции (по id,
+   nestPieces); excl — позиции с неразложенными деталями, в порядке заказа; pcs / placed — всего физических деталей и
+   разложено; full — раскрой полный (excl пуст). Кэш — пока заказ и лист те же. */
 let nestCache = { k: '', v: null };
 function nestOrder() {
   const ck = JSON.stringify([S.order.items, S.order.groups || [], S.sheet]);
@@ -3854,8 +3896,9 @@ function nestOrder() {
     Lg = shL(),
     A = Math.max(W, Lg),
     B = Math.min(W, Lg),
-    out = { sheets: [], waste: 0, used: 0, byItem: new Map() };
-  for (const g of nestPieces()) {
+    np = nestPieces(),
+    out = { sheets: [], waste: 0, used: 0, byItem: new Map(), st: np.st, excl: [], pcs: 0, placed: 0, full: true };
+  for (const g of np.groups) {
     const a = nestPack(g.pcs, A, B),
       b = A > B ? nestPack(g.pcs, B, A) : null;
     const best =
@@ -3864,7 +3907,15 @@ function nestOrder() {
         : b
           ? { s: b, dir: 'W', SL: B, SS: A }
           : null;
-    if (!best) continue;
+    if (!best) {
+      // не бывает: невлезающие детали отделены в nestPieces; на всякий случай — не молча, а исключением
+      g.pcs.forEach(p => {
+        p.rec.placed--;
+        p.rec.pin[p.pi]--;
+        p.rec.why = 'noFit';
+      });
+      continue;
+    }
     best.s.forEach(sh => {
       const no = out.sheets.length + 1,
         area = sh.strips.reduce((x, st) => x + st.pcs.reduce((y, p) => y + p.b * p.l, 0), 0);
@@ -3890,6 +3941,12 @@ function nestOrder() {
       });
     });
   }
+  for (const r of np.st.values()) {
+    out.pcs += r.total;
+    out.placed += r.placed;
+    if (r.why) out.excl.push(r);
+  }
+  out.full = !out.excl.length;
   const tot = out.sheets.length * W * Lg;
   out.waste = tot > 0 ? Math.max(0, (1 - out.used / tot) * 100) : 0;
   nestCache = { k: ck, v: out };
