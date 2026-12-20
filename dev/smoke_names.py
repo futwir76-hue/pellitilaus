@@ -13,7 +13,7 @@ python3 build.py && python3 dev/smoke_names.py
 import asyncio, json, os, sys, tempfile
 
 from smoke_safety import KEY, T0, data, item
-from smoke_pdf import HOOK, render
+from smoke_pdf import HOOK, norm, render
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FX = os.path.join(ROOT, 'dev', 'fixtures')
@@ -45,10 +45,10 @@ A70 = prof('angle', [70, 80])  # уголок после правки сторо
 
 
 def main_order(lang):
-    """Уголки (изменённый, исходный 50/50, слишком широкий — в перечне исключённых), остальные встроенные (hat
+    """Уголки (изменённый, исходный 50/50, развёртка 2800 — не помещается на лист, в перечне исключённых), остальные встроенные (hat
     с изменёнными сторонами), профиль примера заказа (sCap), своё название с размером."""
     its = [item('a70', 2000, prof=A70, qty=2), item('a50', 1500, prof=prof('angle', [50, 50])),
-           item('awide', 1000, prof=prof('angle', [700, 800])),
+           item('awide', 1000, prof=prof('angle', [1400, 1400])),
            item('cor', 2400, prof=prof('corner', [10, 100, 100, 10], bends=[0, 90, 0])),
            item('uc', 2400, prof=prof('ucap', [25, 60, 25])), item('z', 2400, prof=prof('z', [30, 40, 30])),
            item('sill', 1800, prof=prof('sill', [30, 150, 30, 10], bends=[95, 75, 0])),
@@ -122,22 +122,19 @@ async def names(browser, url, check, xfail):
         await page.keyboard.press('Escape')
         await page.wait_for_timeout(200)
         ok = ph == a and '50×50' not in bar and a in bar and '50×50' not in tor and a in tor
-        xfail(ok, '50×50' in ph + bar + tor, f'{L}: «Профиль» — уголок 70/80: подсказка названия, строка внизу, «В заказ» без «50×50»',
-              'блок 3', f'{ph} | {bar[:40]} | {tor}')
+        check(ok, f'{L}: «Профиль» — уголок 70/80: подсказка названия, строка внизу, «В заказ» без «50×50»', f'{ph} | {bar[:40]} | {tor}')
         await page.click('#bTpl')
         await page.wait_for_timeout(200)
         pre = await page.evaluate("[...document.querySelectorAll('#bsMenuB [data-act=preset]')].map(e=>e.textContent)")
         own = await page.evaluate("[...document.querySelectorAll('#bsMenuB [data-act=lib]')].map(e=>e.textContent)")
         check(pre == BTN[L], f'{L}: кнопки встроенных шаблонов — как в 2.1.5, у уголка «… 50×50»', pre)
-        xfail(own == [a, OWN], own[:1] == [BTN[L][0]], f'{L}: свои шаблоны — безымянный уголок 70/80 «{a}», своё «{OWN}» как введено',
-              'блок 3', own)
+        check(own == [a, OWN], f'{L}: свои шаблоны — безымянный уголок 70/80 «{a}», своё «{OWN}» как введено', own)
         await page.click('#bsMenu [data-act="preset"][data-i="0"]')
         await page.wait_for_timeout(300)
         st = json.loads(await page.evaluate("k=>localStorage.getItem(k)", KEY))
         ph = await page.evaluate("document.querySelector('#pname').placeholder")
         p = st['prof']
-        xfail(p['key'] == 'angle' and p['name'] == '' and p['segs'] == [50, 50] and ph == a, ph == BTN[L][0],
-              f'{L}: кнопка «{BTN[L][0]}» создаёт уголок 50/50 без своего названия, подсказка «{a}»', 'блок 3', f'{p["segs"]} {ph}')
+        check(p['key'] == 'angle' and p['name'] == '' and p['segs'] == [50, 50] and ph == a, f'{L}: кнопка «{BTN[L][0]}» создаёт уголок 50/50 без своего названия, подсказка «{a}»', f'{p["segs"]} {ph}')
         check([(x['id'], x['name'], x['segs']) for x in st['lib']] == [('t1', '', [70, 80]), ('t2', OWN, [60, 90])] and not errors,
               f'{L}: свои шаблоны в памяти прежние (id, название, стороны)', errors[:2])
         await ctx.close()
@@ -149,14 +146,15 @@ async def names(browser, url, check, xfail):
         rw = await rows(page)
         bad = [s for s in [raw_sheet, tx, *rw] if '50×50' in s]
         ok = not bad and pages and not errors
-        xfail(ok, bool(bad) and bool(pages), f'{L}: заказ — «Заказ», лист заказа и текст без «50×50»', 'блок 3',
-              [r for r in rw if '50×50' in r][:2])
+        check(ok, f'{L}: заказ — «Заказ», лист заказа и текст без «50×50»', [r for r in rw if '50×50' in r][:2])
         exp = {'a70': a, 'a50': a, 'awide': a, 'own7': 'Oma 70×80'}
         ids = [x[0] for x in profs(raw)]
         got = {i: r.split(' ', 1)[1] if ' ' in r else r for i, r in zip(ids, rw)}
-        xfail(all(got.get(k) == v for k, v in exp.items()), got.get('a70', '').endswith('50×50'),
-              f'{L}: «Заказ» — уголки «{a}», своё «Oma 70×80» как введено', 'блок 3', {k: got.get(k) for k in exp})
+        check(all(got.get(k) == v for k, v in exp.items()), f'{L}: «Заказ» — уголки «{a}», своё «Oma 70×80» как введено', {k: got.get(k) for k in exp})
         ex = [l for l in tx.split('\n') if ' — ' in l and ('Oma 70×80' in l or f'· {a}' in l)]
+        w3 = [l for l in tx.split('\n') if l.startswith('#3 — ')]
+        check(len(w3) == 2 and all(f'· {a}: ' in l for l in w3) and norm(f'· {a}:') in norm(raw_sheet),
+              f'{L}: невлезающий уголок — «{a}» в сводке и перечне исключённых (текст и лист)', w3)
         check(any('Oma 70×80' in l for l in ex) and 'Oma 70×80' in raw_sheet, f'{L}: своё название «Oma 70×80» в листе и тексте как введено')
         st0 = await page.evaluate("k=>localStorage.getItem(k)", KEY)
         f = await save_pdf(page, f'names-{L}.pdf')
@@ -178,8 +176,7 @@ async def names(browser, url, check, xfail):
         tl = [l for l in tx.split('\n') if ' — ' in l and '· ' in l]
         ok = len(rw) == 2 and rw[0].endswith(OWN) and rw[1].endswith(' ' + a) and OWN in raw_sheet and \
             any(OWN in l for l in tl) and all('50×50' not in l for l in tl if OWN not in l)
-        xfail(ok, rw[1:] and rw[1].endswith('50×50'), f'{L}: своё «{OWN}» как введено, безымянный уголок рядом — «{a}»',
-              'блок 3', rw)
+        check(ok, f'{L}: своё «{OWN}» как введено, безымянный уголок рядом — «{a}»', rw)
         await ctx.close()
 
     # 4) старые заказы: образцы dev/fixtures (уголок 50/80 без своего названия) — хранилище и PDF прошлых выпусков
@@ -216,8 +213,7 @@ async def names(browser, url, check, xfail):
             bad = [ctx50(s) for s in [ft, tx, *rw] if '50×50' in s]
             ok = not bad and ang and all(x['prof']['segs'] == [50, 80] and x['prof']['name'] == '' for x in ang) and \
                 any(r.endswith(ANG[L]) for r in rw) and ft
-            xfail(ok, bool(bad), f'{name} ({L}): уголок 50/80 — «{ANG[L]}» без «50×50» в «Заказе», листе и тексте; данные прежние',
-                  'блок 3', bad[:1])
+            check(ok, f'{name} ({L}): уголок 50/80 — «{ANG[L]}» без «50×50» в «Заказе», листе и тексте; данные прежние', bad[:1])
             await ctx.close()
 
 

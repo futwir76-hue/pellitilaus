@@ -2,6 +2,8 @@
    t() — строка интерфейса на текущем языке, pname() — название профиля, strips / sheetsWord — склонения. */
 const UI = { ru: UI_RU, en: UI_EN, fi: UI_FI };
 const SH = { fi: SH_FI, en: SH_EN, ru: SH_RU };
+// автоматические названия встроенных профилей — без размеров: после правки сторон название не врёт (решение 46, блок 3);
+// размер исходного профиля — только на кнопке шаблона (presetLabel в presets.js)
 const NAMES = {};
 for (const k in NAMES_RU) NAMES[k] = { ru: NAMES_RU[k], en: NAMES_EN[k], fi: NAMES_FI[k] };
 const t = (k, v) => fill((UI[S.lang] || UI.en)[k] ?? UI.en[k] ?? k, v);

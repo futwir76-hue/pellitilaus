@@ -1559,7 +1559,7 @@ const SH_RU = {
   seeSum: 'см. сводку',
 };
 const NAMES_RU = {
-  angle: 'Уголок 50×50',
+  angle: 'Уголок',
   corner: 'Наружный угол с загибами',
   ucap: 'Нащельник П',
   z: 'Z-профиль',
@@ -2119,7 +2119,7 @@ const SH_EN = {
   seeSum: 'see summary',
 };
 const NAMES_EN = {
-  angle: 'Angle 50×50',
+  angle: 'Angle',
   corner: 'Outside corner, hemmed',
   ucap: 'U joint cover',
   z: 'Z flashing',
@@ -2682,7 +2682,7 @@ const SH_FI = {
   seeSum: 'ks. yhteenveto',
 };
 const NAMES_FI = {
-  angle: 'Kulmalista 50×50',
+  angle: 'Kulmalista',
   corner: 'Ulkonurkkalista taitteilla',
   ucap: 'U-saumalista',
   z: 'Z-lista',
@@ -2707,6 +2707,8 @@ const MATS_FI = {
    t() — строка интерфейса на текущем языке, pname() — название профиля, strips / sheetsWord — склонения. */
 const UI = { ru: UI_RU, en: UI_EN, fi: UI_FI };
 const SH = { fi: SH_FI, en: SH_EN, ru: SH_RU };
+// автоматические названия встроенных профилей — без размеров: после правки сторон название не врёт (решение 46, блок 3);
+// размер исходного профиля — только на кнопке шаблона (presetLabel в presets.js)
 const NAMES = {};
 for (const k in NAMES_RU) NAMES[k] = { ru: NAMES_RU[k], en: NAMES_EN[k], fi: NAMES_FI[k] };
 const t = (k, v) => fill((UI[S.lang] || UI.en)[k] ?? UI.en[k] ?? k, v);
@@ -2828,6 +2830,12 @@ const PRESETS = [
   ),
 ];
 const preset = i => clone(PRESETS[i]);
+/* Подпись кнопки исходного встроенного шаблона (решение 46, блок 3): название из NAMES (без размеров) и, если размер
+   был частью привычного названия, размер исходного профиля — кнопка создаёт именно его. Подписи — как в 2.1.5.
+   В данных не хранится: у профиля по-прежнему только key и пустое name. */
+const PRESET_DIM = ['angle'];
+const presetLabel = (p, lang = S.lang) =>
+  NAMES[p.key][lang] + (PRESET_DIM.includes(p.key) ? ' ' + p.segs.join('×') : '');
 const sample = () =>
   withIds({
     id: uid(),
@@ -5668,9 +5676,9 @@ function renderRead() {
 function tplHtml() {
   return (
     `<div class="chips">` +
-    PRESETS.map(
-      (p, i) => `<button class="chip" data-act="preset" data-i="${i}">${esc(NAMES[p.key][S.lang])}</button>`
-    ).join('') +
+    PRESETS.map((p, i) => `<button class="chip" data-act="preset" data-i="${i}">${esc(presetLabel(p))}</button>`).join(
+      ''
+    ) +
     S.lib
       .map((p, i) => {
         const n = pname(p) || t('untitled');

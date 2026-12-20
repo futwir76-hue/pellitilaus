@@ -30,6 +30,7 @@ const NAMES_OUT = [
   'pname',
   'PRESETS',
   'preset',
+  'presetLabel',
   'num',
   'fmtD',
   'geom',
@@ -114,7 +115,7 @@ const NAMES_OUT = [
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 // имена, которых может ещё не быть (новые функции под XFAIL): undefined вместо ReferenceError
-const NAMES_OPT = ['presetLabel'];
+const NAMES_OPT = [];
 const M = new Function(
   code +
     `\nreturn {${NAMES_OUT.join(',')}, ${NAMES_OPT.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',')}};`
@@ -189,7 +190,7 @@ const BTN215 = {
   const withDim = [];
   for (const k in M.NAMES)
     for (const l of LG) if (/\d|×/.test(M.NAMES[k][l])) withDim.push(`${k}/${l}: ${M.NAMES[k][l]}`);
-  xfail(!withDim.length, 'NAMES: автоматические названия без размеров (все ключи, ru/en/fi)', 'блок 3', withDim);
+  ok(!withDim.length, 'NAMES: автоматические названия без размеров (все ключи, ru/en/fi)', withDim);
   const stale = [];
   for (const segs of [
     [70, 80],
@@ -201,12 +202,7 @@ const BTN215 = {
       const n = M.pname({ ...P('angle'), segs }, l);
       if (n.includes('50×50') || /\d/.test(n)) stale.push(`${segs.join('/')} ${l}: ${n}`);
     }
-  xfail(
-    !stale.length,
-    'pname: безымянный уголок 70/80, 50/80, 50/50, 3 стороны — без «50×50» (ru/en/fi)',
-    'блок 3',
-    stale
-  );
+  ok(!stale.length, 'pname: безымянный уголок 70/80, 50/80, 50/50, 3 стороны — без «50×50» (ru/en/fi)', stale);
   let own = true;
   for (const nm of ['Kulmalista 50×50', 'Уголок 50×50', 'Angle 50×50', 'Oma 70×80'])
     for (const l of LG) own = own && M.pname({ ...P('angle'), segs: [70, 80], name: nm }, l) === nm;
@@ -224,10 +220,9 @@ const BTN215 = {
         if (M.presetLabel(p, l) !== BTN215[p.key][j]) btn.push(`${p.key}/${l}: ${M.presetLabel(p, l)}`);
       })
     );
-  xfail(
+  ok(
     lbl && !btn.length && M.PRESETS.length === Object.keys(BTN215).length,
     'presetLabel: кнопки встроенных шаблонов — как в 2.1.5 («… 50×50» у уголка), ru/en/fi',
-    'блок 3',
     lbl ? btn : 'presetLabel нет'
   );
   ok(

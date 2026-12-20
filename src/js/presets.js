@@ -79,6 +79,12 @@ const PRESETS = [
   ),
 ];
 const preset = i => clone(PRESETS[i]);
+/* Подпись кнопки исходного встроенного шаблона (решение 46, блок 3): название из NAMES (без размеров) и, если размер
+   был частью привычного названия, размер исходного профиля — кнопка создаёт именно его. Подписи — как в 2.1.5.
+   В данных не хранится: у профиля по-прежнему только key и пустое name. */
+const PRESET_DIM = ['angle'];
+const presetLabel = (p, lang = S.lang) =>
+  NAMES[p.key][lang] + (PRESET_DIM.includes(p.key) ? ' ' + p.segs.join('×') : '');
 const sample = () =>
   withIds({
     id: uid(),

@@ -537,7 +537,7 @@ const SH_EN = {
   seeSum: 'see summary',
 };
 const NAMES_EN = {
-  angle: 'Angle 50×50',
+  angle: 'Angle',
   corner: 'Outside corner, hemmed',
   ucap: 'U joint cover',
   z: 'Z flashing',

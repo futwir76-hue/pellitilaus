@@ -540,7 +540,7 @@ const SH_FI = {
   seeSum: 'ks. yhteenveto',
 };
 const NAMES_FI = {
-  angle: 'Kulmalista 50×50',
+  angle: 'Kulmalista',
   corner: 'Ulkonurkkalista taitteilla',
   ucap: 'U-saumalista',
   z: 'Z-lista',

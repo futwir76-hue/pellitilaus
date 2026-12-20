@@ -330,7 +330,7 @@ async def pdf_layout(browser, url, check, xfail):
     check(exp_star, 'Osat: «*» у позиции с примечанием и пояснение звёздочки', st[:2])
     # колонка названий в сводке: автоматическое название у позиции без своего, «Profiili» у свободного профиля
     sm = flat(pages, 'sum', L)
-    ok = all(norm(x) in sm for x in ('Kulmalista 50×50', 'U-saumalista', 'Vesipelti 1', 'Otsalauta', 'Profiili', 'Nimi'))
+    ok = all(norm(x) in sm for x in ('Kulmalista', 'U-saumalista', 'Vesipelti 1', 'Otsalauta', 'Profiili', 'Nimi')) and '50×50' not in sm
     check(ok, 'сводка: колонка «Nimi», названия у каждой позиции (своё, автоматическое, «Profiili»)')
     # текст: название у каждой позиции сводки, «*» у детали с примечанием
     lines = [l for l in tx.split('\n') if re.match(r'^(A1[VOYA]|B [12]|#\d+) — muoto', l)]

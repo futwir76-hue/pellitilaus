@@ -115,9 +115,9 @@ function renderRead() {
 function tplHtml() {
   return (
     `<div class="chips">` +
-    PRESETS.map(
-      (p, i) => `<button class="chip" data-act="preset" data-i="${i}">${esc(NAMES[p.key][S.lang])}</button>`
-    ).join('') +
+    PRESETS.map((p, i) => `<button class="chip" data-act="preset" data-i="${i}">${esc(presetLabel(p))}</button>`).join(
+      ''
+    ) +
     S.lib
       .map((p, i) => {
         const n = pname(p) || t('untitled');
