@@ -112,7 +112,7 @@ const NAMES_OUT = [
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 // имена, которых может ещё не быть (новые функции под XFAIL): undefined вместо ReferenceError
-const NAMES_OPT = [];
+const NAMES_OPT = ['docIssues'];
 const M = new Function(
   code +
     `\nreturn {${NAMES_OUT.join(',')}, ${NAMES_OPT.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',')}};`
@@ -1796,14 +1796,14 @@ section('раскладка листа заказа (sheetlay.js, решение
     lw = M.layWrap(words, w, mw, F);
   ok(lw.length > 1 && wide(lw, w) && lw.join(' ') === words, 'перенос по пробелам: строки не шире, текст тот же', lw);
   const bends = ['10 ↑ taivutus 90°', '57 ↓ taivutus 135° (45°)', '120 ↑ taite', '200 ↓ taivutus 90°'].join('  ·  '),
-    lb = M.layWrap(bends, 300, mw, F);
+    lb = M.layWrap(bends, 300, mw, F, '  ·  ');
   ok(
     lb.length > 1 && wide(lb, 300) && lb.join('  ·  ') === bends,
     'перенос между гибами по «  ·  », гиб не разрывается',
     lb
   );
   const f3 = ['Maalattu teräs', 'RAL 9010', 'Paksuus 0,5 mm'].join('   ·   '),
-    l3 = M.layWrap(f3, 200, mw, F);
+    l3 = M.layWrap(f3, 200, mw, F, '   ·   ');
   ok(l3.join('|') === 'Maalattu teräs|RAL 9010|Paksuus 0,5 mm', 'перенос по «   ·   » — строки без отступа', l3);
   const word = 'Pitkäsanailmanvälilyöntejä'.repeat(8),
     lc = M.layWrap('Kohde ' + word + ' loppu', w, mw, F);
@@ -1839,6 +1839,42 @@ section('раскладка листа заказа (sheetlay.js, решение
     if (!wide(ls, ww) || nrm(ls.join('')) !== nrm(s)) bad++;
   }
   ok(!bad, 'перенос 300 случайных текстов: не шире строки, без потерь', bad);
+  // Codex 7.2: пользовательский текст — «·» и двойные пробелы его, не служебный разделитель; строка — кусок исходного
+  const B72 = 'Codex 7.2: «  ·  » в пользовательском тексте принят за служебный разделитель',
+    nsp = s => String(s).replace(/\s/g, ''),
+    piece = (ls, s) => ls.every(l => l === '' || s.includes(l)),
+    nm72 = 'AAA  ·  BBBBBBBBBBBB',
+    nt72 = 'W'.repeat(53) + '  ·  ' + 'TEST-CODE-2',
+    ln72 = M.layWrap(nm72, 184, mw, F),
+    lt72 = [300, 520, 988].map(ww => M.layWrap(nt72, ww, mw, F));
+  xfail(
+    ln72.length > 1 && wide(ln72, 184) && nsp(ln72.join('')) === 'AAA·BBBBBBBBBBBB' && piece(ln72, nm72),
+    'перенос названия «AAA  ·  BBBBBBBBBBBB»: точка на месте',
+    B72,
+    ln72
+  );
+  xfail(
+    lt72.every(
+      (ls, k) =>
+        wide(ls, [300, 520, 988][k]) &&
+        nsp(ls.join('')) === nsp(nt72) &&
+        ls.join('').split('-').length === 3 &&
+        piece(ls, nt72)
+    ),
+    'перенос примечания «W×53  ·  TEST-CODE-2»: точка на месте, дефисов не добавилось',
+    B72,
+    lt72
+  );
+  seed = 11;
+  bad = 0;
+  for (let k = 0; k < 300; k++) {
+    let s = '';
+    for (let j = rnd(60); j >= 0; j--) s += parts[rnd(parts.length)];
+    const ww = 60 + rnd(400),
+      ls = M.layWrap(s, ww, mw, F);
+    if (!wide(ls, ww) || nsp(ls.join('')) !== nsp(s) || !piece(ls, s)) bad++;
+  }
+  xfail(!bad, 'перенос 300 случайных текстов: каждая строка — кусок исходного, теряются только пробелы', B72, bad);
   const t0 = Date.now(),
     big = M.layWrap(('Erittäin pitkä huomautus. '.repeat(400) + 'Q'.repeat(5000)).trim(), 1000, mw, F);
   ok(Date.now() - t0 < 2000 && wide(big, 1000) && big.length > 100, 'перенос 15 000 знаков — быстро', Date.now() - t0);
@@ -1884,7 +1920,7 @@ section('раскладка листа заказа (sheetlay.js, решение
       ...tt(['Kulmalista']),
       rows: [
         { k: 'Levennys', v: '100 mm · 2 kpl', b: true },
-        { k: 'Taivutukset reunasta', v: Array(6).fill('120 ↑ taivutus 90°').join('  ·  '), b: true },
+        { k: 'Taivutukset reunasta', v: Array(6).fill('120 ↑ taivutus 90°').join('  ·  '), b: true, sep: '  ·  ' },
         { k: 'Osat', v: ents, b: true, list: true },
       ],
       foot: '* = huomautus',
@@ -1906,6 +1942,17 @@ section('раскладка листа заказа (sheetlay.js, решение
   ok(
     osat.length <= 4 && tile.lines[tile.lines.length - 1][0].s === '* = huomautus',
     'плитка: «Osat» до 4 строк, пояснение «*»'
+  );
+  const bendL = tile.lines
+    .slice(
+      2,
+      tile.lines.findIndex(l => l[0].s === 'Osat')
+    )
+    .map(l => l[0].s);
+  ok(
+    bendL.length > 1 && bendL.every(l => l.split('  ·  ').every(b => b === '120 ↑ taivutus 90°')),
+    'плитка: служебный разделитель строки (sep) — перенос только между гибами',
+    bendL
   );
 
   // поток записей: целиком на новую страницу, если помещается; длиннее страницы — по строкам с продолжением
@@ -1935,6 +1982,44 @@ section('раскладка листа заказа (sheetlay.js, решение
   const hd = bl.find(b => b.n === 1),
     nx = bl.find(b => b.n === 3);
   ok(hd.pg === nx.pg, 'поток: заголовок группы на одной странице со следующей строкой', [hd.pg, nx.pg]);
+  // Codex 7.1: заголовок группы не остаётся последним, когда первая запись (позиция с примечанием) переносится целиком
+  const HB = 'Codex 7.1: заголовок перед записью, переносимой целиком',
+    flowPg = (list, pre) => {
+      const Q = M.layPager(['подвал'], mw);
+      Q.page('sum', { h: 90, put: y => [{ k: 'pro', y }] });
+      if (pre) M.layFlow(Q, [unit(0, { hs: [Q.room() - pre - 10] })]);
+      M.layFlow(Q, list);
+      return Q.pages.flatMap((pg, k) => pg.blocks.filter(b => b.k !== 'pro').map(b => ({ ...b, pg: k })));
+    },
+    fl1 = flowPg([unit(1, { next: true, k: 'h' }), unit(4, { k: 'v' })], 88),
+    h1 = fl1.find(b => b.k === 'h'),
+    v1 = fl1.filter(b => b.k === 'v');
+  xfail(
+    v1.length === 1 && h1.pg === v1[0].pg,
+    'поток: заголовок переносится вместе с записью, которая целиком уходит на новую страницу',
+    HB,
+    [h1.pg, v1.map(b => [b.pg, b.a, b.b])]
+  );
+  // заголовок первым на странице: следующая запись не уходит целиком на новую страницу, а начинается под ним
+  const Q2 = M.layPager(['подвал'], mw);
+  Q2.page('sum', { h: 90, put: y => [{ k: 'pro', y }] });
+  Q2.page(); // вторая страница: места столько же, сколько на любой следующей
+  // запись на строку не помещается под заголовком, но целиком помещается на новой странице
+  M.layFlow(Q2, [unit(1, { next: true, k: 'h' }), unit(Math.floor((Q2.room() - 44) / 24) + 1, { k: 'v' })]);
+  const fl2 = Q2.pages.flatMap((pg, k) => pg.blocks.filter(b => b.k !== 'pro').map(b => ({ ...b, pg: k })));
+  xfail(
+    fl2[0].k === 'h' && fl2[0].pg === 1 && fl2[1].k === 'v' && fl2[1].pg === 1 && fl2[1].a === 0,
+    'поток: заголовок в начале страницы — запись начинается под ним, а не на следующей странице',
+    HB,
+    fl2.map(b => [b.k, b.pg, b.a, b.b])
+  );
+  const fl3 = flowPg([unit(1, { next: true, k: 'h' }), unit(400, { k: 'v' })]),
+    v3 = fl3.filter(b => b.k === 'v');
+  ok(
+    fl3[0].k === 'h' && v3[0].pg === fl3[0].pg && v3[v3.length - 1].b === 400,
+    'поток: заголовок и запись длиннее страницы — запись начинается под заголовком',
+    v3.map(b => [b.pg, b.a, b.b])
+  );
 
   // весь лист: 8 простых форм — 4 на странице; сводка и раскрой с новой страницы; 3 схемы на странице раскроя
   const simple = k => ({
@@ -2033,6 +2118,40 @@ section('раскладка листа заказа (sheetlay.js, решение
       noSheets.pages.some(p => p.blocks.some(b => b.k === 'xrow')),
     'лист: перечень исключённых есть и без единого листа'
   );
+  // Codex 7.1 на всём листе: заголовок группы сводки и «Ei mukana leikkauskaavassa» — не последние на странице
+  const orphans = (pages, head) => {
+      const fl = pages.flatMap((p, k) =>
+        p.blocks.filter(b => !['sec', 'thead', 'cnote'].includes(b.k)).map(b => ({ k: b.k, pg: k }))
+      );
+      return fl.filter((b, j) => b.k === head && (!fl[j + 1] || fl[j + 1].pg !== b.pg)).length;
+    },
+    plain = k => ({ ...row(k), note: '' });
+  let orS = 0,
+    orX = 0;
+  for (let n = 15; n <= 55; n++) {
+    const d = doc(1);
+    d.sum.rows = [
+      { head: 'Ikkunat (A)' },
+      ...Array.from({ length: n }, (_, k) => plain(k)),
+      { head: 'Ovet (B)' },
+      { ...plain(n), note: 'W'.repeat(200) },
+    ];
+    orS += orphans(M.laySheet(d, mw).pages, 'shead');
+  }
+  for (let n = 1; n <= 45; n++) {
+    const d = doc(1);
+    d.cut = {
+      ...d.cut,
+      sheets: d.cut.sheets.slice(0, 2),
+      excl: [
+        { s: Array.from({ length: n }, (_, k) => `rivi ${k + 1}`).join('\n'), cont: '#1 – jatkuu' },
+        { s: '#2 — ei mahdu levylle', cont: '#2 – jatkuu' },
+      ],
+    };
+    orX += orphans(M.laySheet(d, mw).pages, 'xhead');
+  }
+  xfail(!orS, 'лист: заголовок группы сводки не последний на странице (41 вариант длины группы)', HB, orS);
+  xfail(!orX, 'лист: «Ei mukana leikkauskaavassa» не последний на странице (45 вариантов записи)', HB, orX);
   // плитка выше страницы — во всю ширину, текст продолжается; шапка длиннее страницы — продолжается
   const huge = {
       ...simple(0),
@@ -2059,6 +2178,65 @@ section('раскладка листа заказа (sheetlay.js, решение
     'лист: шапка и плитка длиннее страницы — продолжаются, каждая строка один раз, ничего ниже текста страницы',
     [tfb.map(b => [b.a, b.b]), hn.map(b => [b.a, b.b])]
   );
+}
+
+section('запрет документов при исправимых значениях (решение 47)');
+/* PDF, картинка и текст не создаются, пока в заказе есть значения, которые человек может исправить сам (fix);
+   служебные (svc) — прежнее предупреждение решения 44. Сообщение называет позицию так, как её видно во вкладке
+   «Заказ», и номер формы листа. */
+{
+  const B47 = 'решение 47: запрет документов ещё не сделан',
+    pa = P('angle'),
+    base = { prof: pa, len: 1000, qty: 1, t: 0.5 },
+    fk = l => l.map(x => x.f + ':' + x.k + (x.i ? '@' + x.i : '')).join(',');
+  S.lang = 'ru';
+  S.order = {
+    id: 'd0',
+    createdAt: 'c',
+    head: {},
+    groups: [{ id: 'gA', name: 'Ikkunat', code: 'A', kind: 'open' }],
+    items: [
+      { id: 'd1', ...base, g: 'gA', o: 1, side: 'V', qty: 2.5 },
+      { id: 'd2', ...base, len: 0 },
+      { id: 'd3', ...base, prof: P('z'), note: 'n'.repeat(250) },
+      { id: 'd4', ...base, zz: 1 },
+      { id: 'd5', ...base },
+      { id: 'd6', prof: pa, qty: 1 },
+    ],
+  };
+  const before = JSON.stringify(S.order),
+    di = M.docIssues ? M.docIssues() : { fix: [], svc: [] },
+    tx = di.fix.map(x => M.issueText(x));
+  xfail(
+    fk(di.fix) === 'qty:int@1,len:zero@2,note:len@3,len:none@6' && fk(di.svc) === 'field:unknown@4',
+    'дробное количество, длина 0, длинное примечание, нет длины — исправить; неизвестное поле — служебное',
+    B47,
+    [fk(di.fix), fk(di.svc)]
+  );
+  xfail(
+    tx.length === 4 &&
+      tx[0].startsWith('A1V (форма 1): ') &&
+      tx[0].includes('количество') &&
+      tx[1].startsWith('#2 (форма 1): длина') &&
+      tx[2].startsWith('#3 (форма 2): примечание: 250') &&
+      tx[3].startsWith('#6 (форма 1): длина'),
+    'сообщение: позиция как во вкладке «Заказ», номер формы, поле, значение',
+    B47,
+    tx
+  );
+  xfail(
+    ['en', 'fi'].every(l => {
+      S.lang = l;
+      return di.fix.length && M.issueText(di.fix[1]).startsWith(l === 'fi' ? '#2 (muoto 1)' : '#2 (shape 1)');
+    }),
+    'сообщение на en и fi',
+    B47
+  );
+  S.lang = 'ru';
+  ok(JSON.stringify(S.order) === before, 'проверка перед документом ничего не меняет в заказе');
+  S.order.items = [{ id: 'e1', ...base }];
+  const d0 = M.docIssues ? M.docIssues() : null;
+  xfail(d0 && !d0.fix.length && !d0.svc.length, 'заказ в пределах — ни запрета, ни предупреждения', B47, d0);
 }
 
 console.log(
