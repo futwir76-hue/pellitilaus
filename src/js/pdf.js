@@ -26,10 +26,11 @@ function orderText() {
   shapes.forEach(sh => {
     const it = sh.it,
       c = sh.items[0].c,
-      q = sh.items.reduce((a, e) => a + e.c.q, 0);
+      q = sh.items.reduce((a, e) => a + e.c.q, 0),
+      qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
     sh.items.forEach(e => SN.set(e.it, sh.no));
     out.push(
-      `${s.shape} ${sh.no}. ${pname(it.prof, L) || s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b, L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm} — ${fmt(q, 0, L)} ${s.pcs}`
+      `${s.shape} ${sh.no}. ${pname(it.prof, L) || s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b, L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm} — ${qtyR(q, L, qr)}`
     );
     out.push(`   ${s.sides} ${sidesText(it.prof, L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof, s.hem, L)}`);
     out.push(`   ${s.bends}: ${marksText(it.prof, s.hem, L, s.bendW)}`);
@@ -51,7 +52,7 @@ function orderText() {
       out.push(`== ${g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup} ==`);
     }
     out.push(
-      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${fmt(c.q, 0, L)} ${s.pcs}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`
+      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${qtyR(c.q, L)}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`
     );
     if (c.n > 1)
       out.push(
@@ -78,7 +79,8 @@ function orderText() {
   if (ex.length) out.push('', `== ${s.exTitle} ==`, ...ex);
   out.push(
     '',
-    `${s.total}: ${fmt(tt.q, 0, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}${tt.sheets ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
+    `${s.total}: ${qtyT(tt.q, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}${tt.sheets && !tt.unknown ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
+    ...(tt.unknown ? [s.cutPartial(ns.excl.length, ns.pcs - ns.placed)] : []),
     s.foot[1],
     s.att
   );
@@ -133,9 +135,9 @@ function sheetHead(gr, ns, L) {
     w = A > 0 ? Math.max(0, (1 - sh.area / A) * 100) : 0;
   return `${s.sheetNo} ${sh.no}${n > 1 ? `–${gr.to} (${n} ${s.pcs})` : ''}/${ns.sheets.length} · ${sh.mat ? matName(sh.mat, L) + ' · ' : ''}${sh.color || s.noColor} · ${fmt(sh.t, 1, L)} ${s.mm} · ${shW()}×${shL()} · ${s.waste} ${fmt(w, 0, L)} %`;
 }
-// деталь в списке под чертежом: метка, длина, части стыка, количество
+// деталь в списке под чертежом: метка, длина, части стыка, количество (не 1 — как сохранено, с пометкой округления)
 const partEntry = (e, L) =>
-  `${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n > 1 ? ` (${e.c.n} × ${mmL(e.c.pl)})` : ''}${e.c.q > 1 ? `, ${fmt(e.c.q, 0, L)} ${SH[L].pcs}` : ''}`;
+  `${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n > 1 ? ` (${e.c.n} × ${mmL(e.c.pl)})` : ''}${e.c.q !== 1 ? `, ${qtyR(e.c.q, L)}` : ''}`;
 const svgImg = src =>
   new Promise((res, rej) => {
     const i = new Image();
@@ -275,7 +277,7 @@ async function renderPages() {
           [s.phone, h.phone],
           [
             s.total,
-            `${fmt(tt.q, 0, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
+            `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
           ],
         ],
         cw = (W - 2 * M - 30) / 2;
@@ -324,9 +326,10 @@ async function renderPages() {
       lay = slice.map(sh => {
         const it = sh.it,
           c = sh.items[0].c,
-          q = sh.items.reduce((a, e) => a + e.c.q, 0);
+          q = sh.items.reduce((a, e) => a + e.c.q, 0),
+          qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
         return [
-          [s.blank, `${fmtD(c.b, L)} ${s.mm}   ·   ${fmt(q, 0, L)} ${s.pcs}`, true, 1],
+          [s.blank, `${fmtD(c.b, L)} ${s.mm}   ·   ${qtyR(q, L, qr)}`, true, 1],
           [
             it.mat ? s.mat : s.color,
             [
@@ -462,7 +465,7 @@ async function renderPages() {
           String(SN.get(it)),
           mmL(num(it.len)),
           c.n > 1 ? `${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}` : '—',
-          fmt(c.q, 0, L),
+          qtyT(c.q, L), // как сохранено; пометка округления — в плитке формы (колонка узкая, блок 2 решения 46)
           it.mat ? matName(it.mat, L) : '—',
           it.color || '—',
           fmt(num(it.t, 0.5), 1, L),

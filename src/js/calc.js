@@ -67,11 +67,9 @@ function itemCalc(it) {
 /* количество как сохранено (решение 46): дробное из старых данных — «2,5», не «3» (до 3 знаков), математика не меняется.
    qtyR — с пометкой округления на языке листа: «2,5 kpl (pyör. 3)»; в раскрой идёт Math.round (nest.js) */
 const qtyT = (q, lang = S.lang) => Number(q || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { maximumFractionDigits: 3 });
-const qtyR = (q, L) => {
-  const s = SH[L],
-    r = Math.max(0, Math.round(q));
-  return `${qtyT(q, L)} ${s.pcs}${r === q ? '' : ` (${s.qRound(r)})`}`;
-};
+const qRnd = q => Math.max(0, Math.round(q));
+// r — сколько изделий идёт в раскрой; у суммы по форме — сумма округлённых по позициям (2,5 + 2,5 → 6, не 5)
+const qtyR = (q, L, r = qRnd(q)) => `${qtyT(q, L)} ${SH[L].pcs}${r === q ? '' : ` (${SH[L].qRound(r)})`}`;
 // метки частей: A12V/1, A12V/2 (без метки — /1, /2)
 const partLabels = (it, n) => {
   const lb = itemLabel(it),

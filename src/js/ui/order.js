@@ -8,7 +8,7 @@ const HEAD = [
   ['date', 'hDate'],
   ['note', 'hNote'],
 ];
-const OS = { open: null }; // id раскрытой позиции
+const OS = { open: null, ns: null }; // id раскрытой позиции; раскрой на время отрисовки списка
 const dmShort = d => {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || '');
   return m ? m[3] + '.' + m[2] : '';
@@ -21,8 +21,17 @@ function rowHtml(x, i) {
   const c = itemCalc(x),
     lb = itemLabel(x),
     op = OS.open === x.id,
-    mm = esc(t('mm'));
-  const warn = c.noLen ? t('xNoLen') : c.tooLong ? t('xNoSplit') : '';
+    mm = esc(t('mm')),
+    r = OS.ns && OS.ns.st.get(x.id || x),
+    q = num(x.qty),
+    qr = qRnd(q);
+  // причина, по которой детали позиции не вошли в раскрой (решение 46); частично — сколько вошло; дробное — округление
+  const warn = [
+    r && r.why ? (r.placed ? t('xPart', { a: r.placed, b: r.total }) + ': ' : '') + t(whyKey(r.why)) : '',
+    qr !== q ? t('qRoundS', { n: qr }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const sub = warn
     ? `<span class="warnt">${esc(warn)}</span>`
     : esc([x.color || t('noColor'), t('blankS', { b: fmtD(c.b) })].join(' · '));
@@ -41,8 +50,8 @@ function rowHtml(x, i) {
     ${c.noLen || c.tooLong ? '' : `<p class="meta">${c.n > 1 ? `<b>${esc(t('splitV', { n: c.n, l: mmL(c.pl) }))}</b> · ${esc(t('jointV', { o: mmL(c.ov) }))}${lb ? ' · ' + esc(partLabels(x, c.n)) : ''}<br>` : ''}${per}</p>`}</div>`
     : '';
   return `<article class="orow${op ? ' on' : ''}"><button class="ohit" data-act="oRow" data-i="${i}" aria-expanded="${op}"><span class="thumb">${svgProfile(x.prof, 96, 56, { ...scrSvg, labels: false, m: 5 })}</span>
-    <span class="otx"><span class="onm">${lb ? `<span class="lbl">${esc(lb)}</span> ` : `<span class="ono">#${i + 1}</span> `}${esc(pname(x.prof) || t('profile'))}</span><span class="osub">${sub}</span></span>
-    <span class="olen"><b>${c.noLen ? '—' : mmL(num(x.len)) + ' ' + mm}</b><small>× ${esc(fmt(num(x.qty)))} ${esc(t('pcsShort'))}</small></span></button>${more}</article>`;
+    <span class="otx"><span class="onm">${lb ? `<span class="lbl">${esc(lb)}</span> ` : `<span class="ono">#${i + 1}</span> `}${esc(pname(x.prof) || t('profile'))}</span><span class="osub${warn ? ' wr' : ''}">${sub}</span></span>
+    <span class="olen"><b>${c.noLen ? '—' : mmL(num(x.len)) + ' ' + mm}</b><small>× ${esc(qtyT(q))} ${esc(t('pcsShort'))}</small></span></button>${more}</article>`;
 }
 function renderOrder() {
   const it = S.order.items,
@@ -58,6 +67,7 @@ function renderOrder() {
   renderOHead();
   $('#sampleNote').hidden = !S.order.sample;
   if (OS.open && !it.some(x => x.id === OS.open)) OS.open = null;
+  OS.ns = nestOrder(); // один раз на всю отрисовку: строки берут итог позиции из раскроя
   const gs = S.order.groups || [],
     box = $('#rows');
   if (!it.length && !gs.length) box.innerHTML = `<div class="empty">${esc(t('empty'))}</div>`;
@@ -88,7 +98,7 @@ function renderOrder() {
       const cnt = [
         open ? t('gOpenN', { n: os.length }) : '',
         t('gPartsN', { n: list.length }),
-        t('gCount', { n: fmt(qty(list)) }),
+        t('gCount', { n: qtyT(qty(list)) }),
       ]
         .filter(Boolean)
         .join(' · ');
@@ -112,12 +122,17 @@ function renderOrder() {
 }
 function renderTotals() {
   const tt = totals(),
+    ns = nestOrder(),
+    wst = tt.sheets && !tt.unknown, // общий отход — только при полном раскрое (решение 46)
     pr = S.price;
   $('#totS').innerHTML =
-    `<span><b>${fmt(tt.q)}</b> ${esc(t('pcsShort'))} ·</span> <span><b>${fmt(tt.jm, 1)}</b> ${esc(t('jm'))} ·</span> <span><b>${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}</b>${tt.sheets ? ' ·' : ''}</span>${tt.sheets ? ' <span>' + esc(t('wasteS', { w: fmt(tt.waste, 0) })) + '</span>' : ''}`;
+    `<span><b>${esc(qtyT(tt.q))}</b> ${esc(t('pcsShort'))} ·</span> <span><b>${fmt(tt.jm, 1)}</b> ${esc(t('jm'))} ·</span> <span><b>${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}</b>${wst ? ' ·' : ''}</span>${wst ? ' <span>' + esc(t('wasteS', { w: fmt(tt.waste, 0) })) + '</span>' : ''}`;
   $('#oTot>summary').setAttribute('aria-label', t('totA'));
   $('#tot').innerHTML =
-    `<div><span class="k">${esc(t('pcs'))}</span><span class="big">${fmt(tt.q)}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm, 1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2, 2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg, 0)}</span></div><div><span class="k">${esc(t('sheetsTot', { w: shW(), l: shL() }))}</span><span class="big">${tt.unknown ? '≥ ' : ''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${tt.sheets ? fmt(tt.waste, 0) + ' %' : '—'}</span></div>`;
+    `<div><span class="k">${esc(t('pcs'))}</span><span class="big">${esc(qtyT(tt.q))}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm, 1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2, 2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg, 0)}</span></div><div><span class="k">${esc(t('sheetsTot', { w: shW(), l: shL() }))}</span><span class="big">${tt.unknown ? '≥ ' : ''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${wst ? fmt(tt.waste, 0) + ' %' : '—'}</span></div>`;
+  const cw = $('#cutWarn');
+  cw.hidden = tt.unknown !== true;
+  cw.textContent = tt.unknown ? '⚠ ' + t('cutWarn', { m: ns.excl.length, n: ns.pcs - ns.placed }) : '';
   $('#pMode').value = pr.mode;
   if (document.activeElement !== $('#pVal')) $('#pVal').value = pr.val;
   $('#pAlv').checked = !!pr.alv;
@@ -187,7 +202,7 @@ for (const [k, id] of HEAD) {
 // «шт» в списке: в состояние — только целое 1…LIM.qty (или не больше старого значения сверх предела)
 function qtyShow(el, q) {
   const r = el.closest('.orow');
-  if (r) r.querySelector('.olen small').textContent = '× ' + fmt(num(q)) + ' ' + t('pcsShort');
+  if (r) r.querySelector('.olen small').textContent = '× ' + qtyT(num(q)) + ' ' + t('pcsShort');
 }
 $('#rows').addEventListener('input', e => {
   const i = e.target.dataset.q;
@@ -233,5 +248,5 @@ $('#pAlv').addEventListener('change', e => {
 function barOrderHtml() {
   const tt = totals(),
     n = S.order.items.length;
-  return `<b>${esc(t('itemsN', { n }))}</b> · ${esc(fmt(tt.q))} ${esc(t('pcsShort'))} · ${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}`;
+  return `<b>${esc(t('itemsN', { n }))}</b> · ${esc(qtyT(tt.q))} ${esc(t('pcsShort'))} · ${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}`;
 }

@@ -447,6 +447,10 @@ const UI_EN = {
   xQty0: 'quantity under 0.5',
   xNoFit: 'does not fit on the sheet',
   xLimit: 'over the limit of 5000 parts',
+  xPart: '{a} of {b} parts in the cutting plan',
+  qRoundS: 'fractional quantity: {n} pcs in the cutting plan',
+  cutWarn:
+    'Cutting plan incomplete: items not included — {m} (parts — {n}). At least this many sheets are needed. Reasons — on the items below and in “Copy text”.',
 };
 const SH_EN = {
   mat: 'Material',
@@ -514,6 +518,8 @@ const SH_EN = {
   xQty0: 'quantity under 0.5',
   xNoFit: 'does not fit on the sheet',
   xLimit: 'over the limit of 5000 parts',
+  cutPartial: (m, n) =>
+    `Cutting plan incomplete: items not included — ${m} (parts — ${n}). At least this many sheets are needed, see “Not in the cutting plan”.`,
   exTitle: 'Not in the cutting plan',
   cutIn: 'included',
   cutOut: 'not included',

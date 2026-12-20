@@ -450,6 +450,10 @@ const UI_FI = {
   xQty0: 'määrä alle 0,5',
   xNoFit: 'ei mahdu levylle',
   xLimit: 'yli rajan 5000',
+  xPart: 'leikkauskaavassa {a}/{b} osaa',
+  qRoundS: 'desimaalimäärä: leikkauskaavaan {n} kpl',
+  cutWarn:
+    'Leikkauskaava on vajaa: rivejä ei mukana — {m} (osia — {n}). Levyjä tarvitaan vähintään näin monta. Syyt — riveillä alla ja ”Kopioi teksti” -tekstissä.',
 };
 const SH_FI = {
   mat: 'Materiaali',
@@ -517,6 +521,8 @@ const SH_FI = {
   xQty0: 'määrä alle 0,5',
   xNoFit: 'ei mahdu levylle',
   xLimit: 'yli rajan 5000',
+  cutPartial: (m, n) =>
+    `Leikkauskaava on vajaa: rivejä ei mukana — ${m} (osia — ${n}). Levyjä tarvitaan vähintään näin monta, ks. ”Ei mukana leikkauskaavassa”.`,
   exTitle: 'Ei mukana leikkauskaavassa',
   cutIn: 'mukana',
   cutOut: 'ei mukana',

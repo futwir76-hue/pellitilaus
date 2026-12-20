@@ -17,7 +17,6 @@ import asyncio, json, os, sys
 from smoke_safety import KEY, T0, VIS, data, item
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUG = 'раскрой неполный молча (решение 46, блок 1)'
 
 
 def wide(ln, i, **kw):
@@ -61,11 +60,11 @@ async def cut(browser, url, check, xfail):
           'критерий 7: форма — номер листа подходящей позиции и причины остальных (текст)', sh2)
     check(lv and 'nro 1' in lv[0], 'критерий 7: форма из подходящих позиций — номера листов', lv[:1])
     tot = line(tx, 'Yhteensä:')
-    xfail('≥' in tot and 'hukka' not in tot, 'hukka' in tot, 'критерий 9: общий отход скрыт в тексте, «≥» в итоге', BUG, tot)
+    check('≥' in tot and 'hukka' not in tot, 'критерий 9: общий отход скрыт в тексте, «≥» в итоге', tot)
     heads = [l for l in tx.split('\n') if l.startswith('Levy ')]
     check(heads and all('hukka' in l for l in heads), 'критерий 9: у каждого рассчитанного листа отход виден', heads)
-    xfail('Leikkauskaava on vajaa' in tx, 'Leikkauskaava on vajaa' not in tx,
-          'неполный раскрой: строка предупреждения в тексте', BUG, tot)
+    check(line(tx, 'Leikkauskaava on vajaa: rivejä ei mukana — 3 (osia — 3).') != '',
+          'неполный раскрой: строка предупреждения в тексте', tot)
     ex = tx.split('== Ei mukana leikkauskaavassa ==')[1].split('\n\n')[0].strip().split('\n') \
         if '== Ei mukana leikkauskaavassa ==' in tx else []
     check(len(ex) == 3 and ex[0].startswith('#3 ') and 'ei mahdu levylle' in ex[0] and ex[1].startswith('#4 ') and
@@ -81,12 +80,16 @@ async def cut(browser, url, check, xfail):
         s = await ev("""()=>{const w=document.querySelector('#cutWarn');return {w:w&&!w.hidden?w.textContent:'',
           ts:document.querySelector('#totS').textContent,tw:[...document.querySelectorAll('#tot .big')].pop().textContent,
           bar:document.querySelector('#bar').textContent,rows:document.querySelector('#rows').innerText}}""")
-        xfail(warn in s['w'] and '≥' in s['ts'] and waste not in s['ts'] and s['tw'].strip() == '—' and '≥' in s['bar'],
-              warn not in s['w'], f'экран {lang}: «≥», предупреждение, общий отход скрыт', BUG,
-              json.dumps(s, ensure_ascii=False)[:300])
+        check(warn in s['w'] and '≥' in s['ts'] and waste not in s['ts'] and s['tw'].strip() == '—' and '≥' in s['bar'],
+              f'экран {lang}: «≥», предупреждение, общий отход скрыт', json.dumps(s, ensure_ascii=False)[:300])
     rows = s['rows']
-    xfail('ei mahdu levylle' in rows and 'ei voi jakaa' in rows and 'pituus puuttuu' in rows, 'ei mahdu levylle' not in rows,
-          'экран fi: у позиции — причина исключения', BUG, rows[:300])
+    # лист заказа строится (страницы PDF), ошибок нет
+    await ev("location.hash='sheet'")
+    await page.wait_for_timeout(2500)
+    pg = await ev("document.querySelectorAll('#pages img').length")
+    check(pg >= 3, 'неполный раскрой: страницы листа заказа строятся', pg)
+    check('ei mahdu levylle' in rows and 'ei voi jakaa' in rows and 'pituus puuttuu' in rows,
+          'экран fi: у позиции — причина исключения', rows[:300])
     await ctx.close()
 
     # видимость предупреждения: 390 и 1280 px, светлая и тёмная тема — не скрыто, не перекрыто
@@ -98,7 +101,7 @@ async def cut(browser, url, check, xfail):
             await page.evaluate("()=>{const e=document.querySelector('#cutWarn');e&&e.scrollIntoView({block:'center'})}")
             await page.wait_for_timeout(150)
             v = await page.evaluate(VIS, '#cutWarn')
-            xfail(v == 'ok', v == 'hidden', f'предупреждение видно и не перекрыто: {w}×{h}, {theme}', BUG, v)
+            check(v == 'ok', f'предупреждение видно и не перекрыто: {w}×{h}, {theme}', v)
             await ctx.close()
 
     # 2) дробное количество, 2,5 × 2 части при частичном превышении лимита, 0,4 (критерии 8, 27)
@@ -114,6 +117,14 @@ async def cut(browser, url, check, xfail):
     check('mukana 4: A1V/1 ×3, A1V/2 ×1; ei mukana 2: A1V/2 ×2 — yli rajan 5000' in tx,
           'критерий 27: вошедшие и исключённые части по номерам', st)
     check('0,4 kpl' in tx and 'määrä alle 0,5' in tx, 'критерий 8: 0,4 — в перечне исключённых')
+    sm = line(tx, 'A1V — muoto')
+    check('2,5 kpl (pyör. 3)' in sm, 'критерий 8: 2,5 в сводке текста — как сохранено, с пометкой', sm)
+    await page.evaluate("location.hash='order'")
+    await page.wait_for_timeout(400)
+    rows = await page.evaluate("document.querySelector('#rows').innerText")
+    check('× 2,5 шт' in rows and 'дробное количество: в раскрой 3 шт' in rows and '× 0,4 шт' in rows and
+          'в раскрое 4 из 6 дет.: сверх предела 5000 деталей' in rows and 'количество меньше 0,5' in rows,
+          'экран: дробное количество как сохранено, пометка округления, частичное включение', rows[-400:])
     await ctx.close()
 
     # 3) seed.json — листы и отход как в 2.1.5 (критерий 10), раскрой полный

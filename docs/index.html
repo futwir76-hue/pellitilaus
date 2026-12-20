@@ -305,6 +305,8 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 #oTot .tot{margin:0;padding:0 10px 10px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #oTot .tot div{background:var(--field);padding:8px 10px}
 #oTot .big{font-size:24px}
+/* раскрой неполный (решение 46): под итогами, на всю ширину, переносится */
+.cutwarn{margin:8px 0 0;padding:10px 14px;border-left:4px solid var(--paint);background:var(--sheet);color:var(--paint);font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 #rows{display:grid;gap:10px}
 .olist{display:grid}
 #rows>.olist{background:var(--sheet);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -328,6 +330,7 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 .onm .lbl{font-size:15px;padding:0 5px}
 .ono{color:var(--mute);font-size:14px}
 .osub{font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.osub.wr{white-space:normal;overflow-wrap:anywhere} /* причина вне раскроя (решение 46) — целиком, с переносом */
 .olen{display:grid;justify-items:end;text-align:right;white-space:nowrap}
 .olen b{font-size:16px}
 .olen small{font-size:13px;color:var(--mute)}
@@ -479,6 +482,7 @@ body.bsopen{overflow:hidden}
       </div>
     </details>
     <details class="blk" id="oTot"><summary><span class="tline" id="totS"></span><span class="tplv" aria-hidden="true">▾</span></summary><div class="tot" id="tot"></div></details>
+    <p class="cutwarn" id="cutWarn" role="status" hidden></p>
     <div id="rows"></div>
     <div class="tools2 oacts"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn more" data-act="oMore" data-ta="more">⋯</button></div>
     <details class="blk" id="oCost"><summary><b data-t="cost"></b><span class="bsub" id="oCostS"></span><span class="tplv" aria-hidden="true">▾</span></summary>
@@ -1460,6 +1464,10 @@ const UI_RU = {
   xQty0: 'количество меньше 0,5',
   xNoFit: 'не помещается на лист',
   xLimit: 'сверх предела 5000 деталей',
+  xPart: 'в раскрое {a} из {b} дет.',
+  qRoundS: 'дробное количество: в раскрой {n} шт',
+  cutWarn:
+    'Раскрой неполный: не вошли позиций — {m} (деталей — {n}). Листов нужно не меньше указанного. Причины — у позиций ниже и в «Копировать текст».',
 };
 const SH_RU = {
   mat: 'Материал',
@@ -1527,6 +1535,8 @@ const SH_RU = {
   xQty0: 'количество меньше 0,5',
   xNoFit: 'не помещается на лист',
   xLimit: 'сверх предела 5000 деталей',
+  cutPartial: (m, n) =>
+    `Раскрой неполный: не вошли позиций — ${m} (деталей — ${n}). Листов нужно не меньше указанного, см. «Не вошло в раскрой».`,
   exTitle: 'Не вошло в раскрой',
   cutIn: 'вошло',
   cutOut: 'не вошло',
@@ -2004,6 +2014,10 @@ const UI_EN = {
   xQty0: 'quantity under 0.5',
   xNoFit: 'does not fit on the sheet',
   xLimit: 'over the limit of 5000 parts',
+  xPart: '{a} of {b} parts in the cutting plan',
+  qRoundS: 'fractional quantity: {n} pcs in the cutting plan',
+  cutWarn:
+    'Cutting plan incomplete: items not included — {m} (parts — {n}). At least this many sheets are needed. Reasons — on the items below and in “Copy text”.',
 };
 const SH_EN = {
   mat: 'Material',
@@ -2071,6 +2085,8 @@ const SH_EN = {
   xQty0: 'quantity under 0.5',
   xNoFit: 'does not fit on the sheet',
   xLimit: 'over the limit of 5000 parts',
+  cutPartial: (m, n) =>
+    `Cutting plan incomplete: items not included — ${m} (parts — ${n}). At least this many sheets are needed, see “Not in the cutting plan”.`,
   exTitle: 'Not in the cutting plan',
   cutIn: 'included',
   cutOut: 'not included',
@@ -2551,6 +2567,10 @@ const UI_FI = {
   xQty0: 'määrä alle 0,5',
   xNoFit: 'ei mahdu levylle',
   xLimit: 'yli rajan 5000',
+  xPart: 'leikkauskaavassa {a}/{b} osaa',
+  qRoundS: 'desimaalimäärä: leikkauskaavaan {n} kpl',
+  cutWarn:
+    'Leikkauskaava on vajaa: rivejä ei mukana — {m} (osia — {n}). Levyjä tarvitaan vähintään näin monta. Syyt — riveillä alla ja ”Kopioi teksti” -tekstissä.',
 };
 const SH_FI = {
   mat: 'Materiaali',
@@ -2618,6 +2638,8 @@ const SH_FI = {
   xQty0: 'määrä alle 0,5',
   xNoFit: 'ei mahdu levylle',
   xLimit: 'yli rajan 5000',
+  cutPartial: (m, n) =>
+    `Leikkauskaava on vajaa: rivejä ei mukana — ${m} (osia — ${n}). Levyjä tarvitaan vähintään näin monta, ks. ”Ei mukana leikkauskaavassa”.`,
   exTitle: 'Ei mukana leikkauskaavassa',
   cutIn: 'mukana',
   cutOut: 'ei mukana',
@@ -3644,11 +3666,9 @@ function itemCalc(it) {
 /* количество как сохранено (решение 46): дробное из старых данных — «2,5», не «3» (до 3 знаков), математика не меняется.
    qtyR — с пометкой округления на языке листа: «2,5 kpl (pyör. 3)»; в раскрой идёт Math.round (nest.js) */
 const qtyT = (q, lang = S.lang) => Number(q || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { maximumFractionDigits: 3 });
-const qtyR = (q, L) => {
-  const s = SH[L],
-    r = Math.max(0, Math.round(q));
-  return `${qtyT(q, L)} ${s.pcs}${r === q ? '' : ` (${s.qRound(r)})`}`;
-};
+const qRnd = q => Math.max(0, Math.round(q));
+// r — сколько изделий идёт в раскрой; у суммы по форме — сумма округлённых по позициям (2,5 + 2,5 → 6, не 5)
+const qtyR = (q, L, r = qRnd(q)) => `${qtyT(q, L)} ${SH[L].pcs}${r === q ? '' : ` (${SH[L].qRound(r)})`}`;
 // метки частей: A12V/1, A12V/2 (без метки — /1, /2)
 const partLabels = (it, n) => {
   const lb = itemLabel(it),
@@ -5648,7 +5668,7 @@ const HEAD = [
   ['date', 'hDate'],
   ['note', 'hNote'],
 ];
-const OS = { open: null }; // id раскрытой позиции
+const OS = { open: null, ns: null }; // id раскрытой позиции; раскрой на время отрисовки списка
 const dmShort = d => {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || '');
   return m ? m[3] + '.' + m[2] : '';
@@ -5661,8 +5681,17 @@ function rowHtml(x, i) {
   const c = itemCalc(x),
     lb = itemLabel(x),
     op = OS.open === x.id,
-    mm = esc(t('mm'));
-  const warn = c.noLen ? t('xNoLen') : c.tooLong ? t('xNoSplit') : '';
+    mm = esc(t('mm')),
+    r = OS.ns && OS.ns.st.get(x.id || x),
+    q = num(x.qty),
+    qr = qRnd(q);
+  // причина, по которой детали позиции не вошли в раскрой (решение 46); частично — сколько вошло; дробное — округление
+  const warn = [
+    r && r.why ? (r.placed ? t('xPart', { a: r.placed, b: r.total }) + ': ' : '') + t(whyKey(r.why)) : '',
+    qr !== q ? t('qRoundS', { n: qr }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const sub = warn
     ? `<span class="warnt">${esc(warn)}</span>`
     : esc([x.color || t('noColor'), t('blankS', { b: fmtD(c.b) })].join(' · '));
@@ -5681,8 +5710,8 @@ function rowHtml(x, i) {
     ${c.noLen || c.tooLong ? '' : `<p class="meta">${c.n > 1 ? `<b>${esc(t('splitV', { n: c.n, l: mmL(c.pl) }))}</b> · ${esc(t('jointV', { o: mmL(c.ov) }))}${lb ? ' · ' + esc(partLabels(x, c.n)) : ''}<br>` : ''}${per}</p>`}</div>`
     : '';
   return `<article class="orow${op ? ' on' : ''}"><button class="ohit" data-act="oRow" data-i="${i}" aria-expanded="${op}"><span class="thumb">${svgProfile(x.prof, 96, 56, { ...scrSvg, labels: false, m: 5 })}</span>
-    <span class="otx"><span class="onm">${lb ? `<span class="lbl">${esc(lb)}</span> ` : `<span class="ono">#${i + 1}</span> `}${esc(pname(x.prof) || t('profile'))}</span><span class="osub">${sub}</span></span>
-    <span class="olen"><b>${c.noLen ? '—' : mmL(num(x.len)) + ' ' + mm}</b><small>× ${esc(fmt(num(x.qty)))} ${esc(t('pcsShort'))}</small></span></button>${more}</article>`;
+    <span class="otx"><span class="onm">${lb ? `<span class="lbl">${esc(lb)}</span> ` : `<span class="ono">#${i + 1}</span> `}${esc(pname(x.prof) || t('profile'))}</span><span class="osub${warn ? ' wr' : ''}">${sub}</span></span>
+    <span class="olen"><b>${c.noLen ? '—' : mmL(num(x.len)) + ' ' + mm}</b><small>× ${esc(qtyT(q))} ${esc(t('pcsShort'))}</small></span></button>${more}</article>`;
 }
 function renderOrder() {
   const it = S.order.items,
@@ -5698,6 +5727,7 @@ function renderOrder() {
   renderOHead();
   $('#sampleNote').hidden = !S.order.sample;
   if (OS.open && !it.some(x => x.id === OS.open)) OS.open = null;
+  OS.ns = nestOrder(); // один раз на всю отрисовку: строки берут итог позиции из раскроя
   const gs = S.order.groups || [],
     box = $('#rows');
   if (!it.length && !gs.length) box.innerHTML = `<div class="empty">${esc(t('empty'))}</div>`;
@@ -5728,7 +5758,7 @@ function renderOrder() {
       const cnt = [
         open ? t('gOpenN', { n: os.length }) : '',
         t('gPartsN', { n: list.length }),
-        t('gCount', { n: fmt(qty(list)) }),
+        t('gCount', { n: qtyT(qty(list)) }),
       ]
         .filter(Boolean)
         .join(' · ');
@@ -5752,12 +5782,17 @@ function renderOrder() {
 }
 function renderTotals() {
   const tt = totals(),
+    ns = nestOrder(),
+    wst = tt.sheets && !tt.unknown, // общий отход — только при полном раскрое (решение 46)
     pr = S.price;
   $('#totS').innerHTML =
-    `<span><b>${fmt(tt.q)}</b> ${esc(t('pcsShort'))} ·</span> <span><b>${fmt(tt.jm, 1)}</b> ${esc(t('jm'))} ·</span> <span><b>${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}</b>${tt.sheets ? ' ·' : ''}</span>${tt.sheets ? ' <span>' + esc(t('wasteS', { w: fmt(tt.waste, 0) })) + '</span>' : ''}`;
+    `<span><b>${esc(qtyT(tt.q))}</b> ${esc(t('pcsShort'))} ·</span> <span><b>${fmt(tt.jm, 1)}</b> ${esc(t('jm'))} ·</span> <span><b>${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}</b>${wst ? ' ·' : ''}</span>${wst ? ' <span>' + esc(t('wasteS', { w: fmt(tt.waste, 0) })) + '</span>' : ''}`;
   $('#oTot>summary').setAttribute('aria-label', t('totA'));
   $('#tot').innerHTML =
-    `<div><span class="k">${esc(t('pcs'))}</span><span class="big">${fmt(tt.q)}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm, 1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2, 2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg, 0)}</span></div><div><span class="k">${esc(t('sheetsTot', { w: shW(), l: shL() }))}</span><span class="big">${tt.unknown ? '≥ ' : ''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${tt.sheets ? fmt(tt.waste, 0) + ' %' : '—'}</span></div>`;
+    `<div><span class="k">${esc(t('pcs'))}</span><span class="big">${esc(qtyT(tt.q))}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm, 1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2, 2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg, 0)}</span></div><div><span class="k">${esc(t('sheetsTot', { w: shW(), l: shL() }))}</span><span class="big">${tt.unknown ? '≥ ' : ''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${wst ? fmt(tt.waste, 0) + ' %' : '—'}</span></div>`;
+  const cw = $('#cutWarn');
+  cw.hidden = tt.unknown !== true;
+  cw.textContent = tt.unknown ? '⚠ ' + t('cutWarn', { m: ns.excl.length, n: ns.pcs - ns.placed }) : '';
   $('#pMode').value = pr.mode;
   if (document.activeElement !== $('#pVal')) $('#pVal').value = pr.val;
   $('#pAlv').checked = !!pr.alv;
@@ -5827,7 +5862,7 @@ for (const [k, id] of HEAD) {
 // «шт» в списке: в состояние — только целое 1…LIM.qty (или не больше старого значения сверх предела)
 function qtyShow(el, q) {
   const r = el.closest('.orow');
-  if (r) r.querySelector('.olen small').textContent = '× ' + fmt(num(q)) + ' ' + t('pcsShort');
+  if (r) r.querySelector('.olen small').textContent = '× ' + qtyT(num(q)) + ' ' + t('pcsShort');
 }
 $('#rows').addEventListener('input', e => {
   const i = e.target.dataset.q;
@@ -5873,7 +5908,7 @@ $('#pAlv').addEventListener('change', e => {
 function barOrderHtml() {
   const tt = totals(),
     n = S.order.items.length;
-  return `<b>${esc(t('itemsN', { n }))}</b> · ${esc(fmt(tt.q))} ${esc(t('pcsShort'))} · ${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}`;
+  return `<b>${esc(t('itemsN', { n }))}</b> · ${esc(qtyT(tt.q))} ${esc(t('pcsShort'))} · ${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}`;
 }
 // ==== js/ui/sheet.js ====
 /* Вкладка «Лист заказа» (2.0.0): сверху «Лист: FI ▾» (язык листа по кругу), «N стр. · заказ зашит в PDF», «?»;
@@ -7176,10 +7211,11 @@ function orderText() {
   shapes.forEach(sh => {
     const it = sh.it,
       c = sh.items[0].c,
-      q = sh.items.reduce((a, e) => a + e.c.q, 0);
+      q = sh.items.reduce((a, e) => a + e.c.q, 0),
+      qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
     sh.items.forEach(e => SN.set(e.it, sh.no));
     out.push(
-      `${s.shape} ${sh.no}. ${pname(it.prof, L) || s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b, L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm} — ${fmt(q, 0, L)} ${s.pcs}`
+      `${s.shape} ${sh.no}. ${pname(it.prof, L) || s.profile}: ${s.blank.toLowerCase()} ${fmtD(c.b, L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm} — ${qtyR(q, L, qr)}`
     );
     out.push(`   ${s.sides} ${sidesText(it.prof, L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof, s.hem, L)}`);
     out.push(`   ${s.bends}: ${marksText(it.prof, s.hem, L, s.bendW)}`);
@@ -7201,7 +7237,7 @@ function orderText() {
       out.push(`== ${g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup} ==`);
     }
     out.push(
-      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${fmt(c.q, 0, L)} ${s.pcs}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`
+      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${qtyR(c.q, L)}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`
     );
     if (c.n > 1)
       out.push(
@@ -7228,7 +7264,8 @@ function orderText() {
   if (ex.length) out.push('', `== ${s.exTitle} ==`, ...ex);
   out.push(
     '',
-    `${s.total}: ${fmt(tt.q, 0, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}${tt.sheets ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
+    `${s.total}: ${qtyT(tt.q, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}${tt.sheets && !tt.unknown ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
+    ...(tt.unknown ? [s.cutPartial(ns.excl.length, ns.pcs - ns.placed)] : []),
     s.foot[1],
     s.att
   );
@@ -7283,9 +7320,9 @@ function sheetHead(gr, ns, L) {
     w = A > 0 ? Math.max(0, (1 - sh.area / A) * 100) : 0;
   return `${s.sheetNo} ${sh.no}${n > 1 ? `–${gr.to} (${n} ${s.pcs})` : ''}/${ns.sheets.length} · ${sh.mat ? matName(sh.mat, L) + ' · ' : ''}${sh.color || s.noColor} · ${fmt(sh.t, 1, L)} ${s.mm} · ${shW()}×${shL()} · ${s.waste} ${fmt(w, 0, L)} %`;
 }
-// деталь в списке под чертежом: метка, длина, части стыка, количество
+// деталь в списке под чертежом: метка, длина, части стыка, количество (не 1 — как сохранено, с пометкой округления)
 const partEntry = (e, L) =>
-  `${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n > 1 ? ` (${e.c.n} × ${mmL(e.c.pl)})` : ''}${e.c.q > 1 ? `, ${fmt(e.c.q, 0, L)} ${SH[L].pcs}` : ''}`;
+  `${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n > 1 ? ` (${e.c.n} × ${mmL(e.c.pl)})` : ''}${e.c.q !== 1 ? `, ${qtyR(e.c.q, L)}` : ''}`;
 const svgImg = src =>
   new Promise((res, rej) => {
     const i = new Image();
@@ -7425,7 +7462,7 @@ async function renderPages() {
           [s.phone, h.phone],
           [
             s.total,
-            `${fmt(tt.q, 0, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
+            `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
           ],
         ],
         cw = (W - 2 * M - 30) / 2;
@@ -7474,9 +7511,10 @@ async function renderPages() {
       lay = slice.map(sh => {
         const it = sh.it,
           c = sh.items[0].c,
-          q = sh.items.reduce((a, e) => a + e.c.q, 0);
+          q = sh.items.reduce((a, e) => a + e.c.q, 0),
+          qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
         return [
-          [s.blank, `${fmtD(c.b, L)} ${s.mm}   ·   ${fmt(q, 0, L)} ${s.pcs}`, true, 1],
+          [s.blank, `${fmtD(c.b, L)} ${s.mm}   ·   ${qtyR(q, L, qr)}`, true, 1],
           [
             it.mat ? s.mat : s.color,
             [
@@ -7612,7 +7650,7 @@ async function renderPages() {
           String(SN.get(it)),
           mmL(num(it.len)),
           c.n > 1 ? `${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}` : '—',
-          fmt(c.q, 0, L),
+          qtyT(c.q, L), // как сохранено; пометка округления — в плитке формы (колонка узкая, блок 2 решения 46)
           it.mat ? matName(it.mat, L) : '—',
           it.color || '—',
           fmt(num(it.t, 0.5), 1, L),

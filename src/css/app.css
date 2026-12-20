@@ -284,6 +284,8 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 #oTot .tot{margin:0;padding:0 10px 10px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #oTot .tot div{background:var(--field);padding:8px 10px}
 #oTot .big{font-size:24px}
+/* раскрой неполный (решение 46): под итогами, на всю ширину, переносится */
+.cutwarn{margin:8px 0 0;padding:10px 14px;border-left:4px solid var(--paint);background:var(--sheet);color:var(--paint);font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 #rows{display:grid;gap:10px}
 .olist{display:grid}
 #rows>.olist{background:var(--sheet);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -307,6 +309,7 @@ input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offse
 .onm .lbl{font-size:15px;padding:0 5px}
 .ono{color:var(--mute);font-size:14px}
 .osub{font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.osub.wr{white-space:normal;overflow-wrap:anywhere} /* причина вне раскроя (решение 46) — целиком, с переносом */
 .olen{display:grid;justify-items:end;text-align:right;white-space:nowrap}
 .olen b{font-size:16px}
 .olen small{font-size:13px;color:var(--mute)}
