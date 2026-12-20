@@ -3858,10 +3858,13 @@ const NEST_WHY = ['noLen', 'noSplit', 'noBlank', 'qty0', 'noFit', 'limit'];
 const partLb = (lb, n, p) => (n > 1 ? `${lb}${lb.includes('/') ? '.' : '/'}${p + 1}` : lb);
 /* детали заказа по группам «материал + цвет + толщина», в порядке заказа; метки частей — как в листе заказа (A12V/1).
    Сначала отделяются детали, которые не могут попасть в раскрой; лимит NEST_MAX — только по подходящим, в порядке
-   заказа (позиция за позицией, внутри — все /1, затем /2). st — итог каждой позиции (по id), в порядке заказа. */
+   заказа (позиция за позицией, внутри — все /1, затем /2). st — итог каждой позиции по её месту в S.order.items
+   (st[i], r.i = i), а не по id: id в старых данных и PDF может повторяться (аудит блока 1); ord — те же итоги в
+   порядке заказа (orderedItems). */
 function nestPieces() {
   const gs = new Map(),
-    st = new Map(),
+    st = [],
+    ord = [],
     E = 1e-6,
     A = Math.max(shW(), shL()),
     B = Math.min(shW(), shL()),
@@ -3872,9 +3875,11 @@ function nestPieces() {
       c = itemCalc(it),
       lb = itemLabel(it) || '#' + (k + 1),
       q = Math.max(0, Math.round(c.q)),
-      r = { it, lb, q: c.q, qr: q, n: c.n, b: c.b, pl: c.pl, total: q * c.n, placed: 0, why: '', pin: [] };
+      r = { it, i: e.i, lb, q: c.q, qr: q, n: c.n, b: c.b, pl: c.pl, total: q * c.n, placed: 0, why: '', pin: [] };
+    r.nos = new Set(); // номера листов, где разложены детали позиции
     for (let p = 0; p < c.n; p++) r.pin.push(0);
-    st.set(it.id || it, r);
+    st[e.i] = r;
+    ord.push(r);
     r.why =
       c.noLen || !(c.pl > 0)
         ? 'noLen'
@@ -3908,7 +3913,7 @@ function nestPieces() {
       }
     }
   });
-  return { groups: [...gs.values()].filter(g => g.pcs.length), st };
+  return { groups: [...gs.values()].filter(g => g.pcs.length), st, ord };
 }
 // раскладка деталей pcs по листам: полосы длиной SL, укладываются поперёк на SS. null — какая-то деталь не влезает
 function nestPack(pcs, SL, SS) {
@@ -3961,8 +3966,8 @@ function nestPack(pcs, SL, SS) {
   return sheets;
 }
 /* весь раскрой: sheets — [{no, mat, color, t, dir: 'L' (полосы вдоль длинной стороны) | 'W', SL, SS, strips, area}],
-   waste — отход, % от площади листов; byItem — номера листов каждой позиции (по id); st — итог каждой позиции (по id,
-   nestPieces); excl — позиции с неразложенными деталями, в порядке заказа; pcs / placed — всего физических деталей и
+   waste — отход, % от площади листов; st[i] — итог позиции S.order.items[i] (nestPieces), в нём nos — номера её
+   листов; excl — позиции с неразложенными деталями, в порядке заказа; pcs / placed — всего физических деталей и
    разложено; full — раскрой полный (excl пуст). Кэш — пока заказ и лист те же. */
 let nestCache = { k: '', v: null };
 function nestOrder() {
@@ -3973,7 +3978,8 @@ function nestOrder() {
     A = Math.max(W, Lg),
     B = Math.min(W, Lg),
     np = nestPieces(),
-    out = { sheets: [], waste: 0, used: 0, byItem: new Map(), st: np.st, excl: [], pcs: 0, placed: 0, full: true };
+    out = { sheets: [], waste: 0, used: 0, st: np.st, excl: [], pcs: 0, placed: 0, full: true },
+    recOf = new Map(np.ord.map(r => [r.it, r])); // деталь на листе → итог её позиции (по объекту позиции, не по id)
   for (const g of np.groups) {
     const a = nestPack(g.pcs, A, B),
       b = A > B ? nestPack(g.pcs, B, A) : null;
@@ -3996,14 +4002,7 @@ function nestOrder() {
       const no = out.sheets.length + 1,
         area = sh.strips.reduce((x, st) => x + st.pcs.reduce((y, p) => y + p.b * p.l, 0), 0);
       out.used += area;
-      sh.strips.forEach(st =>
-        st.pcs.forEach(p => {
-          const id = p.it.id || p.it;
-          let m = out.byItem.get(id);
-          if (!m) out.byItem.set(id, (m = new Set()));
-          m.add(no);
-        })
-      );
+      sh.strips.forEach(st => st.pcs.forEach(p => recOf.get(p.it).nos.add(no)));
       out.sheets.push({
         no,
         mat: g.mat,
@@ -4017,7 +4016,7 @@ function nestOrder() {
       });
     });
   }
-  for (const r of np.st.values()) {
+  for (const r of np.ord) {
     out.pcs += r.total;
     out.placed += r.placed;
     if (r.why) out.excl.push(r);
@@ -4064,13 +4063,13 @@ function cutPartsText(r, L) {
    ещё вошедшие и исключённые части по номерам. */
 function exclLines(ns, L) {
   const s = SH[L],
-    SN = new Map();
+    SN = new Map(); // номер формы по месту позиции в S.order.items
   if (!ns.excl.length) return [];
-  shapeList().forEach(sh => sh.items.forEach(e => SN.set(e.it, sh.no)));
+  shapeList().forEach(sh => sh.items.forEach(e => SN.set(e.i, sh.no)));
   return ns.excl.map(r => {
     const it = r.it,
       q = `${qtyR(r.q, L)}${r.n > 1 ? ` × ${s.partsN(r.n)}` : ''}`;
-    return `${r.lb} — ${s.shape.toLowerCase()} ${SN.get(it)} · ${pname(it.prof, L) || s.profile}: ${r.pl > 0 ? `${fmtD(r.b, L)} × ${mmL(r.pl)} ${s.mm}` : `${fmtD(r.b, L)} ${s.mm} × —`}, ${q}${r.placed ? ': ' + cutPartsText(r, L) : ''} — ${s[whyKey(r.why)]}`;
+    return `${r.lb} — ${s.shape.toLowerCase()} ${SN.get(r.i)} · ${pname(it.prof, L) || s.profile}: ${r.pl > 0 ? `${fmtD(r.b, L)} × ${mmL(r.pl)} ${s.mm}` : `${fmtD(r.b, L)} ${s.mm} × —`}, ${q}${r.placed ? ': ' + cutPartsText(r, L) : ''} — ${s[whyKey(r.why)]}`;
   });
 }
 // ==== js/sketch.js ====
@@ -5682,7 +5681,7 @@ function rowHtml(x, i) {
     lb = itemLabel(x),
     op = OS.open === x.id,
     mm = esc(t('mm')),
-    r = OS.ns && OS.ns.st.get(x.id || x),
+    r = OS.ns && OS.ns.st[i], // по месту позиции в заказе, не по id
     q = num(x.qty),
     qr = qRnd(q);
   // причина, по которой детали позиции не вошли в раскрой (решение 46); частично — сколько вошло; дробное — округление
@@ -7280,11 +7279,10 @@ function shapeNos(sh, ns, s) {
   const set = new Set(),
     why = new Map();
   sh.items.forEach(e => {
-    const id = e.it.id || e.it,
-      m = ns.byItem.get(id),
-      r = ns.st.get(id);
-    if (m) m.forEach(n => set.add(n));
-    if (r && r.why) {
+    const r = ns.st[e.i]; // по месту позиции в заказе: id может повторяться
+    if (!r) return;
+    r.nos.forEach(n => set.add(n));
+    if (r.why) {
       const w = s[whyKey(r.why)];
       if (!why.has(w)) why.set(w, []);
       why.get(w).push(r.placed ? `${r.lb} ×${r.total - r.placed}` : r.lb);

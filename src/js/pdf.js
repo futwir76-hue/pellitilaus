@@ -95,11 +95,10 @@ function shapeNos(sh, ns, s) {
   const set = new Set(),
     why = new Map();
   sh.items.forEach(e => {
-    const id = e.it.id || e.it,
-      m = ns.byItem.get(id),
-      r = ns.st.get(id);
-    if (m) m.forEach(n => set.add(n));
-    if (r && r.why) {
+    const r = ns.st[e.i]; // по месту позиции в заказе: id может повторяться
+    if (!r) return;
+    r.nos.forEach(n => set.add(n));
+    if (r.why) {
       const w = s[whyKey(r.why)];
       if (!why.has(w)) why.set(w, []);
       why.get(w).push(r.placed ? `${r.lb} ×${r.total - r.placed}` : r.lb);

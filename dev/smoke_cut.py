@@ -111,7 +111,7 @@ async def cut(browser, url, check, xfail):
     frac['order']['groups'] = [grp('gf', 'plain', 'F'), grp('ga', 'open', 'A')]
     ctx, page = await page_with(json.dumps(frac))
     tx = await page.evaluate("orderText()")
-    st = await page.evaluate("(()=>{const r=nestOrder().st;return r?[...r.values()].map(x=>[x.it.id,x.total,x.placed,x.why]):null})()")
+    st = await page.evaluate("(()=>{const r=nestOrder().st;return r?r.map(x=>[x.it.id,x.total,x.placed,x.why]):null})()")
     check(await page.evaluate("orderedItems().length") == 8, 'дробное: заказ открылся целиком (8 позиций)')
     check('2,5 kpl (pyör. 3)' in tx, 'критерий 8: 2,5 — как сохранено, с пометкой округления', line(tx, 'A1V'))
     check('mukana 4: A1V/1 ×3, A1V/2 ×1; ei mukana 2: A1V/2 ×2 — yli rajan 5000' in tx,
@@ -140,17 +140,13 @@ async def cut(browser, url, check, xfail):
     await page.wait_for_timeout(300)
     s = await ev("""()=>({w:document.querySelector('#cutWarn').hidden?'':document.querySelector('#cutWarn').textContent,
       o:[...document.querySelectorAll('#rows .osub')].map(e=>e.textContent)})""")
-    xfail(ex.startswith('#1 — muoto 1 · Leveä: ') and '× 2000 mm' in ex and 'Раскрой неполный' in s['w'] and
-          'не помещается на лист' in s['o'][0] and 'не помещается' not in s['o'][1], not ex,
-          '№1: одинаковый id — неполный раскрой виден в тексте и на экране, причина у первой позиции', A1,
-          json.dumps([ex, s], ensure_ascii=False)[:300])
+    check(ex.startswith('#1 — muoto 1 · Leveä: ') and '× 2000 mm' in ex and 'Раскрой неполный' in s['w'] and
+          'не помещается на лист' in s['o'][0] and 'не помещается' not in s['o'][1], '№1: одинаковый id — неполный раскрой виден в тексте и на экране, причина у первой позиции', json.dumps([ex, s], ensure_ascii=False)[:300])
     await ctx.close()
     two = data([item('x', 1000, color='RAL 1'), item('x', 1000, color='RAL 2')])
     ctx, page = await page_with(two)
     lv = [l.strip() for l in (await page.evaluate("orderText()")).split('\n') if l.strip().startswith('Levyt 1250')]
-    xfail(lv == ['Levyt 1250×2500: nro 1 (ks. leikkauskaava)', 'Levyt 1250×2500: nro 2 (ks. leikkauskaava)'],
-          lv == ['Levyt 1250×2500: nro 1–2 (ks. leikkauskaava)'] * 2,
-          '№1: одинаковый id в разных формах — у каждой формы свои номера листов', A1, lv)
+    check(lv == ['Levyt 1250×2500: nro 1 (ks. leikkauskaava)', 'Levyt 1250×2500: nro 2 (ks. leikkauskaava)'], '№1: одинаковый id в разных формах — у каждой формы свои номера листов', lv)
     await ctx.close()
 
     # №2: свой PDF, открыть его дважды подряд — перечень исключённых с номером формы
@@ -168,8 +164,7 @@ async def cut(browser, url, check, xfail):
         await page.wait_for_timeout(600)
         t2 = await page.evaluate("orderText()")
         got.append(next((l for l in t2.split('\n') if l.startswith('#1 — muoto') and ' · Leveä: ' in l), ''))
-    xfail(all(g.startswith('#1 — muoto 1 · Leveä') for g in got) and len(got) == 2, 'muoto undefined' in got[1],
-          '№2: свой PDF открыт дважды — «muoto 1» в перечне исключённых', A2, got)
+    check(all(g.startswith('#1 — muoto 1 · Leveä') for g in got) and len(got) == 2, '№2: свой PDF открыт дважды — «muoto 1» в перечне исключённых', got)
     await ctx.close()
 
     # №3: ручной ввод количества — причины у всех затронутых строк, фокус и курсор на месте

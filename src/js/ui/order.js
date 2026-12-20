@@ -22,7 +22,7 @@ function rowHtml(x, i) {
     lb = itemLabel(x),
     op = OS.open === x.id,
     mm = esc(t('mm')),
-    r = OS.ns && OS.ns.st.get(x.id || x),
+    r = OS.ns && OS.ns.st[i], // по месту позиции в заказе, не по id
     q = num(x.qty),
     qr = qRnd(q);
   // причина, по которой детали позиции не вошли в раскрой (решение 46); частично — сколько вошло; дробное — округление

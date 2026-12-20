@@ -818,7 +818,7 @@ section('раскрой листа');
   ns = M.nestOrder();
   const lbs = ns.sheets.flatMap(sh => sh.strips.flatMap(st => st.pcs.map(p => p.lb))).sort();
   ok(
-    ns.sheets.length === 1 && eq(lbs, ['A1V/1', 'A1V/2', 'A1Y']) && sane(ns) && eq([...ns.byItem.get('p1')], [1]),
+    ns.sheets.length === 1 && eq(lbs, ['A1V/1', 'A1V/2', 'A1Y']) && sane(ns) && eq([...ns.st[0].nos], [1]),
     'части стыка A1V/1, A1V/2 и A1Y на одном листе',
     lbs
   );
@@ -872,7 +872,7 @@ section('раскрой: полнота (решение 46, блок 1)');
      у каждой физической детали одна судьба, итог позиции, дробное количество. До исправления — XFAIL. */
   const BUG = 'раскрой неполный молча (решение 46, блок 1)';
   const placed = ns => ns.sheets.reduce((a, sh) => a + sh.strips.reduce((b, st) => b + st.pcs.length, 0), 0);
-  const rec = (ns, id) => (ns.st && ns.st.get(id)) || null;
+  const rec = (ns, id) => (ns.st && ns.st.find(r => r && r.it.id === id)) || null;
   const small = { segs: [100], bends: [], paint: 1, rot: 0 }, // деталь 100 × 100 — 300 на листе 1250 × 2500
     wide = { segs: [1300], bends: [], paint: 1, rot: 0 }; // развёртка 1300 — длина 2000 не помещается ни так, ни повёрнутой
   const I = (id, prof, len, qty, x = {}) => ({ id, prof, len, qty, color: 'RAL 9002', t: 0.5, ...x });
@@ -940,7 +940,7 @@ section('раскрой: полнота (решение 46, блок 1)');
   let tot = 0,
     inn = 0,
     one = true;
-  for (const r of ns.st ? ns.st.values() : []) {
+  for (const r of ns.st || []) {
     tot += r.total;
     inn += r.placed;
     if (r.placed < r.total || r.why) {
@@ -1065,7 +1065,7 @@ section('раскрой: замечания аудита блока 1 (Codex)');
   // №1: две позиции с одинаковым id — у каждой свой итог (данные не меняются, id остаются как есть)
   S.order = { items: [W('x', 2000), W('x', 1000)] };
   let ns = M.nestOrder();
-  xfail(
+  ok(
     ns.pcs === 2 &&
       ns.placed === 1 &&
       ns.full === false &&
@@ -1074,15 +1074,13 @@ section('раскрой: замечания аудита блока 1 (Codex)');
       ns.excl[0].lb === '#1' &&
       ns.excl[0].why === 'noFit',
     '№1: одинаковый id, 2000 (не помещается) и 1000 — исключена первая, раскрой неполный',
-    BUG1,
     [ns.pcs, ns.placed, ns.full, ns.excl.map(r => r.lb + ':' + r.why)]
   );
   S.order = { items: [W('x', 1000), W('x', 2000)] };
   ns = M.nestOrder();
-  xfail(
+  ok(
     ns.pcs === 2 && ns.placed === 1 && ns.excl.length === 1 && ns.excl[0].lb === '#2' && ns.sheets.length === 1,
     '№1: обратный порядок — исключена только вторая, первая разложена',
-    BUG1,
     [ns.pcs, ns.placed, ns.excl.map(r => r.lb + ':' + r.why)]
   );
   S.order = { items: [W('x', 2000), W('x', 1000)] };
