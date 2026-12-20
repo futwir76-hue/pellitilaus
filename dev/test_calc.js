@@ -98,15 +98,39 @@ const NAMES_OUT = [
   'LIM',
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
-const M = new Function(code + `\nreturn {${NAMES_OUT.join(',')}};`)();
+// имена, которых может ещё не быть (новые функции под XFAIL): undefined вместо ReferenceError
+const NAMES_OPT = ['cutPartsText', 'exclLines'];
+const M = new Function(
+  code +
+    `\nreturn {${NAMES_OUT.join(',')}, ${NAMES_OPT.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',')}};`
+)();
 
 let fails = 0,
-  oks = 0;
+  oks = 0,
+  xfails = 0;
 const ok = (cond, name, detail) => {
   if (cond) oks++;
   else {
     fails++;
     console.log('FAIL ' + name + (detail !== undefined ? '  [' + JSON.stringify(detail) + ']' : ''));
+  }
+};
+/* Временное ожидаемое падение (XFAIL) — только для подтверждённого бага bug, проверка выполняется всегда.
+   Падает — XFAIL (не ошибка); прошла — XPASS: баг исправлен, отметку снять (считается ошибкой, как в smoke_test.py). */
+const xfail = (cond, name, bug, detail) => {
+  if (cond) {
+    fails++;
+    console.log('XPASS ' + name + '  [проверка прошла — снять отметку XFAIL: ' + bug + ']');
+  } else {
+    xfails++;
+    console.log(
+      'XFAIL ' +
+        name +
+        '  [известный баг: ' +
+        bug +
+        ']' +
+        (detail !== undefined ? '  [' + JSON.stringify(detail).slice(0, 300) + ']' : '')
+    );
   }
 };
 const near = (a, b, e = 1e-6) => typeof a === 'number' && Math.abs(a - b) <= e;
@@ -838,6 +862,174 @@ section('раскрой листа');
   ok(M.nestOrder().sheets.length === 0 && M.totals().unknown, 'без длины — не раскладывается, итог «≥»');
 }
 
+section('раскрой: полнота (решение 46, блок 1)');
+{
+  /* Регрессия шага 5 (2.1.6): невлезающая деталь не убирает группу, лимит 5000 — только по подходящим,
+     у каждой физической детали одна судьба, итог позиции, дробное количество. До исправления — XFAIL. */
+  const BUG = 'раскрой неполный молча (решение 46, блок 1)';
+  const placed = ns => ns.sheets.reduce((a, sh) => a + sh.strips.reduce((b, st) => b + st.pcs.length, 0), 0);
+  const rec = (ns, id) => (ns.st && ns.st.get(id)) || null;
+  const small = { segs: [100], bends: [], paint: 1, rot: 0 }, // деталь 100 × 100 — 300 на листе 1250 × 2500
+    wide = { segs: [1300], bends: [], paint: 1, rot: 0 }; // развёртка 1300 — длина 2000 не помещается ни так, ни повёрнутой
+  const I = (id, prof, len, qty, x = {}) => ({ id, prof, len, qty, color: 'RAL 9002', t: 0.5, ...x });
+  S.sheet = { w: 1250, l: 2500 };
+
+  // критерий 4: невлезающая позиция не убирает другие детали группы
+  S.order = { items: [I('a', P('angle'), 2500, 5), I('w', wide, 2000, 1)] };
+  let ns = M.nestOrder();
+  const rw = rec(ns, 'w');
+  xfail(
+    placed(ns) === 5 && ns.sheets.length === 1 && !!rw && rw.why === 'noFit' && rw.total === 1 && rw.placed === 0,
+    'критерий 4: невлезающая деталь исключена одна, 5 уголков той же группы разложены',
+    BUG,
+    [placed(ns), ns.sheets.length, rw]
+  );
+  ok(M.totals().unknown === true, 'критерий 4: итог листов с «≥»');
+
+  // критерий 5: ровно 5000 подходящих — без предупреждения; 5001 — «≥»; неподходящие в лимит не идут
+  const fill = n => Array.from({ length: 10 }, (_, k) => I('s' + k, small, 100, k < 9 ? 500 : n - 4500));
+  S.order = { items: fill(5000) };
+  ns = M.nestOrder();
+  ok(placed(ns) === 5000 && !M.totals().unknown, 'критерий 5: ровно 5000 деталей — все разложены, без «≥»', placed(ns));
+  ok(!ns.excl || ns.excl.length === 0, 'критерий 5: 5000 — исключённых нет');
+  S.order = { items: fill(5001) };
+  ns = M.nestOrder();
+  const r9 = rec(ns, 's9');
+  xfail(
+    placed(ns) === 5000 &&
+      M.totals().unknown === true &&
+      !!r9 &&
+      r9.why === 'limit' &&
+      r9.total === 501 &&
+      r9.placed === 500 &&
+      ns.excl.length === 1,
+    'критерий 5: 5001 — одна деталь сверх лимита, «≥»',
+    BUG,
+    [placed(ns), M.totals().unknown, r9]
+  );
+  S.order = { items: [I('w', wide, 2000, 10), ...fill(5000)] };
+  ns = M.nestOrder();
+  xfail(
+    placed(ns) === 5000 && ns.excl && ns.excl.length === 1 && ns.excl[0].why === 'noFit' && ns.excl[0].total === 10,
+    'критерий 5: 10 невлезающих впереди не расходуют лимит — 5000 подходящих разложены',
+    BUG,
+    placed(ns)
+  );
+
+  /* критерии 6, 8, 27: лимит и неподходящие детали одновременно; 2,5 × 2 части при частичном превышении лимита.
+     Порядок заказа: группа F (простая), затем проёмы A, затем без группы. F 1 — 4996 деталей, A1V — 2,5 → 3 × 2 части:
+     в лимит входят 4: A1V/1 ×3, A1V/2 ×1; не входят 2: A1V/2 ×2. */
+  S.order = {
+    groups: [
+      { id: 'gf', name: 'Filler', code: 'F', kind: 'plain' },
+      { id: 'ga', name: 'Ovet', code: 'A', kind: 'open' },
+    ],
+    items: [
+      I('f', small, 100, 4996, { g: 'gf', o: 1 }),
+      I('v', P('angle'), 2400, 2.5, { g: 'ga', o: 1, side: 'V', parts: 2 }),
+      I('nl', P('angle'), '', 3),
+      I('ns', P('angle'), 40000, 2),
+      I('nb', { segs: [0], bends: [], paint: 1, rot: 0 }, 1000, 1),
+      I('q0', P('angle'), 1000, 0.4),
+      I('nf', wide, 2000, 2),
+    ],
+  };
+  ns = M.nestOrder();
+  const why = {};
+  let tot = 0,
+    inn = 0,
+    one = true;
+  for (const r of ns.st ? ns.st.values() : []) {
+    tot += r.total;
+    inn += r.placed;
+    if (r.placed < r.total || r.why) {
+      why[r.why] = (why[r.why] || 0) + (r.total - r.placed);
+      one = one && typeof r.why === 'string' && r.why !== '';
+    }
+  }
+  xfail(
+    !!ns.st &&
+      tot === 4996 + 6 + 3 + 2 + 1 + 0 + 2 &&
+      inn === placed(ns) &&
+      inn === 5000 &&
+      ns.pcs === tot &&
+      ns.placed === inn &&
+      one &&
+      eq(why, { limit: 2, noLen: 3, noSplit: 2, noBlank: 1, qty0: 0, noFit: 2 }),
+    'критерий 6: разложено + исключено по причинам = все детали, у детали одна причина',
+    BUG,
+    [tot, inn, placed(ns), why]
+  );
+  const rv = rec(ns, 'v');
+  xfail(
+    !!rv &&
+      rv.q === 2.5 &&
+      rv.qr === 3 &&
+      rv.n === 2 &&
+      rv.total === 6 &&
+      rv.placed === 4 &&
+      rv.why === 'limit' &&
+      eq(rv.pin, [3, 1]) &&
+      rv.lb === 'A1V',
+    'критерий 27: 2,5 → 3 × 2 части, вошли A1V/1 ×3 и A1V/2 ×1',
+    BUG,
+    rv
+  );
+  const rq = rec(ns, 'q0');
+  xfail(!!rq && rq.why === 'qty0' && rq.total === 0, 'критерий 8: 0,4 → 0 деталей — исключение «меньше 0,5»', BUG, rq);
+  xfail(
+    ns.excl &&
+      eq(
+        ns.excl.map(r => r.it.id),
+        ['v', 'nl', 'ns', 'nb', 'q0', 'nf']
+      ),
+    'перечень исключённых — по позициям, в порядке заказа',
+    BUG,
+    ns.excl && ns.excl.map(r => r.it.id)
+  );
+  const pt = typeof M.cutPartsText === 'function' && rv ? M.cutPartsText(rv, 'fi') : '';
+  xfail(
+    pt === 'mukana 4: A1V/1 ×3, A1V/2 ×1; ei mukana 2: A1V/2 ×2',
+    'критерий 27: вошедшие и исключённые части по номерам',
+    BUG,
+    pt
+  );
+  const ex = typeof M.exclLines === 'function' ? M.exclLines(ns, 'fi') : [];
+  xfail(
+    ex.length === 6 &&
+      /^A1V\b.*2,5 kpl \(pyör\. 3\).*mukana 4: A1V\/1 ×3, A1V\/2 ×1; ei mukana 2: A1V\/2 ×2 — yli rajan 5000$/.test(
+        ex[0]
+      ) &&
+      ex.some(l => /0,4 kpl.*määrä alle 0,5$/.test(l)) &&
+      ex.some(l => / 2 kpl — ei mahdu levylle$/.test(l)),
+    'перечень исключённых: метка, размеры, количество как сохранено, причина',
+    BUG,
+    ex
+  );
+  // нельзя разделить: нахлёст ≥ половины листа — та же причина, что длина больше 30 м
+  S.sheet = { w: 1250, l: 2500, ov: 1300 };
+  S.order = { items: [I('o', P('angle'), 3000, 1), I('k', P('angle'), 2000, 1)] };
+  ns = M.nestOrder();
+  const ro = rec(ns, 'o');
+  xfail(
+    !!ro && ro.why === 'noSplit' && placed(ns) === 1,
+    'нахлёст ≥ половины листа — «нельзя разделить», остальное разложено',
+    BUG,
+    ro
+  );
+  // критерий 10: seed.json — листов и отход как в 2.1.5 (5 листов, 62,55… %)
+  const seed = JSON.parse(fs.readFileSync(path.join(ROOT, 'dev/fixtures/seed.json'), 'utf8'));
+  S.sheet = seed.sheet;
+  S.order = seed.order;
+  ns = M.nestOrder();
+  ok(
+    ns.sheets.length === 5 && near(ns.waste, 62.55232, 1e-6) && !M.totals().unknown,
+    'критерий 10: seed.json — 5 листов, отход 62,55 % (как в 2.1.5)',
+    [ns.sheets.length, ns.waste]
+  );
+  S.sheet = { w: 1250, l: 2500 };
+}
+
 section('2.0.0: самая длинная сторона на месте при смене угла');
 {
   const B = (a, d) => a.map((x, i) => ({ a: x, d: d[i] }));
@@ -1462,5 +1654,9 @@ section('правила ввода и импорта (rules.js, этап 1.1, ш
   );
 }
 
-console.log(fails ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks})` : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок`);
+console.log(
+  fails
+    ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks}, XFAIL: ${xfails})`
+    : `\nВСЁ В ПОРЯДКЕ: ${oks} проверок` + (xfails ? ` (XFAIL — известных багов: ${xfails})` : '')
+);
 process.exit(fails ? 1 : 0);
