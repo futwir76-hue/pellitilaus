@@ -27,6 +27,7 @@ const NAMES_OUT = [
   'UI_FI',
   'SH',
   'NAMES',
+  'pname',
   'PRESETS',
   'preset',
   'num',
@@ -113,7 +114,7 @@ const NAMES_OUT = [
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 // имена, которых может ещё не быть (новые функции под XFAIL): undefined вместо ReferenceError
-const NAMES_OPT = [];
+const NAMES_OPT = ['presetLabel'];
 const M = new Function(
   code +
     `\nreturn {${NAMES_OUT.join(',')}, ${NAMES_OPT.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',')}};`
@@ -169,6 +170,73 @@ for (const k of [...M.PRESETS.map(p => p.key), 'sSill', 'sCorner', 'sCap'])
     M.NAMES[k] && ['ru', 'en', 'fi'].every(l => typeof M.NAMES[k][l] === 'string' && M.NAMES[k][l]),
     'NAMES: есть ' + k + ' на трёх языках'
   );
+/* Названия встроенных профилей (решение 46, блок 3, критерий 17): автоматическое название — без размеров (после правки
+   сторон в нём не остаётся устаревших «50×50»); на кнопке исходного встроенного шаблона — как в 2.1.5, с размером;
+   своё название — как введено; данные профиля (key, name) не меняются. */
+section('названия встроенных профилей (решение 46, блок 3)');
+const LG = ['ru', 'en', 'fi'];
+// подписи кнопок встроенных шаблонов в 2.1.5 — должны остаться побайтно те же
+const BTN215 = {
+  angle: ['Уголок 50×50', 'Angle 50×50', 'Kulmalista 50×50'],
+  corner: ['Наружный угол с загибами', 'Outside corner, hemmed', 'Ulkonurkkalista taitteilla'],
+  ucap: ['Нащельник П', 'U joint cover', 'U-saumalista'],
+  z: ['Z-профиль', 'Z flashing', 'Z-lista'],
+  sill: ['Отлив с капельником', 'Sill flashing with drip', 'Vesipelti tippanokalla'],
+  stepDrip: ['Г-отлив с загибом и капельником', 'L flashing, hem and drip', 'L-pelti taitteella ja tippanokalla'],
+  hat: ['Шляпный профиль', 'Hat profile', 'Hattuprofiili'],
+};
+{
+  const withDim = [];
+  for (const k in M.NAMES)
+    for (const l of LG) if (/\d|×/.test(M.NAMES[k][l])) withDim.push(`${k}/${l}: ${M.NAMES[k][l]}`);
+  xfail(!withDim.length, 'NAMES: автоматические названия без размеров (все ключи, ru/en/fi)', 'блок 3', withDim);
+  const stale = [];
+  for (const segs of [
+    [70, 80],
+    [50, 80],
+    [50, 50],
+    [50, 50, 30],
+  ])
+    for (const l of LG) {
+      const n = M.pname({ ...P('angle'), segs }, l);
+      if (n.includes('50×50') || /\d/.test(n)) stale.push(`${segs.join('/')} ${l}: ${n}`);
+    }
+  xfail(
+    !stale.length,
+    'pname: безымянный уголок 70/80, 50/80, 50/50, 3 стороны — без «50×50» (ru/en/fi)',
+    'блок 3',
+    stale
+  );
+  let own = true;
+  for (const nm of ['Kulmalista 50×50', 'Уголок 50×50', 'Angle 50×50', 'Oma 70×80'])
+    for (const l of LG) own = own && M.pname({ ...P('angle'), segs: [70, 80], name: nm }, l) === nm;
+  ok(own, 'pname: своё название (в том числе «Kulmalista 50×50») — как введено, на любом языке');
+  ok(
+    M.pname({ ...P('hat'), segs: [10, 20, 30, 40, 50] }, 'fi') === 'Hattuprofiili' &&
+      M.pname({ ...P('hat'), name: '' }, 'ru') === 'Шляпный профиль',
+    'pname: остальные встроенные — прежние названия и после правки сторон'
+  );
+  const lbl = typeof M.presetLabel === 'function',
+    btn = [];
+  if (lbl)
+    M.PRESETS.forEach((p, i) =>
+      LG.forEach((l, j) => {
+        if (M.presetLabel(p, l) !== BTN215[p.key][j]) btn.push(`${p.key}/${l}: ${M.presetLabel(p, l)}`);
+      })
+    );
+  xfail(
+    lbl && !btn.length && M.PRESETS.length === Object.keys(BTN215).length,
+    'presetLabel: кнопки встроенных шаблонов — как в 2.1.5 («… 50×50» у уголка), ru/en/fi',
+    'блок 3',
+    lbl ? btn : 'presetLabel нет'
+  );
+  ok(
+    M.PRESETS.every(p => Object.keys(p).join() === 'key,name,segs,bends,paint,rot' && p.name === '') &&
+      eq(P('angle').segs, [50, 50]),
+    'PRESETS: данные профиля прежние (key, name пустое, без новых полей), уголок 50/50'
+  );
+}
+
 for (const [l, w] of [
   ['fi', '3 levyä'],
   ['en', '3 sheets'],
