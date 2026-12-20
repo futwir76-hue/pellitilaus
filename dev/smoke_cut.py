@@ -128,7 +128,6 @@ async def cut(browser, url, check, xfail):
     await ctx.close()
 
     # 3) замечания аудита блока 1 (Codex): одинаковый id, повторное открытие PDF, ручной ввод количества, 0,4999
-    A4 = 'аудит блока 1: дробное количество показано округлённым до 3 знаков'
     ctx, page = await page_with(data([wide(2000, 'x'), wide(1000, 'x')]))
     ev = page.evaluate
     tx = await ev("orderText()")
@@ -217,10 +216,8 @@ async def cut(browser, url, check, xfail):
     await ev("location.hash='order'")
     await page.wait_for_timeout(300)
     rows = await ev("document.querySelector('#rows').innerText")
-    xfail('0,4999 kpl (pyör. 0) — määrä alle 0,5' in tx and '2,4999 kpl (pyör. 2)' in tx and '2,5001 kpl (pyör. 3)' in tx
-          and '× 0,4999 шт' in rows and '× 2,4999 шт' in rows and '× 2,5001 шт' in rows and 'в раскрой 0 шт' not in rows,
-          '0,5 kpl (pyör. 0)' in tx, '№4: 0,4999, 2,4999, 2,5001 — как сохранены, пометка не противоречит', A4,
-          rows[-300:])
+    check('0,4999 kpl (pyör. 0) — määrä alle 0,5' in tx and '2,4999 kpl (pyör. 2)' in tx and '2,5001 kpl (pyör. 3)' in tx
+          and '× 0,4999 шт' in rows and '× 2,4999 шт' in rows and '× 2,5001 шт' in rows and 'в раскрой 0 шт' not in rows, '№4: 0,4999, 2,4999, 2,5001 — как сохранены, пометка не противоречит', rows[-300:])
     await ctx.close()
 
     # 4) seed.json — листы и отход как в 2.1.5 (критерий 10), раскрой полный

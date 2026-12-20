@@ -25,7 +25,7 @@ function rowSub(x, i, c) {
     qr = qRnd(q);
   const warn = [
     r && r.why ? (r.placed ? t('xPart', { a: r.placed, b: r.total }) + ': ' : '') + t(whyKey(r.why)) : '',
-    qr !== q ? t('qRoundS', { n: qr }) : '',
+    qr !== q && !(r && r.why === 'qty0') ? t('qRoundS', { n: qr }) : '', // «меньше 0,5» уже говорит, что 0 шт
   ]
     .filter(Boolean)
     .join(' · ');
@@ -96,7 +96,7 @@ function renderOrder() {
   else {
     // по группам: группа сворачивается; в группе «Проёмы» — подзаголовок у каждого проёма
     const ord = orderedItems(),
-      qty = l => l.reduce((a, e) => a + num(e.it.qty), 0);
+      qty = l => qSum(l.map(e => num(e.it.qty)));
     const sec = (g, list) => {
       const id = g ? g.id : '',
         shut = !!S.gShut[id],

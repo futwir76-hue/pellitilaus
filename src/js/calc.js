@@ -64,9 +64,13 @@ function itemCalc(it) {
     tooLong: !splitLen(L, it.parts),
   };
 }
-/* количество как сохранено (решение 46): дробное из старых данных — «2,5», не «3» (до 3 знаков), математика не меняется.
-   qtyR — с пометкой округления на языке листа: «2,5 kpl (pyör. 3)»; в раскрой идёт Math.round (nest.js) */
-const qtyT = (q, lang = S.lang) => Number(q || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { maximumFractionDigits: 3 });
+/* количество как сохранено (решение 46): дробное из старых данных — «2,5», не «3», и «0,4999», не «0,5»: все знаки
+   (кратчайшая запись числа), математика не меняется. qSum — сумма количеств для показа: без хвоста сложения дробей
+   (0,1 + 0,2 → 0,3, не 0,30000000000000004). qtyR — с пометкой округления на языке листа: «2,5 kpl (pyör. 3)»;
+   в раскрой идёт Math.round (nest.js) */
+const qtyT = (q, lang = S.lang) =>
+  Number(q || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { maximumFractionDigits: 20 });
+const qSum = l => +l.reduce((a, v) => a + v, 0).toPrecision(15);
 const qRnd = q => Math.max(0, Math.round(q));
 // r — сколько изделий идёт в раскрой; у суммы по форме — сумма округлённых по позициям (2,5 + 2,5 → 6, не 5)
 const qtyR = (q, L, r = qRnd(q)) => `${qtyT(q, L)} ${SH[L].pcs}${r === q ? '' : ` (${SH[L].qRound(r)})`}`;
@@ -81,13 +85,15 @@ const partLabels = (it, n) => {
    указанного, общий отход не показывается. */
 function totals() {
   const a = { q: 0, jm: 0, m2: 0, kg: 0, sheets: 0, waste: 0, unknown: false };
+  const qs = [];
   S.order.items.forEach(it => {
     const c = itemCalc(it);
-    a.q += c.q;
+    qs.push(c.q);
     a.jm += c.jm;
     a.m2 += c.m2;
     a.kg += c.kg;
   });
+  a.q = qSum(qs);
   const ns = nestOrder();
   a.sheets = ns.sheets.length;
   a.waste = ns.waste;

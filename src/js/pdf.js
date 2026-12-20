@@ -26,7 +26,7 @@ function orderText() {
   shapes.forEach(sh => {
     const it = sh.it,
       c = sh.items[0].c,
-      q = sh.items.reduce((a, e) => a + e.c.q, 0),
+      q = qSum(sh.items.map(e => e.c.q)),
       qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
     sh.items.forEach(e => SN.set(e.it, sh.no));
     out.push(
@@ -325,7 +325,7 @@ async function renderPages() {
       lay = slice.map(sh => {
         const it = sh.it,
           c = sh.items[0].c,
-          q = sh.items.reduce((a, e) => a + e.c.q, 0),
+          q = qSum(sh.items.map(e => e.c.q)),
           qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
         return [
           [s.blank, `${fmtD(c.b, L)} ${s.mm}   ·   ${qtyR(q, L, qr)}`, true, 1],
