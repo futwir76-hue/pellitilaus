@@ -64,6 +64,14 @@ function itemCalc(it) {
     tooLong: !splitLen(L, it.parts),
   };
 }
+/* количество как сохранено (решение 46): дробное из старых данных — «2,5», не «3» (до 3 знаков), математика не меняется.
+   qtyR — с пометкой округления на языке листа: «2,5 kpl (pyör. 3)»; в раскрой идёт Math.round (nest.js) */
+const qtyT = (q, lang = S.lang) => Number(q || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { maximumFractionDigits: 3 });
+const qtyR = (q, L) => {
+  const s = SH[L],
+    r = Math.max(0, Math.round(q));
+  return `${qtyT(q, L)} ${s.pcs}${r === q ? '' : ` (${s.qRound(r)})`}`;
+};
 // метки частей: A12V/1, A12V/2 (без метки — /1, /2)
 const partLabels = (it, n) => {
   const lb = itemLabel(it),

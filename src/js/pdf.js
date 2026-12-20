@@ -74,6 +74,8 @@ function orderText() {
       );
     });
   }
+  const ex = exclLines(ns, L);
+  if (ex.length) out.push('', `== ${s.exTitle} ==`, ...ex);
   out.push(
     '',
     `${s.total}: ${fmt(tt.q, 0, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}${tt.sheets ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
@@ -84,16 +86,26 @@ function orderText() {
 }
 // материал перед цветом: «Maalattu teräs, RAL 9002» (не указан — ничего)
 const matOr = (it, L) => (it.mat ? matName(it.mat, L) + ', ' : '');
-// листы раскроя, где режется форма: «nro 1–3, 5»; длинная без стыка — «нужен стык»
+/* листы раскроя, где режется форма: «nro 1–3, 5 (ks. leikkauskaava)» — по каждой позиции отдельно (решение 46):
+   позиция без длины или невлезающая не убирает номера остальных; у неразложенных — причина, одинаковые вместе
+   («#3, #4 — pituus puuttuu»); частично вошедшая — сколько деталей не вошло («A1V ×2 — yli rajan 5000») */
 function shapeNos(sh, ns, s) {
-  if (sh.items.some(e => e.c.tooLong)) return s.tooLong;
-  if (sh.items.some(e => e.c.noLen)) return '—';
-  const set = new Set();
+  const set = new Set(),
+    why = new Map();
   sh.items.forEach(e => {
-    const m = ns.byItem.get(e.it.id || e.it);
+    const id = e.it.id || e.it,
+      m = ns.byItem.get(id),
+      r = ns.st.get(id);
     if (m) m.forEach(n => set.add(n));
+    if (r && r.why) {
+      const w = s[whyKey(r.why)];
+      if (!why.has(w)) why.set(w, []);
+      why.get(w).push(r.placed ? `${r.lb} ×${r.total - r.placed}` : r.lb);
+    }
   });
-  return set.size ? `${s.sheetNos} ${nosText(set)} (${s.cutRef})` : '—';
+  const out = set.size ? [`${s.sheetNos} ${nosText(set)} (${s.cutRef})`] : [];
+  why.forEach((lbs, w) => out.push(`${lbs.join(', ')} — ${w}`));
+  return out.join('; ') || '—';
 }
 // одинаковые листы подряд (те же полосы и метки) — одной схемой «Лист 2–4 (3 шт)»
 function nestGroups(ns) {

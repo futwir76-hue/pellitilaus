@@ -96,10 +96,13 @@ const NAMES_OUT = [
   'TXT',
   'MAXN',
   'LIM',
+  'cutPartsText',
+  'exclLines',
+  'qtyT',
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 // имена, которых может ещё не быть (новые функции под XFAIL): undefined вместо ReferenceError
-const NAMES_OPT = ['cutPartsText', 'exclLines'];
+const NAMES_OPT = [];
 const M = new Function(
   code +
     `\nreturn {${NAMES_OUT.join(',')}, ${NAMES_OPT.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',')}};`
@@ -224,7 +227,7 @@ ok(M.splitLen(3400).pl === 1750, 'свой нахлёст 100: 3400 → 2 × 175
 S.sheet = { w: 1250, l: 2500, ov: 1300 };
 ok(
   M.splitLen(3400) === null && M.itemCalc({ prof: P('angle'), len: 3400, qty: 1 }).tooLong,
-  'нахлёст ≥ половины листа → «нужен стык», без деления'
+  'нахлёст ≥ половины листа → «нельзя разделить», без деления'
 );
 S.sheet = { w: 1250, l: 2500 };
 ok(M.itemCalc({ prof: P('angle'), len: '', qty: 1 }).noLen, 'позиция без длины');
@@ -982,14 +985,13 @@ section('раскрой: полнота (решение 46, блок 1)');
     ns.excl && ns.excl.map(r => r.it.id)
   );
   const pt = typeof M.cutPartsText === 'function' && rv ? M.cutPartsText(rv, 'fi') : '';
-  xfail(
+  ok(
     pt === 'mukana 4: A1V/1 ×3, A1V/2 ×1; ei mukana 2: A1V/2 ×2',
     'критерий 27: вошедшие и исключённые части по номерам',
-    BUG,
     pt
   );
   const ex = typeof M.exclLines === 'function' ? M.exclLines(ns, 'fi') : [];
-  xfail(
+  ok(
     ex.length === 6 &&
       /^A1V\b.*2,5 kpl \(pyör\. 3\).*mukana 4: A1V\/1 ×3, A1V\/2 ×1; ei mukana 2: A1V\/2 ×2 — yli rajan 5000$/.test(
         ex[0]
@@ -997,9 +999,20 @@ section('раскрой: полнота (решение 46, блок 1)');
       ex.some(l => /0,4 kpl.*määrä alle 0,5$/.test(l)) &&
       ex.some(l => / 2 kpl — ei mahdu levylle$/.test(l)),
     'перечень исключённых: метка, размеры, количество как сохранено, причина',
-    BUG,
     ex
   );
+  // перечень на трёх языках: у каждой причины свой текст, без «undefined»
+  for (const l of ['fi', 'en', 'ru']) {
+    const ls = M.exclLines(ns, l);
+    ok(
+      ls.length === 6 &&
+        ls.every(x => !/undefined|NaN/.test(x)) &&
+        new Set(ls.map(x => x.split(' — ').pop())).size === 6,
+      'перечень исключённых ' + l + ': шесть причин, разные тексты',
+      ls
+    );
+  }
+  ok(M.qtyT(2.5, 'fi') === '2,5' && M.qtyT(3, 'en') === '3' && M.qtyT(0.4, 'ru') === '0,4', 'количество как сохранено');
   // нельзя разделить: нахлёст ≥ половины листа — та же причина, что длина больше 30 м
   S.sheet = { w: 1250, l: 2500, ov: 1300 };
   S.order = { items: [I('o', P('angle'), 3000, 1), I('k', P('angle'), 2000, 1)] };

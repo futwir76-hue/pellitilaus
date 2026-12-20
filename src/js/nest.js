@@ -207,3 +207,36 @@ function nosText(set) {
   }
   return r.join(', ');
 }
+// причина исключения (r.why) — ключ словаря UI / SH: xNoLen, xNoSplit, xNoBlank, xQty0, xNoFit, xLimit
+const whyKey = why => 'x' + why[0].toUpperCase() + why.slice(1);
+/* вошедшие и исключённые части позиции по номерам, на языке листа L:
+   «mukana 4: A1V/1 ×3, A1V/2 ×1; ei mukana 2: A1V/2 ×2» */
+function cutPartsText(r, L) {
+  const s = SH[L],
+    inn = [],
+    out = [];
+  r.pin.forEach((k, p) => {
+    if (k > 0) inn.push(`${partLb(r.lb, r.n, p)} ×${k}`);
+    if (r.qr - k > 0) out.push(`${partLb(r.lb, r.n, p)} ×${r.qr - k}`);
+  });
+  return [
+    r.placed ? `${s.cutIn} ${r.placed}: ${inn.join(', ')}` : '',
+    r.total > r.placed ? `${s.cutOut} ${r.total - r.placed}: ${out.join(', ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
+}
+/* перечень исключённых (блок «Ei mukana leikkauskaavassa»), по позициям в порядке заказа: метка, форма, название,
+   развёртка × длина части, количество как сохранено (с пометкой округления и частями), причина. Частично вошедшая —
+   ещё вошедшие и исключённые части по номерам. */
+function exclLines(ns, L) {
+  const s = SH[L],
+    SN = new Map();
+  if (!ns.excl.length) return [];
+  shapeList().forEach(sh => sh.items.forEach(e => SN.set(e.it, sh.no)));
+  return ns.excl.map(r => {
+    const it = r.it,
+      q = `${qtyR(r.q, L)}${r.n > 1 ? ` × ${s.partsN(r.n)}` : ''}`;
+    return `${r.lb} — ${s.shape.toLowerCase()} ${SN.get(it)} · ${pname(it.prof, L) || s.profile}: ${r.pl > 0 ? `${fmtD(r.b, L)} × ${mmL(r.pl)} ${s.mm}` : `${fmtD(r.b, L)} ${s.mm} × —`}, ${q}${r.placed ? ': ' + cutPartsText(r, L) : ''} — ${s[whyKey(r.why)]}`;
+  });
+}

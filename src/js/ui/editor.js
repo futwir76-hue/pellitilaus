@@ -87,7 +87,7 @@ function renderRead() {
     const sp = splitLen(L, S.item.parts);
     if (!sp) {
       st.className = 'warn';
-      st.textContent = t('tooLong');
+      st.textContent = t('xNoSplit');
       wt.textContent = '';
     } else {
       const pp = perSheet(b, sp.pl);

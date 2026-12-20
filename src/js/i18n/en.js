@@ -305,7 +305,6 @@ const UI_EN = {
   perSheetV: '{n} pcs',
   stripsHint: 'enter the piece length',
   sheetsFor: 'for {q} pcs: {s}',
-  tooLong: 'longer than the sheet, needs a joint',
   sheetsTot: 'Sheets {w}×{l}',
   marks: 'Bends from the edge, mm',
   marksLeg: 'bend — how far to turn on the brake · ↑ towards the painted side, ↓ away from it',
@@ -314,7 +313,6 @@ const UI_EN = {
   needQty: 'Enter the quantity',
   maxLen: 'Piece length — at most {n} mm',
   maxQty: 'At most {n} pcs',
-  noLen: 'no length',
   pdfOpen: 'Open from PDF',
   pdfReplace: 'Replace the current order?',
   pdfLoaded: 'Order loaded from PDF, items: {n}',
@@ -442,6 +440,13 @@ const UI_EN = {
   tplWarnH:
     'The library has templates outside the limits (old data). You can still save the file, but template import will not accept it. Reasons:',
   tplWarnGo: 'Save file',
+  // причины, по которым детали позиции не вошли в раскрой (решение 46)
+  xNoLen: 'no length',
+  xNoSplit: 'cannot be split into parts: longer than 30 m or overlap at least half the sheet',
+  xNoBlank: 'blank 0',
+  xQty0: 'quantity under 0.5',
+  xNoFit: 'does not fit on the sheet',
+  xLimit: 'over the limit of 5000 parts',
 };
 const SH_EN = {
   mat: 'Material',
@@ -499,10 +504,21 @@ const SH_EN = {
   bends: 'Bends from edge',
   sheets: 'Sheets',
   perSheet: 'pcs/sheet',
-  tooLong: 'longer than the sheet, needs a joint',
   sheetsWord: n => sheetsWord(n, 'en'),
   att: 'Outside dimensions. Profile drawings in the attached PDF.',
   file: 'flashing-order',
+  // раскрой неполный (решение 46): причины, перечень исключённых, части, дробное количество
+  xNoLen: 'no length',
+  xNoSplit: 'cannot be split into parts: longer than 30 m or overlap at least half the sheet',
+  xNoBlank: 'blank width 0',
+  xQty0: 'quantity under 0.5',
+  xNoFit: 'does not fit on the sheet',
+  xLimit: 'over the limit of 5000 parts',
+  exTitle: 'Not in the cutting plan',
+  cutIn: 'included',
+  cutOut: 'not included',
+  qRound: n => `rounded ${n}`,
+  partsN: n => `${n} parts`,
 };
 const NAMES_EN = {
   angle: 'Angle 50×50',

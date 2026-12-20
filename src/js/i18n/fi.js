@@ -308,7 +308,6 @@ const UI_FI = {
   perSheetV: '{n} kpl',
   stripsHint: 'syötä kappaleen pituus',
   sheetsFor: '{q} kpl: {s}',
-  tooLong: 'levyä pidempi, tarvitaan jatkos',
   sheetsTot: 'Levyjä {w}×{l}',
   marks: 'Taivutukset reunasta, mm',
   marksLeg: 'taivutus = taivutuskulma koneella · ↑ maalipinnan puolelle, ↓ toiselle puolelle',
@@ -317,7 +316,6 @@ const UI_FI = {
   needQty: 'Syötä määrä',
   maxLen: 'Kappaleen pituus enintään {n} mm',
   maxQty: 'Enintään {n} kpl',
-  noLen: 'pituus puuttuu',
   pdfOpen: 'Avaa PDF:stä',
   pdfReplace: 'Korvataanko nykyinen tilaus?',
   pdfLoaded: 'Tilaus ladattu PDF:stä, rivejä: {n}',
@@ -445,6 +443,13 @@ const UI_FI = {
   tplWarnH:
     'Kirjastossa on rajojen ulkopuolisia malleja (vanhat tiedot). Tiedoston voi tallentaa, mutta mallien tuonti ei hyväksy sitä. Syyt:',
   tplWarnGo: 'Tallenna tiedosto',
+  // причины, по которым детали позиции не вошли в раскрой (решение 46)
+  xNoLen: 'pituus puuttuu',
+  xNoSplit: 'ei voi jakaa osiin: yli 30 m tai limitys vähintään puolet levystä',
+  xNoBlank: 'aihio 0',
+  xQty0: 'määrä alle 0,5',
+  xNoFit: 'ei mahdu levylle',
+  xLimit: 'yli rajan 5000',
 };
 const SH_FI = {
   mat: 'Materiaali',
@@ -502,10 +507,21 @@ const SH_FI = {
   bends: 'Taivutukset reunasta',
   sheets: 'Levyt',
   perSheet: 'kpl/levy',
-  tooLong: 'levyä pidempi, tarvitaan jatkos',
   sheetsWord: n => sheetsWord(n, 'fi'),
   att: 'Mitat ovat ulkomittoja. Profiilikuvat PDF-liitteenä.',
   file: 'pellitilaus',
+  // раскрой неполный (решение 46): причины, перечень исключённых, части, дробное количество
+  xNoLen: 'pituus puuttuu',
+  xNoSplit: 'ei voi jakaa osiin: yli 30 m tai limitys vähintään puolet levystä',
+  xNoBlank: 'levennys 0',
+  xQty0: 'määrä alle 0,5',
+  xNoFit: 'ei mahdu levylle',
+  xLimit: 'yli rajan 5000',
+  exTitle: 'Ei mukana leikkauskaavassa',
+  cutIn: 'mukana',
+  cutOut: 'ei mukana',
+  qRound: n => `pyör. ${n}`,
+  partsN: n => `${n} osaa`,
 };
 const NAMES_FI = {
   angle: 'Kulmalista 50×50',

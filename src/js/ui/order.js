@@ -22,7 +22,7 @@ function rowHtml(x, i) {
     lb = itemLabel(x),
     op = OS.open === x.id,
     mm = esc(t('mm'));
-  const warn = c.noLen ? t('noLen') : c.tooLong ? t('tooLong') : '';
+  const warn = c.noLen ? t('xNoLen') : c.tooLong ? t('xNoSplit') : '';
   const sub = warn
     ? `<span class="warnt">${esc(warn)}</span>`
     : esc([x.color || t('noColor'), t('blankS', { b: fmtD(c.b) })].join(' · '));

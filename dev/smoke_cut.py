@@ -56,9 +56,9 @@ async def cut(browser, url, check, xfail):
     tx = await ev("orderText()")
     lv = [l for l in tx.split('\n') if l.strip().startswith('Levyt 1250×2500:')]
     sh2 = lv[1] if len(lv) > 1 else ''
-    xfail('nro 1' in sh2 and '#3' in sh2 and 'ei mahdu levylle' in sh2 and '#4' in sh2 and 'pituus puuttuu' in sh2 and
-          '#5' in sh2 and 'ei voi jakaa' in sh2, sh2.strip().endswith(': levyä pidempi, tarvitaan jatkos'),
-          'критерий 7: форма — номер листа подходящей позиции и причины остальных (текст)', BUG, sh2)
+    check(sh2.strip() == 'Levyt 1250×2500: nro 2 (ks. leikkauskaava); #3 — ei mahdu levylle; #4 — pituus puuttuu; '
+          '#5 — ei voi jakaa osiin: yli 30 m tai limitys vähintään puolet levystä',
+          'критерий 7: форма — номер листа подходящей позиции и причины остальных (текст)', sh2)
     check(lv and 'nro 1' in lv[0], 'критерий 7: форма из подходящих позиций — номера листов', lv[:1])
     tot = line(tx, 'Yhteensä:')
     xfail('≥' in tot and 'hukka' not in tot, 'hukka' in tot, 'критерий 9: общий отход скрыт в тексте, «≥» в итоге', BUG, tot)
@@ -68,8 +68,9 @@ async def cut(browser, url, check, xfail):
           'неполный раскрой: строка предупреждения в тексте', BUG, tot)
     ex = tx.split('== Ei mukana leikkauskaavassa ==')[1].split('\n\n')[0].strip().split('\n') \
         if '== Ei mukana leikkauskaavassa ==' in tx else []
-    xfail(len(ex) == 3 and ex[0].startswith('#3 ') and 'ei mahdu levylle' in ex[0] and ex[1].startswith('#4 ') and
-          ex[2].startswith('#5 '), not ex, 'перечень исключённых в тексте: по позициям, с причиной', BUG, ex)
+    check(len(ex) == 3 and ex[0].startswith('#3 ') and 'ei mahdu levylle' in ex[0] and ex[1].startswith('#4 ') and
+          'pituus puuttuu' in ex[1] and ex[2].startswith('#5 ') and 'ei voi jakaa' in ex[2],
+          'перечень исключённых в тексте: по позициям, с причиной', ex)
     # экран: «Заказ», ru / en / fi
     await ev("location.hash='order'")
     await page.wait_for_timeout(300)
@@ -109,12 +110,10 @@ async def cut(browser, url, check, xfail):
     tx = await page.evaluate("orderText()")
     st = await page.evaluate("(()=>{const r=nestOrder().st;return r?[...r.values()].map(x=>[x.it.id,x.total,x.placed,x.why]):null})()")
     check(await page.evaluate("orderedItems().length") == 8, 'дробное: заказ открылся целиком (8 позиций)')
-    xfail('2,5 kpl (pyör. 3)' in tx, '2,5 kpl' not in tx, 'критерий 8: 2,5 — как сохранено, с пометкой округления', BUG,
-          line(tx, 'A1V'))
-    xfail('mukana 4: A1V/1 ×3, A1V/2 ×1; ei mukana 2: A1V/2 ×2 — yli rajan 5000' in tx, 'ei mukana 2' not in tx,
-          'критерий 27: вошедшие и исключённые части по номерам', BUG, st)
-    xfail('0,4 kpl' in tx and 'määrä alle 0,5' in tx, 'määrä alle 0,5' not in tx, 'критерий 8: 0,4 — в перечне исключённых',
-          BUG)
+    check('2,5 kpl (pyör. 3)' in tx, 'критерий 8: 2,5 — как сохранено, с пометкой округления', line(tx, 'A1V'))
+    check('mukana 4: A1V/1 ×3, A1V/2 ×1; ei mukana 2: A1V/2 ×2 — yli rajan 5000' in tx,
+          'критерий 27: вошедшие и исключённые части по номерам', st)
+    check('0,4 kpl' in tx and 'määrä alle 0,5' in tx, 'критерий 8: 0,4 — в перечне исключённых')
     await ctx.close()
 
     # 3) seed.json — листы и отход как в 2.1.5 (критерий 10), раскрой полный
