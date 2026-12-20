@@ -4317,10 +4317,14 @@ function layPager(foot, mw) {
    продолжением на следующей странице (там рисуется метка «… – jatkuu»), bot — после последней строки.
    keep — запись целиком переносится на новую страницу, если там помещается (позиция с примечанием не рвётся); иначе
    режется по строкам. next — запись (заголовок группы) не остаётся последней на странице: с ней должна поместиться
-   первая строка следующей. Блок: {k, d, a, b (строки a…b−1), y, h, ys (верх каждой строки)} */
+   следующая запись — целиком, если та переносится целиком (keep) и вместе с заголовком помещается на новой странице,
+   иначе её первая строка (Codex 7.1). Запись сразу под таким заголовком начинается на его странице, а не уходит
+   целиком на следующую. Блок: {k, d, a, b (строки a…b−1), y, h, ys (верх каждой строки)} */
 function layFlow(P, units) {
+  let held = false; // предыдущая запись — заголовок (next): эта начинается под ним, на той же странице
   units.forEach((u, i) => {
-    const n = u.hs.length,
+    const hold = held,
+      n = u.hs.length,
       top = a => (a ? u.ctop : u.top),
       H = (a, b) => top(a) + u.hs.slice(a, b).reduce((x, v) => x + v, 0) + u.bot,
       put = (a, b) => {
@@ -4333,16 +4337,25 @@ function layFlow(P, units) {
         P.cur.blocks.push({ k: u.k, d: u.d, a, b, n, y: P.y, h: H(a, b), ys });
         P.y += H(a, b);
       };
+    held = false;
     if (!n) {
       if (H(0, 0) <= P.room()) put(0, 0); // разделитель в конце страницы не нужен
       return;
     }
-    const v = units[i + 1];
-    if (u.next && v && v.hs.length && H(0, n) + v.top + v.hs[0] > P.room() && !P.empty()) P.page();
+    const v = units[i + 1],
+      fresh = P.fresh(P.pro ? P.pro.h : 0);
+    if (u.next && v && v.hs.length) {
+      const vh = v.top + v.hs.reduce((x, y) => x + y, 0) + v.bot,
+        need = v.keep !== false && H(0, n) + vh <= fresh ? vh : v.top + v.hs[0];
+      if (H(0, n) + need > P.room() && !P.empty()) P.page();
+    }
     let a = 0;
     for (let guard = 0; guard < 1e5; guard++) {
-      if (H(a, n) <= P.room()) return put(a, n);
-      if (!a && u.keep !== false && !P.empty() && H(0, n) <= P.fresh(P.pro ? P.pro.h : 0)) {
+      if (H(a, n) <= P.room()) {
+        put(a, n);
+        break;
+      }
+      if (!a && !hold && u.keep !== false && !P.empty() && H(0, n) <= fresh) {
         P.page(); // целиком на новой странице, раз там помещается
         continue;
       }
@@ -4356,10 +4369,11 @@ function layFlow(P, units) {
         b = a + 1; // строка выше целой страницы (не бывает при обычном тексте): ставится как есть
       }
       put(a, b);
-      if (b >= n) return;
+      if (b >= n) break;
       P.page();
       a = b;
     }
+    held = !!u.next;
   });
 }
 /* Шапка первой страницы: пары полей «подпись / значение» целиком, предупреждение о неполном раскрое, примечание

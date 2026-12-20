@@ -439,7 +439,6 @@ async def pdf_layout(browser, url, check, xfail):
 
     # 9) Codex 7.1: заголовок группы не последний на странице, когда первая позиция группы (с примечанием) переносится
     # целиком; две простые группы, в A — 35 (и 34) позиций, в B — одна с примечанием из 200 букв W
-    B71 = 'Codex 7.1: заголовок группы остаётся последним перед позицией, переносимой целиком'
     a90 = {'key': '', 'name': '', 'segs': [50, 50], 'bends': [{'a': 90, 'd': 1}], 'paint': 1, 'rot': 0}
     for n in (35, 34):
         its = [item(f'a{k}', 100, prof=a90, g='gA', o=k + 1) for k in range(n)] + \
@@ -450,7 +449,7 @@ async def pdf_layout(browser, url, check, xfail):
         rp = [k for k, pg in enumerate(pages) if sec(pg, L) == 'sum' for f in pg if f['s'] == 'B 1' and f['x'] < M + 20]
         ok = len(hp) == 1 and len(rp) == 1 and hp[0] == rp[0] and not orphan_heads(pages, L)
         name = f'{n} позиций в A: заголовок «Ryhmä B (B)» на одной странице с позицией «B 1»'
-        xfail(ok, len(hp) == 1 and len(rp) == 1 and hp[0] < rp[0], name, B71, f'{hp} {rp}')
+        check(ok, name, f'{hp} {rp}')
         await ctx.close()
 
     # 10) Codex 7.2: перенос не теряет «·» пользовательского текста (название и примечание)
