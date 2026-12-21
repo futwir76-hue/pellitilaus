@@ -673,7 +673,8 @@ async def tpl(browser, url, check, xfail):
     AUD3 = 'libDel меняет библиотеку до записи (было и в 2.1.5)'
 
     def fx3(cond, known, name, detail=''):
-        xfail(cond, known, name, AUD3, detail)
+        # до исправления — xfail(cond, known, name, AUD3, detail) (коммит с проверками XFAIL)
+        check(cond, name, detail)
 
     DL = [lt('d', prof(name='Dup')), lt('d', prof('', (60, 60), 'Dup')), lt('o', prof(name='Oma'))]
 

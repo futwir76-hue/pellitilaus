@@ -1460,6 +1460,8 @@ const UI_RU = {
   tsTwin: 'У шаблона «{n}» в библиотеке есть двойник с тем же id — замена невозможна, введите другое название',
   tsLock: 'Шаблон не сохранён: сохранение на устройстве сейчас запрещено (см. полосу вверху). Библиотека не изменена',
   tsNoSave: 'Шаблон не сохранён: не удалось сохранить на устройстве. Библиотека не изменена',
+  delLock: 'Шаблон не удалён: сохранение на устройстве сейчас запрещено (см. полосу вверху). Библиотека не изменена',
+  delNoSave: 'Шаблон не удалён: не удалось сохранить на устройстве. Библиотека не изменена',
   tiH: 'Некоторые шаблоны файла заменят ваши (то же название или тот же id). Заменённые шаблоны не вернуть.',
   tiQ: '«{n}»',
   tiNew: 'Новые ({n}): {l}',
@@ -2046,6 +2048,8 @@ const UI_EN = {
   tsTwin: 'Template “{n}” has a twin with the same id in the library — cannot replace, enter another name',
   tsLock: 'Template not saved: saving on this device is blocked now (see the bar at the top). Library unchanged',
   tsNoSave: 'Template not saved: could not save on this device. Library unchanged',
+  delLock: 'Template not deleted: saving on this device is blocked now (see the bar at the top). Library unchanged',
+  delNoSave: 'Template not deleted: could not save on this device. Library unchanged',
   tiH: 'Some templates from the file will replace yours (same name or same id). Replaced templates cannot be restored.',
   tiQ: '“{n}”',
   tiNew: 'New ({n}): {l}',
@@ -2634,6 +2638,8 @@ const UI_FI = {
   tsTwin: 'Mallilla ”{n}” on kirjastossa kaksoiskappale samalla id:llä — ei voi korvata, anna toinen nimi',
   tsLock: 'Mallia ei tallennettu: tallennus laitteelle on nyt estetty (katso palkki ylhäällä). Kirjasto ennallaan',
   tsNoSave: 'Mallia ei tallennettu: tallennus laitteelle epäonnistui. Kirjasto ennallaan',
+  delLock: 'Mallia ei poistettu: tallennus laitteelle on nyt estetty (katso palkki ylhäällä). Kirjasto ennallaan',
+  delNoSave: 'Mallia ei poistettu: tallennus laitteelle epäonnistui. Kirjasto ennallaan',
   tiH: 'Osa tiedoston malleista korvaa omasi (sama nimi tai sama id). Korvattuja malleja ei saa takaisin.',
   tiQ: '”{n}”',
   tiNew: 'Uudet ({n}): {l}',
@@ -7475,10 +7481,16 @@ const A = {
     closeBs();
     profChanged(true);
   },
+  /* удаление своего шаблона «×»: новая библиотека — копией, запись до изменения памяти и экрана (как tsCommit);
+     запрет или сбой записи — сообщение (в открытой панели), библиотека прежняя. Удаляется запись с номером i —
+     именно выбранная, и при повторах id и названий из старых данных */
   libDel(i) {
-    S.lib.splice(i, 1);
+    if (Store.lock) return toast(t('delLock'));
+    if (!(i >= 0 && i < S.lib.length)) return;
+    const lib = S.lib.filter((p, k) => k !== i);
+    if (!persist({ lib })) return toast(t('delNoSave'));
+    S.lib = lib;
     renderChips();
-    persist();
   },
   // своё название без совпадений — сразу одной записью, без панели (решение 46); иначе — панель
   saveLib() {

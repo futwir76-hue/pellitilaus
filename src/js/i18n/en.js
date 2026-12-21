@@ -436,6 +436,8 @@ const UI_EN = {
   tsTwin: 'Template “{n}” has a twin with the same id in the library — cannot replace, enter another name',
   tsLock: 'Template not saved: saving on this device is blocked now (see the bar at the top). Library unchanged',
   tsNoSave: 'Template not saved: could not save on this device. Library unchanged',
+  delLock: 'Template not deleted: saving on this device is blocked now (see the bar at the top). Library unchanged',
+  delNoSave: 'Template not deleted: could not save on this device. Library unchanged',
   tiH: 'Some templates from the file will replace yours (same name or same id). Replaced templates cannot be restored.',
   tiQ: '“{n}”',
   tiNew: 'New ({n}): {l}',

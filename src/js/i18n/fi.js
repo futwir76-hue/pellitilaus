@@ -439,6 +439,8 @@ const UI_FI = {
   tsTwin: 'Mallilla ”{n}” on kirjastossa kaksoiskappale samalla id:llä — ei voi korvata, anna toinen nimi',
   tsLock: 'Mallia ei tallennettu: tallennus laitteelle on nyt estetty (katso palkki ylhäällä). Kirjasto ennallaan',
   tsNoSave: 'Mallia ei tallennettu: tallennus laitteelle epäonnistui. Kirjasto ennallaan',
+  delLock: 'Mallia ei poistettu: tallennus laitteelle on nyt estetty (katso palkki ylhäällä). Kirjasto ennallaan',
+  delNoSave: 'Mallia ei poistettu: tallennus laitteelle epäonnistui. Kirjasto ennallaan',
   tiH: 'Osa tiedoston malleista korvaa omasi (sama nimi tai sama id). Korvattuja malleja ei saa takaisin.',
   tiQ: '”{n}”',
   tiNew: 'Uudet ({n}): {l}',

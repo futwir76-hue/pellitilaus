@@ -608,10 +608,16 @@ const A = {
     closeBs();
     profChanged(true);
   },
+  /* удаление своего шаблона «×»: новая библиотека — копией, запись до изменения памяти и экрана (как tsCommit);
+     запрет или сбой записи — сообщение (в открытой панели), библиотека прежняя. Удаляется запись с номером i —
+     именно выбранная, и при повторах id и названий из старых данных */
   libDel(i) {
-    S.lib.splice(i, 1);
+    if (Store.lock) return toast(t('delLock'));
+    if (!(i >= 0 && i < S.lib.length)) return;
+    const lib = S.lib.filter((p, k) => k !== i);
+    if (!persist({ lib })) return toast(t('delNoSave'));
+    S.lib = lib;
     renderChips();
-    persist();
   },
   // своё название без совпадений — сразу одной записью, без панели (решение 46); иначе — панель
   saveLib() {
