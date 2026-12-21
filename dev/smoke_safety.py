@@ -420,7 +420,8 @@ async def safety(browser, url, check):
     ctx, page = await page_with(data([], [old]))
     t_a = await page.evaluate("new Date().toISOString()")
     await page.set_input_files('#tplFile', os.path.join(tmp, 'a.json'))
-    await page.wait_for_timeout(400)
+    await page.wait_for_timeout(600)
+    await tap(page, '[data-act="tiGo"]')  # с 2.1.6 замена — после подтверждения перечнем (решение 46, блок 4)
     lib = {p['name']: p for p in (await stored(page))['lib']}
     u, v, r, k = lib.get('Uusi', {}), lib.get('Vain luotu', {}), lib.get('Roska', {}), lib.get('Kulma', {})
     check((u.get('id'), u.get('createdAt'), u.get('updatedAt')) == ('n1', '2025-01-01T00:00:00.000Z', '2025-02-02T00:00:00.000Z'),
@@ -431,7 +432,8 @@ async def safety(browser, url, check):
     check(k.get('id') == 'old1' and k.get('createdAt') == old['createdAt'] and (k.get('updatedAt') or '') >= t_a,
           f'{tag}: замена по имени файлом без id и дат — id и createdAt прежнего, updatedAt — время замены', str(k)[:160])
     await page.set_input_files('#tplFile', os.path.join(tmp, 'b.json'))
-    await page.wait_for_timeout(400)
+    await page.wait_for_timeout(600)
+    await tap(page, '[data-act="tiGo"]')  # с 2.1.6 замена — после подтверждения перечнем (решение 46, блок 4)
     k = {p['name']: p for p in (await stored(page))['lib']}.get('Kulma', {})
     check((k.get('id'), k.get('createdAt'), k.get('updatedAt')) == ('f9', '2024-04-04T00:00:00.000Z', '2024-04-05T00:00:00.000Z'),
           f'{tag}: замена по имени файлом с id и датами — всё из файла', str(k)[:160])

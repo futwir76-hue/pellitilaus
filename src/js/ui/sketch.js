@@ -1017,7 +1017,7 @@ Object.assign(A, {
       toast(t('skNeedDraw'));
       return;
     }
-    libSave(p);
+    tsOpen(p, 'sk');
   },
   skSel(i) {
     SK.sel = i;

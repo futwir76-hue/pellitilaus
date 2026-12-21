@@ -111,24 +111,26 @@ function renderRead() {
     L > 0 ? `${fmt(m2, 2)} ${t('m2')} · ${fmt(m2 * num(S.item.t, T_DEF) * 7.85, 1)} ${t('kg')}` : '—';
   renderBar();
 }
-/* шаблоны — в нижней панели: встроенные, свои (× удалить), импорт / экспорт файлом */
+/* шаблоны — в нижней панели: встроенные, свои (× удалить; подписи различимы — tplLabels), импорт / экспорт файлом */
 function tplHtml() {
   return (
     `<div class="chips">` +
     PRESETS.map((p, i) => `<button class="chip" data-act="preset" data-i="${i}">${esc(presetLabel(p))}</button>`).join(
       ''
     ) +
-    S.lib
-      .map((p, i) => {
-        const n = pname(p) || t('untitled');
+    tplLabels(S.lib)
+      .map((n, i) => {
         return `<span class="chip own"><button class="cb" data-act="lib" data-i="${i}">${esc(n)}</button><button class="cb del" data-act="libDel" data-i="${i}" aria-label="${esc(t('delTpl', { n }))}">×</button></span>`;
       })
       .join('') +
     `</div><div class="tplio"><button class="btn xs" data-act="tplImport" aria-label="${esc(t('tplImport'))}"><span aria-hidden="true">⤓ </span>${esc(t('tplImpS'))}</button><button class="btn xs" data-act="tplExport" aria-label="${esc(t('tplExport'))}"><span aria-hidden="true">⤒ </span>${esc(t('tplExpS'))}</button></div>`
   );
 }
+// панель шаблонов и открытые панели сохранения и импорта — заново (смена языка, библиотека изменилась)
 function renderChips() {
   if (BS.cur === 'tpl') $('#bsMenuB').innerHTML = tplHtml();
+  tsRender();
+  tiRender();
 }
 /* цепочка сторон: фишки краёв на концах, между сторонами — угол и направление гиба */
 function edgeChip(e) {

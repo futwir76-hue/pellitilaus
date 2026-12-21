@@ -296,15 +296,24 @@ function tplFileIssues(d) {
     if (!isNone(d.kind) && d.kind !== 'templates') out.push({ f: 'file', k: 'bad', v: String(d.kind) });
     chkKeys(out, d, ['app', 'kind', 'v', 'appVersion', 'exportedAt', 'templates']);
   }
-  const names = new Set();
+  // повторы в файле — без зависимости от языка (решение 46, блок 4): своё название (после обрезки пробелов, с учётом
+  // регистра), безымянный — по key, непустой id; шаблон без id повтором не считается
+  const names = new Set(),
+    ids = new Set();
   list.forEach((p, i) => {
     // имя — только у объекта со строковым (или отсутствующим) name: pname на числе бросил бы исключение
     const nm =
       isObj(p) && (p.name === undefined || typeof p.name === 'string') ? pname(p) || t('untitled') : String(i + 1);
     profIssues(p).forEach(x => out.push(Object.assign(x, { tp: nm })));
     if (isObj(p)) {
-      if (names.has(nm)) out.push({ f: 'name', k: 'dup', v: nm, tp: nm });
-      names.add(nm);
+      const own = typeof p.name === 'string' ? p.name.trim() : '',
+        k = own ? 'n:' + own : 'k:' + (typeof p.key === 'string' ? p.key : '');
+      if (names.has(k)) out.push({ f: 'name', k: 'dup', v: nm, tp: nm });
+      names.add(k);
+      if (typeof p.id === 'string' && p.id !== '') {
+        if (ids.has(p.id)) out.push({ f: 'id', k: 'dup', v: p.id, tp: nm });
+        ids.add(p.id);
+      }
     }
   });
   return out;

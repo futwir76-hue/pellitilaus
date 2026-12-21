@@ -1230,7 +1230,6 @@ const UI_RU = {
   notSaved: 'Не сохранено на устройстве — см. предупреждение вверху',
   added: 'Добавлено в заказ: позиция {n}',
   updated: 'Позиция {n} обновлена',
-  myProfile: 'Мой профиль',
   untitled: 'Без названия',
   profile: 'Профиль',
   delTpl: 'Удалить шаблон {n}',
@@ -1388,6 +1387,7 @@ const UI_RU = {
   rf_key: 'ключ шаблона',
   rf_name: 'название',
   rf_id: 'id',
+  rf_tpl: 'шаблон',
   rf_dims: 'габаритные размеры',
   rf_prof: 'профиль',
   rf_field: 'поле',
@@ -1424,6 +1424,10 @@ const UI_RU = {
   rk_unknown: 'неизвестное поле «{v}»',
   rk_none: '{f}: нет данных',
   rk_dup: '{f}: повтор «{v}»',
+  rk_many: 'совпадает с несколькими вашими шаблонами ({v}) — неясно, какой заменить',
+  rk_twin: 'у вашего шаблона «{v}» в библиотеке есть двойник (то же название или id) — замена невозможна',
+  rk_two: 'ваш шаблон «{v}» заменили бы два шаблона из файла (ещё «{m}»)',
+  rk_v215: 'в 2.1.5 на языке {m} два шаблона называются «{v}»',
   rk_newer: 'данные из более новой версии ({v}) — обновите приложение',
   rAtItem: 'позиция {n}',
   rAtGroup: 'группа {n}',
@@ -1444,6 +1448,22 @@ const UI_RU = {
   ovBad: 'Нахлёст — от 0 до {n} мм, оставлено прежнее',
   itemBad: 'Позиция не сохранена: {r}',
   tplSaveBad: 'Шаблон не сохранён: {r}',
+  tsName: 'Название шаблона',
+  tsSave: 'Сохранить',
+  tsNeed: 'Введите название шаблона',
+  tsRep: 'В библиотеке уже есть шаблон «{n}». Заменить его?',
+  tsGo: 'Заменить',
+  tsMany: 'В библиотеке уже несколько шаблонов «{n}» — замена невозможна, введите другое название',
+  tsTwin: 'У шаблона «{n}» в библиотеке есть двойник с тем же id — замена невозможна, введите другое название',
+  tsLock: 'Шаблон не сохранён: сохранение на устройстве сейчас запрещено (см. полосу вверху). Библиотека не изменена',
+  tsNoSave: 'Шаблон не сохранён: не удалось сохранить на устройстве. Библиотека не изменена',
+  tiH: 'Некоторые шаблоны файла заменят ваши (то же название или тот же id). Заменённые шаблоны не вернуть.',
+  tiQ: '«{n}»',
+  tiNew: 'Новые ({n}): {l}',
+  tiRep: 'Заменят ваши ({n}): {l}',
+  tiFrom: '«{a}» ← «{b}» из файла',
+  tiGo: 'Заменить и добавить',
+  tiStale: 'Шаблоны не добавлены: библиотека изменилась, откройте файл ещё раз',
   copyBad: 'Копия не сделана: {r}',
   editFull: 'Позиция для правки не найдена, а добавить новую нельзя: в заказе уже {n} позиций',
   skBad: 'Эскиз не перенесён: {r}',
@@ -1467,6 +1487,9 @@ const UI_RU = {
   tplWarnH:
     'В библиотеке есть шаблоны вне пределов (старые данные). Файл можно сохранить, но импорт шаблонов его не примет. Причины:',
   tplWarnGo: 'Сохранить файл',
+  t215T: 'Предыдущая версия 2.1.5 не откроет этот файл',
+  t215H:
+    'Здесь файл откроется. В 2.1.5 на указанном языке импорт откажет целиком (её библиотека не изменится). Файл можно сохранить. Причины:',
   // причины, по которым детали позиции не вошли в раскрой (решение 46)
   xNoLen: 'нет длины',
   xNoSplit: 'нельзя разделить на части: длина больше 30 м или нахлёст не меньше половины листа',
@@ -1793,7 +1816,6 @@ const UI_EN = {
   notSaved: 'Not saved on this device — see the warning at the top',
   added: 'Added to order: item {n}',
   updated: 'Item {n} updated',
-  myProfile: 'My profile',
   untitled: 'Untitled',
   profile: 'Profile',
   delTpl: 'Delete template {n}',
@@ -1949,6 +1971,7 @@ const UI_EN = {
   rf_key: 'template key',
   rf_name: 'name',
   rf_id: 'id',
+  rf_tpl: 'template',
   rf_dims: 'overall dimensions',
   rf_prof: 'profile',
   rf_field: 'field',
@@ -1985,6 +2008,10 @@ const UI_EN = {
   rk_unknown: 'unknown field "{v}"',
   rk_none: '{f}: no data',
   rk_dup: '{f}: repeated "{v}"',
+  rk_many: 'matches several of your templates ({v}) — unclear which to replace',
+  rk_twin: 'your template "{v}" has a twin in the library (same name or id) — cannot replace',
+  rk_two: 'your template "{v}" would be replaced by two templates from the file (also "{m}")',
+  rk_v215: 'in 2.1.5 with language {m} two templates are named "{v}"',
   rk_newer: 'data from a newer version ({v}) — update the app',
   rAtItem: 'item {n}',
   rAtGroup: 'group {n}',
@@ -2005,6 +2032,22 @@ const UI_EN = {
   ovBad: 'Overlap — 0 to {n} mm, previous value kept',
   itemBad: 'Item not saved: {r}',
   tplSaveBad: 'Template not saved: {r}',
+  tsName: 'Template name',
+  tsSave: 'Save',
+  tsNeed: 'Enter a template name',
+  tsRep: 'The library already has a template “{n}”. Replace it?',
+  tsGo: 'Replace',
+  tsMany: 'The library already has several templates “{n}” — cannot replace, enter another name',
+  tsTwin: 'Template “{n}” has a twin with the same id in the library — cannot replace, enter another name',
+  tsLock: 'Template not saved: saving on this device is blocked now (see the bar at the top). Library unchanged',
+  tsNoSave: 'Template not saved: could not save on this device. Library unchanged',
+  tiH: 'Some templates from the file will replace yours (same name or same id). Replaced templates cannot be restored.',
+  tiQ: '“{n}”',
+  tiNew: 'New ({n}): {l}',
+  tiRep: 'Will replace yours ({n}): {l}',
+  tiFrom: '“{a}” ← “{b}” from the file',
+  tiGo: 'Replace and add',
+  tiStale: 'Templates not added: the library has changed, open the file again',
   copyBad: 'Not copied: {r}',
   editFull: 'The item being edited was not found, and a new one cannot be added: the order already has {n} items',
   skBad: 'Sketch not used: {r}',
@@ -2027,6 +2070,9 @@ const UI_EN = {
   tplWarnH:
     'The library has templates outside the limits (old data). You can still save the file, but template import will not accept it. Reasons:',
   tplWarnGo: 'Save file',
+  t215T: 'The previous version 2.1.5 will not open this file',
+  t215H:
+    'This version opens the file. In 2.1.5 with the language shown, the import is refused entirely (its library stays unchanged). You can save the file. Reasons:',
   // причины, по которым детали позиции не вошли в раскрой (решение 46)
   xNoLen: 'no length',
   xNoSplit: 'cannot be split into parts: longer than 30 m or overlap at least half the sheet',
@@ -2354,7 +2400,6 @@ const UI_FI = {
   notSaved: 'Ei tallennettu laitteelle — katso varoitus ylhäällä',
   added: 'Lisätty tilaukseen: rivi {n}',
   updated: 'Rivi {n} päivitetty',
-  myProfile: 'Oma profiili',
   untitled: 'Nimetön',
   profile: 'Profiili',
   delTpl: 'Poista malli {n}',
@@ -2512,6 +2557,7 @@ const UI_FI = {
   rf_key: 'mallin avain',
   rf_name: 'nimi',
   rf_id: 'id',
+  rf_tpl: 'malli',
   rf_dims: 'kokonaismitat',
   rf_prof: 'profiili',
   rf_field: 'kenttä',
@@ -2548,6 +2594,10 @@ const UI_FI = {
   rk_unknown: 'tuntematon kenttä "{v}"',
   rk_none: '{f}: tiedot puuttuvat',
   rk_dup: '{f}: toistuu "{v}"',
+  rk_many: 'vastaa useaa omaa malliasi ({v}) — ei selvää, mikä korvataan',
+  rk_twin: 'omalla mallillasi "{v}" on kirjastossa kaksoiskappale (sama nimi tai id) — ei voi korvata',
+  rk_two: 'omasi "{v}" korvaisi kaksi tiedoston mallia (myös "{m}")',
+  rk_v215: '2.1.5:ssä kielellä {m} kahden mallin nimi on "{v}"',
   rk_newer: 'tiedot uudemmasta versiosta ({v}) — päivitä sovellus',
   rAtItem: 'rivi {n}',
   rAtGroup: 'ryhmä {n}',
@@ -2568,6 +2618,22 @@ const UI_FI = {
   ovBad: 'Limitys 0–{n} mm, edellinen arvo säilyy',
   itemBad: 'Riviä ei tallennettu: {r}',
   tplSaveBad: 'Mallia ei tallennettu: {r}',
+  tsName: 'Mallin nimi',
+  tsSave: 'Tallenna',
+  tsNeed: 'Kirjoita mallin nimi',
+  tsRep: 'Kirjastossa on jo malli ”{n}”. Korvataanko se?',
+  tsGo: 'Korvaa',
+  tsMany: 'Kirjastossa on jo useita malleja ”{n}” — ei voi korvata, anna toinen nimi',
+  tsTwin: 'Mallilla ”{n}” on kirjastossa kaksoiskappale samalla id:llä — ei voi korvata, anna toinen nimi',
+  tsLock: 'Mallia ei tallennettu: tallennus laitteelle on nyt estetty (katso palkki ylhäällä). Kirjasto ennallaan',
+  tsNoSave: 'Mallia ei tallennettu: tallennus laitteelle epäonnistui. Kirjasto ennallaan',
+  tiH: 'Osa tiedoston malleista korvaa omasi (sama nimi tai sama id). Korvattuja malleja ei saa takaisin.',
+  tiQ: '”{n}”',
+  tiNew: 'Uudet ({n}): {l}',
+  tiRep: 'Korvaavat omasi ({n}): {l}',
+  tiFrom: '”{a}” ← ”{b}” tiedostosta',
+  tiGo: 'Korvaa ja lisää',
+  tiStale: 'Malleja ei lisätty: kirjasto muuttui, avaa tiedosto uudelleen',
   copyBad: 'Ei kopioitu: {r}',
   editFull: 'Muokattavaa riviä ei löytynyt, eikä uutta voi lisätä: tilauksessa on jo {n} riviä',
   skBad: 'Luonnosta ei siirretty: {r}',
@@ -2590,6 +2656,9 @@ const UI_FI = {
   tplWarnH:
     'Kirjastossa on rajojen ulkopuolisia malleja (vanhat tiedot). Tiedoston voi tallentaa, mutta mallien tuonti ei hyväksy sitä. Syyt:',
   tplWarnGo: 'Tallenna tiedosto',
+  t215T: 'Edellinen versio 2.1.5 ei avaa tätä tiedostoa',
+  t215H:
+    'Tämä versio avaa tiedoston. 2.1.5 hylkää tuonnin kokonaan mainitulla kielellä (sen kirjasto ei muutu). Tiedoston voi tallentaa. Syyt:',
   // причины, по которым детали позиции не вошли в раскрой (решение 46)
   xNoLen: 'pituus puuttuu',
   xNoSplit: 'ei voi jakaa osiin: yli 30 m tai limitys vähintään puolet levystä',
@@ -5129,15 +5198,24 @@ function tplFileIssues(d) {
     if (!isNone(d.kind) && d.kind !== 'templates') out.push({ f: 'file', k: 'bad', v: String(d.kind) });
     chkKeys(out, d, ['app', 'kind', 'v', 'appVersion', 'exportedAt', 'templates']);
   }
-  const names = new Set();
+  // повторы в файле — без зависимости от языка (решение 46, блок 4): своё название (после обрезки пробелов, с учётом
+  // регистра), безымянный — по key, непустой id; шаблон без id повтором не считается
+  const names = new Set(),
+    ids = new Set();
   list.forEach((p, i) => {
     // имя — только у объекта со строковым (или отсутствующим) name: pname на числе бросил бы исключение
     const nm =
       isObj(p) && (p.name === undefined || typeof p.name === 'string') ? pname(p) || t('untitled') : String(i + 1);
     profIssues(p).forEach(x => out.push(Object.assign(x, { tp: nm })));
     if (isObj(p)) {
-      if (names.has(nm)) out.push({ f: 'name', k: 'dup', v: nm, tp: nm });
-      names.add(nm);
+      const own = typeof p.name === 'string' ? p.name.trim() : '',
+        k = own ? 'n:' + own : 'k:' + (typeof p.key === 'string' ? p.key : '');
+      if (names.has(k)) out.push({ f: 'name', k: 'dup', v: nm, tp: nm });
+      names.add(k);
+      if (typeof p.id === 'string' && p.id !== '') {
+        if (ids.has(p.id)) out.push({ f: 'id', k: 'dup', v: p.id, tp: nm });
+        ids.add(p.id);
+      }
     }
   });
   return out;
@@ -5496,6 +5574,141 @@ function tplDates(p, raw, old) {
   else if (old) p.updatedAt = now();
   return tplIds(p);
 }
+// ==== js/tpl.js ====
+/* Свои шаблоны (решение 46, блок 4), без DOM: правило совпадений, проверка сохранения, план импорта, подписи кнопок,
+   совместимость файла с откатом 2.1.5.
+   Совпадение не зависит от языка экрана: сравниваются только свои названия — точно, после обрезки пробелов, с учётом
+   регистра (как в 2.1.5); безымянный совпадает с безымянным того же key; при импорте — ещё по непустому id.
+   Неоднозначная замена (несколько целей, у цели двойник по названию или id, два входящих на одну цель) — отказ.
+   Данные шаблонов здесь не меняются: подписи и планы считаются по копиям. */
+const tplOwn = p => (isObj(p) && typeof p.name === 'string' ? p.name.trim() : '');
+const tplKey = p => (isObj(p) && typeof p.key === 'string' ? p.key : '');
+const tplId = p => (isObj(p) && typeof p.id === 'string' ? p.id : '');
+function tplSame(a, b) {
+  const x = tplOwn(a),
+    y = tplOwn(b);
+  return x || y ? x === y : tplKey(a) === tplKey(b);
+}
+// у записи j библиотеки есть двойник: то же своё название (или безымянный того же key) или тот же непустой id
+const tplTwin = (lib, j) =>
+  lib.some((q, k) => k !== j && (tplSame(q, lib[j]) || (tplId(q) !== '' && tplId(q) === tplId(lib[j]))));
+/* сохранение p в библиотеку lib (из «Профиля» или «Эскиза», id не учитывается): name — нет своего названия;
+   new — сохранить новым; rep (j) — только после явного «Заменить»; many (js) — совпадает с несколькими записями;
+   twin (j) — у единственной цели есть двойник: замена неоднозначна */
+function tplSaveCheck(lib, p) {
+  if (!tplOwn(p)) return { k: 'name' };
+  const js = [];
+  lib.forEach((q, j) => tplSame(q, p) && js.push(j));
+  if (!js.length) return { k: 'new' };
+  if (js.length > 1) return { k: 'many', js };
+  return tplTwin(lib, js[0]) ? { k: 'twin', j: js[0] } : { k: 'rep', j: js[0] };
+}
+/* План импорта: list — шаблоны файла, уже проверенные tplFileIssues (в файле нет повторов названий и id). Для каждого
+   входящего цели — записи библиотеки, совпавшие по своему названию (безымянный — по key) или по id. 0 — новый,
+   1 — замена, 2 и больше — отказ; отказ и тогда, когда у цели двойник, или на одну цель идут два входящих.
+   Возвращает { bad } (проблемы для issuesText, библиотека не меняется) или { lib, add, rep }: lib — новая библиотека
+   (замена — на месте цели, новые — в конце), add — номера новых в ней, rep — [{ j, old }] (old — прежняя запись).
+   Даты и id — по решению 42 (tplDates). Библиотека и list не меняются. */
+function tplImportPlan(lib, list) {
+  const next = lib.map(clone),
+    bad = [],
+    used = new Map(),
+    add = [],
+    rep = [],
+    lb = tplLabels(lib),
+    inLb = tplLabels(list);
+  list.forEach((raw, i) => {
+    const p = sanitizeProf(raw);
+    if (!p) throw new Error('tpl'); // tplFileIssues пропустил бы только объект
+    const js = [];
+    lib.forEach((q, j) => (tplSame(q, p) || (tplId(p) !== '' && tplId(q) === tplId(p))) && js.push(j));
+    const tp = inLb[i];
+    if (js.length > 1) return bad.push({ f: 'tpl', k: 'many', tp, v: js.map(j => lb[j]).join(', ') });
+    if (!js.length) return add.push(next.push(tplDates(p, raw, null)) - 1);
+    const j = js[0];
+    if (tplTwin(lib, j)) return bad.push({ f: 'tpl', k: 'twin', tp, v: lb[j] });
+    if (used.has(j)) return bad.push({ f: 'tpl', k: 'two', tp, v: lb[j], m: inLb[used.get(j)] });
+    used.set(j, i);
+    next[j] = tplDates(p, raw, lib[j]);
+    rep.push({ j, old: lib[j] });
+  });
+  return bad.length ? { bad } : { lib: next, add, rep };
+}
+/* Подписи кнопок своих шаблонов (данные не меняются): своё название как введено; у безымянного — название встроенного
+   и фактические стороны («Kulmalista · 70/80»), больше 4 сторон — развёртка; если подписи совпадают — у безымянного
+   дата создания, а если всё равно совпадают (у любых записей) — номер по порядку «(1)», «(2)» (не хранится). */
+function tplLabels(lib, lang = S.lang) {
+  const tx = k => fill((UI[lang] || UI.en)[k], {}),
+    unnamed = lib.map(p => !tplOwn(p)),
+    lb = lib.map((p, i) => {
+      if (!unnamed[i]) return tplOwn(p);
+      const segs = Array.isArray(p.segs) ? p.segs : [],
+        base = pname({ key: tplKey(p) }, lang) || tx('untitled');
+      return (
+        base +
+        ' · ' +
+        (segs.length <= 4 ? segs.map(v => fmtD(num(v), lang)).join('/') : tx('blank') + ' ' + fmtD(blank(p), lang))
+      );
+    }),
+    dups = () => {
+      const n = new Map();
+      lb.forEach(s => n.set(s, (n.get(s) || 0) + 1));
+      return lb.map(s => n.get(s) > 1);
+    };
+  let d = dups();
+  lb.forEach((s, i) => {
+    const c = isoDate(lib[i] && lib[i].createdAt);
+    if (d[i] && unnamed[i] && c) lb[i] = s + ' · ' + c.slice(8, 10) + '.' + c.slice(5, 7) + '.' + c.slice(0, 4);
+  });
+  d = dups();
+  const k = new Map();
+  return lb.map((s, i) => {
+    if (!d[i]) return s;
+    k.set(s, (k.get(s) || 0) + 1);
+    return s + ' (' + k.get(s) + ')';
+  });
+}
+/* Совместимость файла шаблонов с откатом 2.1.5 (решение 46, уточнение 2026-12-21). 2.1.5 отказывает в импорте целиком,
+   если два шаблона файла показаны на языке экрана одинаково: своё название без пробелов по краям, иначе название
+   встроенного по key (30 строк 2.1.5, уголок — «… 50×50»), иначе «Без названия» / «Untitled» / «Nimetön». Таблица
+   заморожена: это названия выпуска 2.1.5, а не текущие. Порядок языков в массивах — ru, en, fi. */
+const TPL215 = {
+  names: {
+    angle: ['Уголок 50×50', 'Angle 50×50', 'Kulmalista 50×50'],
+    corner: ['Наружный угол с загибами', 'Outside corner, hemmed', 'Ulkonurkkalista taitteilla'],
+    ucap: ['Нащельник П', 'U joint cover', 'U-saumalista'],
+    z: ['Z-профиль', 'Z flashing', 'Z-lista'],
+    sill: ['Отлив с капельником', 'Sill flashing with drip', 'Vesipelti tippanokalla'],
+    stepDrip: ['Г-отлив с загибом и капельником', 'L flashing, hem and drip', 'L-pelti taitteella ja tippanokalla'],
+    hat: ['Шляпный профиль', 'Hat profile', 'Hattuprofiili'],
+    sSill: ['Отлив окна', 'Window sill flashing', 'Ikkunan vesipelti'],
+    sCorner: ['Наружный угол', 'Outside corner', 'Ulkonurkkalista'],
+    sCap: ['Нащельник стыка', 'Joint cover', 'Saumalista'],
+  },
+  untitled: ['Без названия', 'Untitled', 'Nimetön'],
+};
+// показанное в 2.1.5 название шаблона на языке lang (j — номер языка в TPL215)
+function tpl215Name(p, j) {
+  const own = isObj(p) && typeof p.name === 'string' ? p.name.trim() : '',
+    k = tplKey(p);
+  return own || (Object.prototype.hasOwnProperty.call(TPL215.names, k) ? TPL215.names[k][j] : '') || TPL215.untitled[j];
+}
+// проблемы для предупреждения при экспорте: на каком языке 2.1.5 откажет и какое название повторяется (по порядку FI, EN, RU)
+function tpl215Issues(lib) {
+  const out = [];
+  for (const L of ['fi', 'en', 'ru']) {
+    const j = ['ru', 'en', 'fi'].indexOf(L),
+      seen = new Set(),
+      rep = new Set();
+    lib.forEach(p => {
+      const n = tpl215Name(p, j);
+      if (seen.has(n)) rep.add(n);
+      seen.add(n);
+    });
+    rep.forEach(n => out.push({ f: 'name', k: 'v215', v: n, m: L.toUpperCase() }));
+  }
+  return out;
+}
 // ==== js/ui/lang.js ====
 /* Тема и язык интерфейса: тексты по data-t, переключение языка. */
 // тема: '' — как в системе, 'light' / 'dark' — выбрана кнопкой
@@ -5672,24 +5885,26 @@ function renderRead() {
     L > 0 ? `${fmt(m2, 2)} ${t('m2')} · ${fmt(m2 * num(S.item.t, T_DEF) * 7.85, 1)} ${t('kg')}` : '—';
   renderBar();
 }
-/* шаблоны — в нижней панели: встроенные, свои (× удалить), импорт / экспорт файлом */
+/* шаблоны — в нижней панели: встроенные, свои (× удалить; подписи различимы — tplLabels), импорт / экспорт файлом */
 function tplHtml() {
   return (
     `<div class="chips">` +
     PRESETS.map((p, i) => `<button class="chip" data-act="preset" data-i="${i}">${esc(presetLabel(p))}</button>`).join(
       ''
     ) +
-    S.lib
-      .map((p, i) => {
-        const n = pname(p) || t('untitled');
+    tplLabels(S.lib)
+      .map((n, i) => {
         return `<span class="chip own"><button class="cb" data-act="lib" data-i="${i}">${esc(n)}</button><button class="cb del" data-act="libDel" data-i="${i}" aria-label="${esc(t('delTpl', { n }))}">×</button></span>`;
       })
       .join('') +
     `</div><div class="tplio"><button class="btn xs" data-act="tplImport" aria-label="${esc(t('tplImport'))}"><span aria-hidden="true">⤓ </span>${esc(t('tplImpS'))}</button><button class="btn xs" data-act="tplExport" aria-label="${esc(t('tplExport'))}"><span aria-hidden="true">⤒ </span>${esc(t('tplExpS'))}</button></div>`
   );
 }
+// панель шаблонов и открытые панели сохранения и импорта — заново (смена языка, библиотека изменилась)
 function renderChips() {
   if (BS.cur === 'tpl') $('#bsMenuB').innerHTML = tplHtml();
+  tsRender();
+  tiRender();
 }
 /* цепочка сторон: фишки краёв на концах, между сторонами — угол и направление гиба */
 function edgeChip(e) {
@@ -6797,13 +7012,17 @@ function closeBs(quiet) {
    данные) — этот файл приложение полностью не откроет. Нижняя панель с причинами остаётся, пока её не закроют
    (сообщения «Готовлю…» её не скрывают); «Создать» — прежнее действие отдельным нажатием (отправка возможна) */
 let warnGo = null;
-function warnFirst(issues, k, go) {
-  if (!issues.length) return go();
+// more — ещё разделы [k2, проблемы] со своими пояснением t(k2 + 'H') (заголовок — t(k2 + 'T'), если нет основных)
+function warnFirst(issues, k, go, more) {
+  const sec = (issues.length ? [[k, issues]] : []).concat((more || []).filter(m => m[1].length));
+  if (!sec.length) return go();
   warnGo = go;
   openBs(
     'bsMenu',
-    t(k + 'T'),
-    `<p class="hint">${esc(t(k + 'H'))}</p><p class="warnt">${esc(issuesText(issues, 5))}</p>` +
+    t(sec[0][0] + 'T'),
+    sec
+      .map(([sk, l]) => `<p class="hint">${esc(t(sk + 'H'))}</p><p class="warnt">${esc(issuesText(l, 5))}</p>`)
+      .join('') +
       `<div class="acts"><button class="btn pri" data-act="warnGo" data-close="1">${esc(t(k + 'Go'))}</button>` +
       `<button class="btn" data-act="bsClose">${esc(t('cancel'))}</button></div>`,
     'warn'
@@ -6831,27 +7050,118 @@ const menuHtml = items =>
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && BS.el) closeBs();
 });
-// в шаблоны: шаблон с тем же именем заменяется (id и дата создания сохраняются)
-function libSave(p) {
+/* Сохранение в шаблоны (решение 46, блок 4): общая нижняя панель для «Профиля» и «Эскиза», поверх вкладки — профиль
+   и эскиз не трогаются. Нет своего названия — ввод названия («Мой профиль» не подставляется); совпадение (tplSaveCheck,
+   без зависимости от языка) с одной записью — вопрос и отдельные «Отмена» / «Заменить» (не на месте «Сохранить», не от
+   Enter, «Заменить» включается через 400 мс — двойное нажатие ничего не заменяет); правка названия возвращает к
+   «Сохранить»; несколько совпадений или двойник цели — замены нет. Запись — одна: библиотека и (из «Профиля») название
+   текущего профиля одним persist({ lib, prof }); показ, редактор и библиотека меняются только после удачной записи.
+   Позиция заказа при правке не меняется — название попадёт в неё по «Сохранить позицию». Из «Эскиза» — только шаблон. */
+const TS = { p: null, from: '', j: -1, n: 0 };
+function tsOpen(p, from) {
   delete p.id;
-  if (!pname(p)) p.name = t('myProfile');
-  const n = pname(p),
-    j = S.lib.findIndex(x => pname(x) === n);
-  // те же правила, что у импорта шаблонов (2.1.5): замена одноимённого — не хуже прежнего
-  const bad = newIssues(profIssues(JSON.parse(JSON.stringify(p))), j >= 0 ? profIssues(S.lib[j]) : []);
+  delete p.createdAt;
+  delete p.updatedAt;
+  TS.p = p;
+  TS.from = from;
+  TS.j = -1;
+  openBs('bsMenu', t('saveLib'), tsHtml(tplOwn(p)), 'tsave');
+  $('#tsName').focus();
+}
+function tsHtml(v) {
+  const ph = pname({ key: tplKey(TS.p) }) || t('pname');
+  return (
+    `<label class="fl"><span>${esc(t('tsName'))}</span><input id="tsName" autocomplete="off" value="${esc(v)}"` +
+    ` placeholder="${esc(ph)}"></label><div id="tsAct">${tsActs()}</div>`
+  );
+}
+function tsActs() {
+  if (TS.j < 0)
+    return (
+      `<div class="acts"><button class="btn pri" data-act="tsSave">${esc(t('tsSave'))}</button>` +
+      `<button class="btn" data-act="bsClose">${esc(t('cancel'))}</button></div>`
+    );
+  return (
+    `<p class="warnt">${esc(t('tsRep', { n: tplLabels(S.lib)[TS.j] }))}</p>` +
+    `<div class="acts"><button class="btn" data-act="bsClose">${esc(t('cancel'))}</button>` +
+    `<button class="btn pri" data-act="tsRep" disabled>${esc(t('tsGo'))}</button></div>`
+  );
+}
+// показать состояние кнопок; «Заменить» — через 400 мс (второе касание «Сохранить» не попадает в замену)
+function tsShow() {
+  const n = ++TS.n;
+  $('#tsAct').innerHTML = tsActs();
+  if (TS.j >= 0)
+    setTimeout(() => {
+      const b = BS.cur === 'tsave' && TS.n === n && $('#tsAct [data-act=tsRep]');
+      if (b) b.disabled = false;
+    }, 400);
+}
+// смена языка: подписи панели заново, введённое название остаётся
+function tsRender() {
+  if (BS.cur !== 'tsave') return;
+  const v = $('#tsName').value;
+  $('#bsMenuT').textContent = t('saveLib');
+  $('#bsMenuB').innerHTML = tsHtml(v);
+  if (TS.j >= 0) tsShow();
+}
+const tsName = () => $('#tsName').value.trim();
+// проверка перед записью: null — сказано, почему нельзя; иначе { k: 'new' | 'rep', j, p }
+function tsCheck() {
+  const p = { ...clone(TS.p), name: tsName() },
+    c = tplSaveCheck(S.lib, p);
+  const why = { name: 'tsNeed', many: 'tsMany', twin: 'tsTwin' }[c.k];
+  if (why) {
+    toast(t(why, { n: p.name }));
+    fieldErr('tsName');
+    return null;
+  }
+  // те же правила, что у импорта шаблонов (2.1.5): замена — не хуже прежнего
+  const bad = newIssues(profIssues(JSON.parse(JSON.stringify(p))), c.k === 'rep' ? profIssues(S.lib[c.j]) : []);
   if (bad.length) {
     toast(t('tplSaveBad', { r: issuesText(bad) }));
-    return;
+    return null;
   }
-  if (j >= 0) {
-    p.id = S.lib[j].id;
-    p.createdAt = S.lib[j].createdAt;
-    p.updatedAt = now();
-    S.lib[j] = tplIds(p);
-  } else S.lib.push(tplIds(p));
-  renderChips();
-  toast(persist() ? t('tplSaved', { n }) : t('notSaved'));
+  return { ...c, p };
 }
+function tsCommit(c) {
+  if (Store.lock) return toast(t('tsLock'));
+  const lib = S.lib.slice(),
+    p = c.p;
+  if (c.k === 'rep') {
+    p.id = lib[c.j].id;
+    p.createdAt = lib[c.j].createdAt;
+    p.updatedAt = now();
+    lib[c.j] = tplIds(p);
+  } else lib.push(tplIds(p));
+  const over = { lib },
+    prof = TS.from === 'prof' ? { ...clone(S.prof), name: p.name } : null;
+  if (prof) over.prof = prof;
+  if (!persist(over)) return toast(t('tsNoSave'));
+  S.lib = lib;
+  if (prof) S.prof.name = p.name; // в памяти — то же, что записано (объект профиля прежний)
+  closeBs();
+  renderChips();
+  if (prof) {
+    renderEditor();
+    renderBar();
+  }
+  toast(t('tplSaved', { n: p.name }), true);
+}
+// правка названия — снова «Сохранить»; Enter — только «Сохранить», замену не нажимает
+document.addEventListener('input', e => {
+  if (e.target.id !== 'tsName' || BS.cur !== 'tsave') return;
+  e.target.closest('label').classList.remove('err');
+  if (TS.j >= 0) {
+    TS.j = -1;
+    tsShow();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.id !== 'tsName' || BS.cur !== 'tsave') return;
+  e.preventDefault();
+  A.tsSave();
+});
 const emptyHead = () => ({ site: '', client: '', contact: '', phone: '', date: '', note: '' });
 const newOrder = () => ({ id: uid(), createdAt: now(), head: emptyHead(), groups: [], items: [] });
 // пример заказа заменяется пустым настоящим: первая своя позиция, созданная группа, ввод в шапку; правка сбрасывается
@@ -7151,7 +7461,26 @@ const A = {
     persist();
   },
   saveLib() {
-    libSave(clone(S.prof));
+    tsOpen(clone(S.prof), 'prof');
+  },
+  tsSave() {
+    if (BS.cur !== 'tsave' || TS.j >= 0) return;
+    const c = tsCheck();
+    if (!c) return;
+    if (c.k === 'new') return tsCommit(c);
+    TS.j = c.j;
+    tsShow();
+  },
+  tsRep() {
+    if (BS.cur !== 'tsave' || TS.j < 0) return;
+    const c = tsCheck();
+    if (!c) return;
+    // библиотека не менялась — та же цель; иначе — снова вопрос
+    if (c.k !== 'rep' || c.j !== TS.j) {
+      TS.j = c.k === 'rep' ? c.j : -1;
+      return tsShow();
+    }
+    tsCommit(c);
   },
   add() {
     // правила 2.1.5 (решение 44): позиция — по rules.js; правка старой позиции — не хуже прежней; не больше MAXN.items
@@ -7466,9 +7795,11 @@ const A = {
   png() {
     docGate(() => exportFile('png'));
   },
+  // экспорт: значения вне пределов — файл не откроется обратно; повтор показанных названий 2.1.5 (решение 46, блок 4) —
+  // откат 2.1.5 на этом языке откажет в импорте целиком. Файл создать можно
   tplExport() {
     const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib }));
-    warnFirst(S.lib.length ? tplFileIssues(lib) : [], 'tplWarn', tplExport);
+    warnFirst(S.lib.length ? tplFileIssues(lib) : [], 'tplWarn', tplExport, [['t215', tpl215Issues(S.lib)]]);
   },
   tplImport() {
     $('#tplFile').click();
@@ -8625,9 +8956,12 @@ async function tplExport() {
   } catch (e) {}
   saveBlob(blob, name);
 }
-// импорт шаблонов (2.1.5, решение 44): всё или ничего — файл проверяется по rules.js целиком (два одноимённых
-// в файле, новая версия, неверное или сверх пределов — отказ); одноимённый из библиотеки заменяется, даты — по
-// решению 42 (tplDates). Сначала записывается новая библиотека, показывается после удачной записи
+/* Импорт шаблонов (2.1.5, решение 44; решение 46, блок 4): всё или ничего — файл проверяется по rules.js целиком (повтор
+   названия или id в файле, новая версия, неверное или сверх пределов — отказ); затем план tplImportPlan: несколько
+   целей, двойник цели, два входящих на одну цель — отказ с причиной; без совпадений — импорт сразу; замены — только
+   после подтверждения перечнем «Новые / Заменят ваши» (при разных подписях — обе). Даты — по решению 42 (tplDates).
+   Сначала записывается новая библиотека, показывается после удачной записи; при отмене и ошибке — прежняя */
+const TI = { pl: null, n: 0, was: '', k: 0 };
 $('#tplFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -8644,7 +8978,7 @@ $('#tplFile').addEventListener('change', async e => {
     return;
   }
   // повреждённый файл не должен бросить исключение мимо отказа: любая ошибка — «файл не подходит», библиотека прежняя
-  let list, lib;
+  let list, pl;
   try {
     const bad = tplFileIssues(d);
     if (bad.length) {
@@ -8652,30 +8986,64 @@ $('#tplFile').addEventListener('change', async e => {
       return;
     }
     list = Array.isArray(d) ? d : d.templates;
-    lib = S.lib.slice();
-    for (const raw of list) {
-      const p = sanitizeProf(raw);
-      if (!p) {
-        toast(t('tplBad'));
-        return;
-      }
-      const nm = pname(p) || t('untitled'),
-        j = lib.findIndex(x => pname(x) === nm);
-      if (j >= 0) lib[j] = tplDates(p, raw, lib[j]);
-      else lib.push(tplDates(p, raw, null));
-    }
+    pl = tplImportPlan(S.lib, list);
   } catch {
     toast(t('tplBad'));
     return;
   }
-  if (!persist({ lib })) {
-    toast(t('tplImpNoSave'));
+  if (pl.bad) {
+    toast(t('tplNo', { r: issuesText(pl.bad) }));
     return;
   }
-  S.lib = lib;
-  renderChips();
-  toast(t('tplImported', { n: list.length }), true);
+  if (!pl.rep.length) {
+    tiCommit(pl, list.length);
+    return;
+  }
+  Object.assign(TI, { pl, n: list.length, was: JSON.stringify(S.lib) });
+  openBs('bsMenu', t('tplImport'), tiHtml(), 'timp');
+  tiArm();
 });
+function tiHtml() {
+  const a = tplLabels(S.lib),
+    b = tplLabels(TI.pl.lib),
+    rep = TI.pl.rep.map(r => (a[r.j] === b[r.j] ? t('tiQ', { n: a[r.j] }) : t('tiFrom', { a: a[r.j], b: b[r.j] }))),
+    add = TI.pl.add.map(i => t('tiQ', { n: b[i] }));
+  return (
+    `<p class="hint">${esc(t('tiH'))}</p><p class="warnt">${esc(t('tiRep', { n: rep.length, l: rep.join(', ') }))}</p>` +
+    (add.length ? `<p class="hint">${esc(t('tiNew', { n: add.length, l: add.join(', ') }))}</p>` : '') +
+    `<div class="acts"><button class="btn" data-act="bsClose">${esc(t('cancel'))}</button>` +
+    `<button class="btn pri" data-act="tiGo" disabled>${esc(t('tiGo'))}</button></div>`
+  );
+}
+// «Заменить и добавить» — через 400 мс после показа перечня
+function tiArm() {
+  const k = ++TI.k;
+  setTimeout(() => {
+    const b = BS.cur === 'timp' && TI.k === k && $('#bsMenuB [data-act=tiGo]');
+    if (b) b.disabled = false;
+  }, 400);
+}
+function tiRender() {
+  if (BS.cur !== 'timp' || !TI.pl) return;
+  $('#bsMenuT').textContent = t('tplImport');
+  $('#bsMenuB').innerHTML = tiHtml();
+  tiArm();
+}
+function tiCommit(pl, n) {
+  if (Store.lock) return toast(t('tplLock'));
+  if (!persist({ lib: pl.lib })) return toast(t('tplImpNoSave'));
+  S.lib = pl.lib;
+  TI.pl = null;
+  if (BS.cur === 'timp') closeBs();
+  renderChips();
+  toast(t('tplImported', { n }), true);
+}
+A.tiGo = () => {
+  if (BS.cur !== 'timp' || !TI.pl) return;
+  // библиотека изменилась после показа перечня — план устарел
+  if (JSON.stringify(S.lib) !== TI.was) return toast(t('tiStale'));
+  tiCommit(TI.pl, TI.n);
+};
 // ==== js/ui/tabs.js ====
 /* Вкладки по location.hash и нижняя полоса (2.0.0): итог вкладки и главная кнопка —
    Профиль «В заказ →», Заказ «Лист заказа →», Лист заказа «Отправить PDF» и «⋯», Эскиз «В профиль →». */
@@ -9761,7 +10129,7 @@ Object.assign(A, {
       toast(t('skNeedDraw'));
       return;
     }
-    libSave(p);
+    tsOpen(p, 'sk');
   },
   skSel(i) {
     SK.sel = i;

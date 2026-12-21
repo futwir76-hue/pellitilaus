@@ -107,9 +107,12 @@ async function tplExport() {
   } catch (e) {}
   saveBlob(blob, name);
 }
-// импорт шаблонов (2.1.5, решение 44): всё или ничего — файл проверяется по rules.js целиком (два одноимённых
-// в файле, новая версия, неверное или сверх пределов — отказ); одноимённый из библиотеки заменяется, даты — по
-// решению 42 (tplDates). Сначала записывается новая библиотека, показывается после удачной записи
+/* Импорт шаблонов (2.1.5, решение 44; решение 46, блок 4): всё или ничего — файл проверяется по rules.js целиком (повтор
+   названия или id в файле, новая версия, неверное или сверх пределов — отказ); затем план tplImportPlan: несколько
+   целей, двойник цели, два входящих на одну цель — отказ с причиной; без совпадений — импорт сразу; замены — только
+   после подтверждения перечнем «Новые / Заменят ваши» (при разных подписях — обе). Даты — по решению 42 (tplDates).
+   Сначала записывается новая библиотека, показывается после удачной записи; при отмене и ошибке — прежняя */
+const TI = { pl: null, n: 0, was: '', k: 0 };
 $('#tplFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -126,7 +129,7 @@ $('#tplFile').addEventListener('change', async e => {
     return;
   }
   // повреждённый файл не должен бросить исключение мимо отказа: любая ошибка — «файл не подходит», библиотека прежняя
-  let list, lib;
+  let list, pl;
   try {
     const bad = tplFileIssues(d);
     if (bad.length) {
@@ -134,27 +137,61 @@ $('#tplFile').addEventListener('change', async e => {
       return;
     }
     list = Array.isArray(d) ? d : d.templates;
-    lib = S.lib.slice();
-    for (const raw of list) {
-      const p = sanitizeProf(raw);
-      if (!p) {
-        toast(t('tplBad'));
-        return;
-      }
-      const nm = pname(p) || t('untitled'),
-        j = lib.findIndex(x => pname(x) === nm);
-      if (j >= 0) lib[j] = tplDates(p, raw, lib[j]);
-      else lib.push(tplDates(p, raw, null));
-    }
+    pl = tplImportPlan(S.lib, list);
   } catch {
     toast(t('tplBad'));
     return;
   }
-  if (!persist({ lib })) {
-    toast(t('tplImpNoSave'));
+  if (pl.bad) {
+    toast(t('tplNo', { r: issuesText(pl.bad) }));
     return;
   }
-  S.lib = lib;
-  renderChips();
-  toast(t('tplImported', { n: list.length }), true);
+  if (!pl.rep.length) {
+    tiCommit(pl, list.length);
+    return;
+  }
+  Object.assign(TI, { pl, n: list.length, was: JSON.stringify(S.lib) });
+  openBs('bsMenu', t('tplImport'), tiHtml(), 'timp');
+  tiArm();
 });
+function tiHtml() {
+  const a = tplLabels(S.lib),
+    b = tplLabels(TI.pl.lib),
+    rep = TI.pl.rep.map(r => (a[r.j] === b[r.j] ? t('tiQ', { n: a[r.j] }) : t('tiFrom', { a: a[r.j], b: b[r.j] }))),
+    add = TI.pl.add.map(i => t('tiQ', { n: b[i] }));
+  return (
+    `<p class="hint">${esc(t('tiH'))}</p><p class="warnt">${esc(t('tiRep', { n: rep.length, l: rep.join(', ') }))}</p>` +
+    (add.length ? `<p class="hint">${esc(t('tiNew', { n: add.length, l: add.join(', ') }))}</p>` : '') +
+    `<div class="acts"><button class="btn" data-act="bsClose">${esc(t('cancel'))}</button>` +
+    `<button class="btn pri" data-act="tiGo" disabled>${esc(t('tiGo'))}</button></div>`
+  );
+}
+// «Заменить и добавить» — через 400 мс после показа перечня
+function tiArm() {
+  const k = ++TI.k;
+  setTimeout(() => {
+    const b = BS.cur === 'timp' && TI.k === k && $('#bsMenuB [data-act=tiGo]');
+    if (b) b.disabled = false;
+  }, 400);
+}
+function tiRender() {
+  if (BS.cur !== 'timp' || !TI.pl) return;
+  $('#bsMenuT').textContent = t('tplImport');
+  $('#bsMenuB').innerHTML = tiHtml();
+  tiArm();
+}
+function tiCommit(pl, n) {
+  if (Store.lock) return toast(t('tplLock'));
+  if (!persist({ lib: pl.lib })) return toast(t('tplImpNoSave'));
+  S.lib = pl.lib;
+  TI.pl = null;
+  if (BS.cur === 'timp') closeBs();
+  renderChips();
+  toast(t('tplImported', { n }), true);
+}
+A.tiGo = () => {
+  if (BS.cur !== 'timp' || !TI.pl) return;
+  // библиотека изменилась после показа перечня — план устарел
+  if (JSON.stringify(S.lib) !== TI.was) return toast(t('tiStale'));
+  tiCommit(TI.pl, TI.n);
+};

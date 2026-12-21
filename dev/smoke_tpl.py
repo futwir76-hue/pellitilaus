@@ -58,6 +58,10 @@ def build215():
 
 
 async def tpl(browser, url, check, xfail):
+    # до исправления проверки блока 4 были XFAIL (коммит с проверками): fx(cond, known, name, bug, detail)
+    def fx(cond, known, name, bug, detail=''):
+        check(cond, name, detail)
+
     errors = []
     tmp = tempfile.mkdtemp()
 
@@ -139,24 +143,24 @@ async def tpl(browser, url, check, xfail):
         lib1 = await lib_of(page)
         panel = await has(page, '#tsName')
         val = await page.evaluate("(document.querySelector('#tsName')||{}).value")
-        xfail(lib1 == [own] and panel and val == '', lib1 != [own],
+        fx(lib1 == [own] and panel and val == '', lib1 != [own],
               f'{tag}: безымянный уголок — панель с пустым названием, своё «{ANG[L]}» не заменено', BUG,
               f'панель {panel}, {lib1[0]["segs"] if lib1 else lib1}')
         await tap(page, '[data-act=tsSave]', 2)
         m1 = await msg(page)
-        xfail(await raw(page) == r0 and panel and m1, await raw(page) != r0,
+        fx(await raw(page) == r0 and panel and m1, await raw(page) != r0,
               f'{tag}: «Сохранить» без названия — подсказка, ничего не записано', BUG, repr(m1))
         await name_in(page, ' ' + ANG[L])
         await tap(page, '[data-act=tsSave]', 2)  # двойное нажатие «Сохранить»
         rep = await has(page, '[data-act=tsRep]')
         await page.press('#tsName', 'Enter') if panel else None
         await page.press('#tsName', 'Enter') if panel else None
-        xfail(await raw(page) == r0 and rep, await raw(page) != r0,
+        fx(await raw(page) == r0 and rep, await raw(page) != r0,
               f'{tag}: совпадение — «Заменить» / «Отмена»; двойное «Сохранить» и Enter ничего не заменяют', BUG,
               f'«Заменить» {rep}')
         await tap(page, '#bsMenu [data-act=bsClose]')
         mem = await memory(page)
-        xfail(mem['lib'] == [own] and mem['prof']['name'] == '' and mem['prof']['segs'] == [70, 80] and panel,
+        fx(mem['lib'] == [own] and mem['prof']['name'] == '' and mem['prof']['segs'] == [70, 80] and panel,
               mem['lib'] != [own], f'{tag}: «Отмена» — библиотека и профиль прежние в памяти и в хранилище', BUG,
               f"{mem['lib']}, {mem['prof']['name']!r}")
         # замена: «Заменить» — отдельным нажатием, библиотека и название профиля одной записью
@@ -169,7 +173,7 @@ async def tpl(browser, url, check, xfail):
         await page.wait_for_timeout(700)
         d = json.loads(await raw(page))
         x = d['lib'][0] if d['lib'] else {}
-        xfail(len(d['lib']) == 1 and x.get('segs') == [70, 80] and x.get('id') == 'own' and x.get('createdAt') == T0
+        fx(len(d['lib']) == 1 and x.get('segs') == [70, 80] and x.get('id') == 'own' and x.get('createdAt') == T0
               and x.get('updatedAt') != T0 and x.get('name') == ANG[L] and d['prof']['name'] == ANG[L],
               d['prof']['name'] != ANG[L] or not panel,
               f'{tag}: «Заменить» — шаблон заменён (id и дата создания прежние), название профиля — той же записью',
@@ -192,7 +196,7 @@ async def tpl(browser, url, check, xfail):
         m = await msg(page)
         stored_same = await raw(page) == r0
         mem = await memory(page)
-        xfail(stored_same and mem['lib'] == [own] and mem['prof']['name'] == '' and await has(page, '#storeBar') is not None,
+        fx(stored_same and mem['lib'] == [own] and mem['prof']['name'] == '' and await has(page, '#storeBar') is not None,
               mem['lib'] != [own], f'{tag} ({"новый" if mode == "new" else "замена"}): библиотека и профиль прежние в памяти и'
               f' в хранилище', BUG, f"{m!r}, {[p['name'] for p in mem['lib']]}, профиль {mem['prof']['name']!r}")
         await ctx.close()
@@ -208,7 +212,7 @@ async def tpl(browser, url, check, xfail):
         await tap(page, '[data-act=tsSave]')
     m = await msg(page)
     c = await chips(page)
-    xfail(await raw(page) == r0 and c == c0 and m, c != c0,
+    fx(await raw(page) == r0 and c == c0 and m, c != c0,
           'шаблоны: запрет записи (Store.lock) — сообщение, библиотека в памяти и хранилище прежние', BUG, f'{m!r}, {c0} → {c}')
     await ctx.close()
 
@@ -229,7 +233,7 @@ async def tpl(browser, url, check, xfail):
     await act(page, 'skSaveLib')
     lib1 = await lib_of(page)
     panel = await has(page, '#tsName')
-    xfail(panel and lib1 == [own], lib1 != [own], f'{tag}: без названия — панель, ничего не сохранено («Мой профиль» не подставляется)',
+    fx(panel and lib1 == [own], lib1 != [own], f'{tag}: без названия — панель, ничего не сохранено («Мой профиль» не подставляется)',
           BUG, [p['name'] for p in lib1])
     await name_in(page, 'Oma')
     await tap(page, '[data-act=tsSave]')
@@ -237,7 +241,7 @@ async def tpl(browser, url, check, xfail):
     await tap(page, '[data-act=tsRep]')
     d = json.loads(await raw(page))
     sk1 = await page.evaluate("JSON.stringify(skOut())")
-    xfail(panel and len(d['lib']) == 1 and d['lib'][0]['segs'] == [70, 80] and d['lib'][0]['id'] == 'own'
+    fx(panel and len(d['lib']) == 1 and d['lib'][0]['segs'] == [70, 80] and d['lib'][0]['id'] == 'own'
           and d['prof'] == r0['prof'] and sk1 == sk0 and await page.evaluate("location.hash") == '#draw',
           not panel, f'{tag}: «Заменить» — шаблон из эскиза, эскиз на месте, профиль не изменён', BUG,
           f"{[(p['name'], p['segs']) for p in d['lib']]}, профиль {d['prof'] == r0['prof']}, эскиз {sk1 == sk0}")
@@ -251,7 +255,7 @@ async def tpl(browser, url, check, xfail):
     await tap(page, '[data-act=tsSave]')
     d = json.loads(await raw(page))
     pn = await page.evaluate("document.querySelector('#pname').value")
-    xfail(d['order'] == o0 and [p['name'] for p in d['lib']] == ['Uusi kulma'] and d['prof']['name'] == 'Uusi kulma'
+    fx(d['order'] == o0 and [p['name'] for p in d['lib']] == ['Uusi kulma'] and d['prof']['name'] == 'Uusi kulma'
           and pn == 'Uusi kulma', d['order'] == o0 and [p['name'] for p in d['lib']] != ['Uusi kulma'],
           'шаблоны: при правке позиции — шаблон и название профиля сохранены, заказ не изменён', BUG,
           f"{[p['name'] for p in d['lib']]}, профиль {d['prof']['name']!r}, поле {pn!r}, заказ {d['order'] == o0}")
@@ -275,7 +279,7 @@ async def tpl(browser, url, check, xfail):
             m = await msg(page)
             same = await raw(page) == r0
             panel = await has(page, '[data-act=tiGo]')
-            xfail(same and not panel and m and await chips(page) == await chips(page), not same,
+            fx(same and not panel and m and await chips(page) == await chips(page), not same,
                   f'шаблоны {L}: импорт — {nm}: отказ с причиной, библиотека прежняя', BUG, repr(m))
             await ctx.close()
         # обычная замена — после подтверждения; «Отмена» ничего не меняет; без совпадений — сразу
@@ -288,14 +292,14 @@ async def tpl(browser, url, check, xfail):
         same = await raw(page) == r0
         await tap(page, '#bsMenu [data-act=bsClose]')
         same2 = await raw(page) == r0
-        xfail(panel and same and same2 and 'Pielilista' in txt and 'Uusi' in txt, not same,
+        fx(panel and same and same2 and 'Pielilista' in txt and 'Uusi' in txt, not same,
               f'шаблоны {L}: импорт с заменой — перечень «новые / заменят», до подтверждения и после «Отмены» ничего не'
               f' изменено', BUG, txt[:160])
         await import_file(page, f1, 'rep.json')
         await page.wait_for_timeout(700)
         await tap(page, '[data-act=tiGo]')
         lib = await lib_of(page)
-        xfail([(p['id'], p['name'], p['segs']) for p in lib] == [('555', 'Pielilista', [11, 22]), ('102', 'Nurkkalista', [30, 40]),
+        fx([(p['id'], p['name'], p['segs']) for p in lib] == [('555', 'Pielilista', [11, 22]), ('102', 'Nurkkalista', [30, 40]),
                                                                  ('556', 'Uusi', [50, 50])] and panel, not panel,
               f'шаблоны {L}: импорт — «Заменить» заменяет и добавляет, id без повторов', BUG,
               [(p['id'], p['name']) for p in lib])
@@ -304,7 +308,7 @@ async def tpl(browser, url, check, xfail):
         ctx, page = await page_with(data(lib=PL, lang=L))
         await import_file(page, tfile([lt('102', prof(name='Kulma'))]), 'id.json')
         txt = await page.evaluate("document.querySelector('#bsMenuB').textContent") if await has(page, '[data-act=tiGo]') else ''
-        xfail('Nurkkalista' in txt and 'Kulma' in txt, 'Nurkkalista' not in txt,
+        fx('Nurkkalista' in txt and 'Kulma' in txt, 'Nurkkalista' not in txt,
               f'шаблоны {L}: импорт — совпадение только по id: видны обе подписи (ваша и из файла)', BUG, txt[:160])
         await ctx.close()
         # безымянный уголок не заменяет своё «Kulmalista» / «Angle» / «Уголок»; без совпадений — сразу, без подтверждения
@@ -312,10 +316,43 @@ async def tpl(browser, url, check, xfail):
         ctx, page = await page_with(data(lib=[own], lang=L))
         await import_file(page, tfile([lt('n', A70)]), 'ang.json')
         lib = await lib_of(page)
-        xfail(lib[:1] == [own] and len(lib) == 2 and not await has(page, '[data-act=tiGo]'), lib[:1] != [own],
+        fx(lib[:1] == [own] and len(lib) == 2 and not await has(page, '[data-act=tiGo]'), lib[:1] != [own],
               f'шаблоны {L}: импорт безымянного уголка 70/80 — своё «{ANG[L]}» не заменено, добавлен сразу', BUG,
               [(p['name'], p['segs']) for p in lib])
         await ctx.close()
+    # смена языка: свои «Kulmalista», «Angle», «Уголок», «Kulmalista 50×50» — ни одно не цель безымянного уголка ни на
+    # каком языке; шаблоны старого файла без id — не повтор (импорт сразу)
+    owns = [lt(f'o{k}', prof('', (110 + k, 120), n)) for k, n in enumerate(['Kulmalista', 'Angle', 'Уголок', 'Kulmalista 50×50'])]
+    res = []
+    for L in ('fi', 'ru', 'en'):
+        ctx, page = await page_with(data(lib=owns, lang='fi'))
+        await page.evaluate("l=>document.querySelector(`.lang button[data-lang=\"${l}\"]`).click()", L)
+        await page.wait_for_timeout(150)
+        await import_file(page, tfile([A70]), f'lang{L}.json')
+        lib = await lib_of(page)
+        res.append((L, lib[:4] == owns, len(lib), await has(page, '[data-act=tiGo]')))
+        await ctx.close()
+    check(res == [(L, True, 5, False) for L in ('fi', 'ru', 'en')],
+          'шаблоны: fi и смена языка на ru / en — безымянный уголок не заменяет ни одно своё название, добавляется сразу', res)
+    ctx, page = await page_with(data(lang='fi'))
+    await import_file(page, [prof(name='A'), prof(name='B'), prof('z'), prof('foo')], 'noid.json')
+    lib = await lib_of(page)
+    check([p['name'] for p in lib] == ['A', 'B', '', ''] and len({p['id'] for p in lib}) == 4,
+          'шаблоны: старый файл (массив) без id — не повтор, импорт сразу, id выданы', [(p['name'], p['key']) for p in lib])
+    await ctx.close()
+    # замена из «Профиля» и смена языка при открытом вопросе: та же цель, подпись на новом языке
+    ctx, page = await page_with(data(lib=[lt('own', prof('', (110, 120), 'Kulmalista'))], prof=A70, lang='fi'))
+    await act(page, 'saveLib')
+    await name_in(page, 'Kulmalista')
+    await tap(page, '[data-act=tsSave]')
+    await page.evaluate("document.querySelector('.lang button[data-lang=\"ru\"]').click()")
+    await page.wait_for_timeout(700)
+    q = await page.evaluate("(document.querySelector('#tsAct')||{}).textContent||''")
+    await tap(page, '[data-act=tsRep]')
+    lib = await lib_of(page)
+    check('Заменить' in q and 'Kulmalista' in q and lib[0]['segs'] == [70, 80] and lib[0]['id'] == 'own' and len(lib) == 1,
+          'шаблоны: смена языка при вопросе о замене — вопрос на ru, замена той же записи', f'{q!r}, {lib}')
+    await ctx.close()
     # сбой записи при подтверждении — библиотека прежняя в памяти и в хранилище
     ctx, page = await page_with(data(lib=PL, lang='fi'))
     r0 = await raw(page)
@@ -327,7 +364,7 @@ async def tpl(browser, url, check, xfail):
     m = await msg(page)
     same = await raw(page) == r0
     mem = await memory(page)
-    xfail(panel and same and mem['lib'] == PL and m, mem['lib'] != PL,
+    fx(panel and same and mem['lib'] == PL and m, mem['lib'] != PL,
           'шаблоны: импорт — сбой записи при подтверждении: библиотека прежняя в памяти и в хранилище', BUG, repr(m))
     await ctx.close()
 
@@ -339,7 +376,7 @@ async def tpl(browser, url, check, xfail):
         ctx, page = await page_with(data(lib=LB, lang=L))
         c = await chips(page)
         lib = await lib_of(page)
-        xfail(len(set(c)) == len(c) == len(LB) and lib == LB, len(set(c)) != len(c),
+        fx(len(set(c)) == len(c) == len(LB) and lib == LB, len(set(c)) != len(c),
               f'шаблоны {L}: подписи безымянных одного вида и двух одноимённых различимы, данные прежние', BUG, c)
         await ctx.close()
 
@@ -367,7 +404,7 @@ async def tpl(browser, url, check, xfail):
         if await page.evaluate("window.__dl"):
             exp = json.loads(await page.evaluate("window.__blob.text()"))
         if bad:
-            xfail(got and '2.1.5' in warn and all(x.upper() in warn for x in bad) and exp, '2.1.5' not in warn,
+            fx(got and '2.1.5' in warn and all(x.upper() in warn for x in bad) and exp, '2.1.5' not in warn,
                   f'шаблоны: экспорт — {nm}: предупреждение «2.1.5», языки {sorted(bad)}, файл создаётся', BUG, warn[:200])
         else:
             check(not got and exp, f'шаблоны: экспорт — {nm}: без предупреждения, файл создан', warn[:200])
@@ -384,17 +421,18 @@ async def tpl(browser, url, check, xfail):
             n = len(await lib_of(page))
             await ctx.close()
             if (i, L) in cur_bad:
-                xfail(n == 2, n == 0, f'шаблоны: файл «{nm}» — текущая версия принимает на {L}', BUG, n)
+                fx(n == 2, n == 0, f'шаблоны: файл «{nm}» — текущая версия принимает на {L}', BUG, n)
             else:
                 check(n == 2, f'шаблоны: файл «{nm}» — текущая версия принимает на {L}', n)
             if not b215:
                 continue
-            ctx, page = await page_with(data(lang=L), u='file://' + b215)
+            keep = [lt('keep', prof('', (10, 10), 'Oma 2.1.5'))]
+            ctx, page = await page_with(data(lib=keep, lang=L), u='file://' + b215)
             await import_file(page, exp, f'o{i}{L}.json')
-            n = len(await lib_of(page))
+            lib = await lib_of(page)
             await ctx.close()
-            check(n == (0 if L in bad else 2), f'шаблоны: файл «{nm}» — 2.1.5 на {L}: '
-                  + ('отказ целиком, библиотека прежняя' if L in bad else 'принимает'), n)
+            check(lib == keep if L in bad else len(lib) == 3, f'шаблоны: файл «{nm}» — 2.1.5 на {L}: '
+                  + ('отказ целиком, библиотека прежняя' if L in bad else 'принимает'), len(lib))
 
     check(not errors, 'шаблоны: нет ошибок в консоли', '; '.join(errors)[:300])
 

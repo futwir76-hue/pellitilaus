@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Проверка расчётов без браузера: node dev/test_calc.js
-   Загружает модули без DOM (от js/util.js до js/storage.js по списку JS в build.py) в одну область видимости,
+   Загружает модули без DOM (от js/util.js до js/tpl.js по списку JS в build.py) в одну область видимости,
    как в собранной странице, и проверяет: тексты на трёх языках, развёртку, детали из листа, гибы от края,
    габаритные размеры, геометрию и чертёж, распознавание наброска, хранение и миграцию. Нужен только Node. */
 'use strict';
@@ -12,8 +12,8 @@ const ROOT = path.dirname(__dirname),
 const order = [...fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8').matchAll(/'(js\/[\w/.-]+\.js)'/g)].map(
   m => m[1]
 );
-const last = order.indexOf('js/storage.js');
-if (last < 0) throw new Error('в build.py нет js/storage.js');
+const last = order.indexOf('js/tpl.js');
+if (last < 0) throw new Error('в build.py нет js/tpl.js');
 const PURE = order.slice(0, last + 1);
 const code = PURE.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
 const NAMES_OUT = [
@@ -1838,8 +1838,8 @@ section('правила ввода и импорта (rules.js, этап 1.1, ш
   ok(M.issueText({ f: 'items', k: 'none' }) === 'позиций: нет данных', 'текст проблемы без значения — без «undefined»');
   ok(
     ['ru', 'en', 'fi'].every(
-      // 47: rk_zero — длина 0 перед документом (решение 47)
-      l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).filter(k => /^r[fk]_/.test(k)).length === 47
+      // 47: rk_zero — длина 0 перед документом (решение 47); 52: rf_tpl, rk_many / twin / two / v215 (решение 46, блок 4)
+      l => Object.keys({ ru: M.UI_RU, en: M.UI_EN, fi: M.UI_FI }[l]).filter(k => /^r[fk]_/.test(k)).length === 52
     ),
     'тексты проблем есть на трёх языках'
   );
@@ -2305,11 +2305,10 @@ section('запрет документов при исправимых знач�
    (точно, после обрезки пробелов, с учётом регистра), безымянный — с безымянным того же key; при импорте ещё по id;
    от языка экрана не зависит. Неоднозначная замена (несколько целей, у цели двойник по названию или id, два входящих
    на одну цель, повтор id в файле) — отказ; подписи кнопок различимы без изменения данных; при экспорте — проверка
-   правилом отображаемого имени 2.1.5 (30 встроенных названий и три запасных) на ru/en/fi. До исправления — XFAIL. */
+   правилом отображаемого имени 2.1.5 (30 встроенных названий и три запасных) на ru/en/fi. */
 section('защита шаблонов (решение 46, блок 4)');
 {
-  const BUG4 = 'тихая замена и неоднозначные совпадения шаблонов (решение 46, блок 4)';
-  const fx = (c, n, d) => xfail(c, n, BUG4, d);
+  const fx = ok; // до исправления — xfail (коммит с проверками XFAIL)
   const has = f => typeof M[f] === 'function';
   const TP = o => ({ key: '', name: '', segs: [50, 50], bends: [{ a: 90, d: 1 }], paint: -1, rot: 0, ...o });
   const LT = (id, o, c = '2026-01-02T03:04:05.000Z') => ({ ...TP(o), id, createdAt: c, updatedAt: c });
@@ -2393,7 +2392,9 @@ section('защита шаблонов (решение 46, блок 4)');
     'импорт: два входящих на одну запись — отказ'
   );
   fx(
-    badK(plan(L2, [TP({ name: 'Y' })])) === 'twin' && badK(plan(L2, [LT('a', { name: 'Q' })])) === 'many',
+    badK(plan(L2, [TP({ name: 'Y' })])) === 'twin' &&
+      badK(plan(L2, [LT('c', { name: 'Q' })])) === 'many' &&
+      badK(plan(L2, [LT('a', { name: 'Q' })])) === 'twin',
     'импорт: цель с двойником по id — отказ; id совпадает у двух записей — отказ (критерий 25)'
   );
   ok(JSON.stringify(PL) === PL0, 'импорт: план не меняет библиотеку');

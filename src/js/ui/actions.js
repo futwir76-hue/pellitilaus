@@ -160,13 +160,17 @@ function closeBs(quiet) {
    данные) — этот файл приложение полностью не откроет. Нижняя панель с причинами остаётся, пока её не закроют
    (сообщения «Готовлю…» её не скрывают); «Создать» — прежнее действие отдельным нажатием (отправка возможна) */
 let warnGo = null;
-function warnFirst(issues, k, go) {
-  if (!issues.length) return go();
+// more — ещё разделы [k2, проблемы] со своими пояснением t(k2 + 'H') (заголовок — t(k2 + 'T'), если нет основных)
+function warnFirst(issues, k, go, more) {
+  const sec = (issues.length ? [[k, issues]] : []).concat((more || []).filter(m => m[1].length));
+  if (!sec.length) return go();
   warnGo = go;
   openBs(
     'bsMenu',
-    t(k + 'T'),
-    `<p class="hint">${esc(t(k + 'H'))}</p><p class="warnt">${esc(issuesText(issues, 5))}</p>` +
+    t(sec[0][0] + 'T'),
+    sec
+      .map(([sk, l]) => `<p class="hint">${esc(t(sk + 'H'))}</p><p class="warnt">${esc(issuesText(l, 5))}</p>`)
+      .join('') +
       `<div class="acts"><button class="btn pri" data-act="warnGo" data-close="1">${esc(t(k + 'Go'))}</button>` +
       `<button class="btn" data-act="bsClose">${esc(t('cancel'))}</button></div>`,
     'warn'
@@ -194,27 +198,118 @@ const menuHtml = items =>
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && BS.el) closeBs();
 });
-// в шаблоны: шаблон с тем же именем заменяется (id и дата создания сохраняются)
-function libSave(p) {
+/* Сохранение в шаблоны (решение 46, блок 4): общая нижняя панель для «Профиля» и «Эскиза», поверх вкладки — профиль
+   и эскиз не трогаются. Нет своего названия — ввод названия («Мой профиль» не подставляется); совпадение (tplSaveCheck,
+   без зависимости от языка) с одной записью — вопрос и отдельные «Отмена» / «Заменить» (не на месте «Сохранить», не от
+   Enter, «Заменить» включается через 400 мс — двойное нажатие ничего не заменяет); правка названия возвращает к
+   «Сохранить»; несколько совпадений или двойник цели — замены нет. Запись — одна: библиотека и (из «Профиля») название
+   текущего профиля одним persist({ lib, prof }); показ, редактор и библиотека меняются только после удачной записи.
+   Позиция заказа при правке не меняется — название попадёт в неё по «Сохранить позицию». Из «Эскиза» — только шаблон. */
+const TS = { p: null, from: '', j: -1, n: 0 };
+function tsOpen(p, from) {
   delete p.id;
-  if (!pname(p)) p.name = t('myProfile');
-  const n = pname(p),
-    j = S.lib.findIndex(x => pname(x) === n);
-  // те же правила, что у импорта шаблонов (2.1.5): замена одноимённого — не хуже прежнего
-  const bad = newIssues(profIssues(JSON.parse(JSON.stringify(p))), j >= 0 ? profIssues(S.lib[j]) : []);
+  delete p.createdAt;
+  delete p.updatedAt;
+  TS.p = p;
+  TS.from = from;
+  TS.j = -1;
+  openBs('bsMenu', t('saveLib'), tsHtml(tplOwn(p)), 'tsave');
+  $('#tsName').focus();
+}
+function tsHtml(v) {
+  const ph = pname({ key: tplKey(TS.p) }) || t('pname');
+  return (
+    `<label class="fl"><span>${esc(t('tsName'))}</span><input id="tsName" autocomplete="off" value="${esc(v)}"` +
+    ` placeholder="${esc(ph)}"></label><div id="tsAct">${tsActs()}</div>`
+  );
+}
+function tsActs() {
+  if (TS.j < 0)
+    return (
+      `<div class="acts"><button class="btn pri" data-act="tsSave">${esc(t('tsSave'))}</button>` +
+      `<button class="btn" data-act="bsClose">${esc(t('cancel'))}</button></div>`
+    );
+  return (
+    `<p class="warnt">${esc(t('tsRep', { n: tplLabels(S.lib)[TS.j] }))}</p>` +
+    `<div class="acts"><button class="btn" data-act="bsClose">${esc(t('cancel'))}</button>` +
+    `<button class="btn pri" data-act="tsRep" disabled>${esc(t('tsGo'))}</button></div>`
+  );
+}
+// показать состояние кнопок; «Заменить» — через 400 мс (второе касание «Сохранить» не попадает в замену)
+function tsShow() {
+  const n = ++TS.n;
+  $('#tsAct').innerHTML = tsActs();
+  if (TS.j >= 0)
+    setTimeout(() => {
+      const b = BS.cur === 'tsave' && TS.n === n && $('#tsAct [data-act=tsRep]');
+      if (b) b.disabled = false;
+    }, 400);
+}
+// смена языка: подписи панели заново, введённое название остаётся
+function tsRender() {
+  if (BS.cur !== 'tsave') return;
+  const v = $('#tsName').value;
+  $('#bsMenuT').textContent = t('saveLib');
+  $('#bsMenuB').innerHTML = tsHtml(v);
+  if (TS.j >= 0) tsShow();
+}
+const tsName = () => $('#tsName').value.trim();
+// проверка перед записью: null — сказано, почему нельзя; иначе { k: 'new' | 'rep', j, p }
+function tsCheck() {
+  const p = { ...clone(TS.p), name: tsName() },
+    c = tplSaveCheck(S.lib, p);
+  const why = { name: 'tsNeed', many: 'tsMany', twin: 'tsTwin' }[c.k];
+  if (why) {
+    toast(t(why, { n: p.name }));
+    fieldErr('tsName');
+    return null;
+  }
+  // те же правила, что у импорта шаблонов (2.1.5): замена — не хуже прежнего
+  const bad = newIssues(profIssues(JSON.parse(JSON.stringify(p))), c.k === 'rep' ? profIssues(S.lib[c.j]) : []);
   if (bad.length) {
     toast(t('tplSaveBad', { r: issuesText(bad) }));
-    return;
+    return null;
   }
-  if (j >= 0) {
-    p.id = S.lib[j].id;
-    p.createdAt = S.lib[j].createdAt;
-    p.updatedAt = now();
-    S.lib[j] = tplIds(p);
-  } else S.lib.push(tplIds(p));
-  renderChips();
-  toast(persist() ? t('tplSaved', { n }) : t('notSaved'));
+  return { ...c, p };
 }
+function tsCommit(c) {
+  if (Store.lock) return toast(t('tsLock'));
+  const lib = S.lib.slice(),
+    p = c.p;
+  if (c.k === 'rep') {
+    p.id = lib[c.j].id;
+    p.createdAt = lib[c.j].createdAt;
+    p.updatedAt = now();
+    lib[c.j] = tplIds(p);
+  } else lib.push(tplIds(p));
+  const over = { lib },
+    prof = TS.from === 'prof' ? { ...clone(S.prof), name: p.name } : null;
+  if (prof) over.prof = prof;
+  if (!persist(over)) return toast(t('tsNoSave'));
+  S.lib = lib;
+  if (prof) S.prof.name = p.name; // в памяти — то же, что записано (объект профиля прежний)
+  closeBs();
+  renderChips();
+  if (prof) {
+    renderEditor();
+    renderBar();
+  }
+  toast(t('tplSaved', { n: p.name }), true);
+}
+// правка названия — снова «Сохранить»; Enter — только «Сохранить», замену не нажимает
+document.addEventListener('input', e => {
+  if (e.target.id !== 'tsName' || BS.cur !== 'tsave') return;
+  e.target.closest('label').classList.remove('err');
+  if (TS.j >= 0) {
+    TS.j = -1;
+    tsShow();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.id !== 'tsName' || BS.cur !== 'tsave') return;
+  e.preventDefault();
+  A.tsSave();
+});
 const emptyHead = () => ({ site: '', client: '', contact: '', phone: '', date: '', note: '' });
 const newOrder = () => ({ id: uid(), createdAt: now(), head: emptyHead(), groups: [], items: [] });
 // пример заказа заменяется пустым настоящим: первая своя позиция, созданная группа, ввод в шапку; правка сбрасывается
@@ -514,7 +609,26 @@ const A = {
     persist();
   },
   saveLib() {
-    libSave(clone(S.prof));
+    tsOpen(clone(S.prof), 'prof');
+  },
+  tsSave() {
+    if (BS.cur !== 'tsave' || TS.j >= 0) return;
+    const c = tsCheck();
+    if (!c) return;
+    if (c.k === 'new') return tsCommit(c);
+    TS.j = c.j;
+    tsShow();
+  },
+  tsRep() {
+    if (BS.cur !== 'tsave' || TS.j < 0) return;
+    const c = tsCheck();
+    if (!c) return;
+    // библиотека не менялась — та же цель; иначе — снова вопрос
+    if (c.k !== 'rep' || c.j !== TS.j) {
+      TS.j = c.k === 'rep' ? c.j : -1;
+      return tsShow();
+    }
+    tsCommit(c);
   },
   add() {
     // правила 2.1.5 (решение 44): позиция — по rules.js; правка старой позиции — не хуже прежней; не больше MAXN.items
@@ -829,9 +943,11 @@ const A = {
   png() {
     docGate(() => exportFile('png'));
   },
+  // экспорт: значения вне пределов — файл не откроется обратно; повтор показанных названий 2.1.5 (решение 46, блок 4) —
+  // откат 2.1.5 на этом языке откажет в импорте целиком. Файл создать можно
   tplExport() {
     const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib }));
-    warnFirst(S.lib.length ? tplFileIssues(lib) : [], 'tplWarn', tplExport);
+    warnFirst(S.lib.length ? tplFileIssues(lib) : [], 'tplWarn', tplExport, [['t215', tpl215Issues(S.lib)]]);
   },
   tplImport() {
     $('#tplFile').click();

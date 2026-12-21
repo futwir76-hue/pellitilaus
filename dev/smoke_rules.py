@@ -436,7 +436,9 @@ async def rules(browser, url, check):
     await act(page, 'skSaveLib')
     t1 = await toast(page)
     lib = (await stored(page, reload=False))['lib']
-    await act(page, 'skSaveLib')
+    await act(page, 'skSaveLib')  # с 2.1.6 — панель сохранения: название и «Сохранить» (решение 46, блок 4)
+    await page.fill('#tsName', 'Luonnos')
+    await act(page, 'tsSave')
     t2 = await toast(page)
     lib2 = (await stored(page))['lib']
     check(a == '90' and '180' in t1 and not lib and lib2 and lib2[-1]['bends'][0]['a'] == 90,
@@ -1075,7 +1077,8 @@ async def rules(browser, url, check):
         check(after == before and tt and 'Добавлено шаблонов' not in tt,
               f'{tag}: {name} — отказ целиком, библиотека побайтно прежняя', tt[:90])
     await page.set_input_files('#tplFile', tpl_of([good, dict(prof('Vanha'))], 'arr.json'))
-    await page.wait_for_timeout(300)
+    await page.wait_for_timeout(600)
+    await act(page, 'tiGo')  # с 2.1.6 замена — после подтверждения перечнем (решение 46, блок 4)
     lib = {p['name']: p for p in (await stored(page))['lib']}
     check(set(lib) == {'Hyvä', 'Vanha'} and lib['Vanha']['id'] == 'old' and lib['Hyvä']['id'] == 't1',
           f'{tag}: старый формат (массив без версии) — принят, одноимённый из библиотеки заменён с прежним id', list(lib))

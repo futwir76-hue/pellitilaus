@@ -128,7 +128,9 @@ async def names(browser, url, check, xfail):
         pre = await page.evaluate("[...document.querySelectorAll('#bsMenuB [data-act=preset]')].map(e=>e.textContent)")
         own = await page.evaluate("[...document.querySelectorAll('#bsMenuB [data-act=lib]')].map(e=>e.textContent)")
         check(pre == BTN[L], f'{L}: кнопки встроенных шаблонов — как в 2.1.5, у уголка «… 50×50»', pre)
-        check(own == [a, OWN], f'{L}: свои шаблоны — безымянный уголок 70/80 «{a}», своё «{OWN}» как введено', own)
+        # с блока 4 у безымянного — фактические стороны (подписи различимы, решение 46)
+        check(own == [a + ' · 70/80', OWN], f'{L}: свои шаблоны — безымянный уголок 70/80 «{a} · 70/80», своё «{OWN}» как введено',
+              own)
         await page.click('#bsMenu [data-act="preset"][data-i="0"]')
         await page.wait_for_timeout(300)
         st = json.loads(await page.evaluate("k=>localStorage.getItem(k)", KEY))
