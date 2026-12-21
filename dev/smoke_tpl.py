@@ -453,7 +453,8 @@ async def tpl(browser, url, check, xfail):
     AUD2 = 'обе подписи при совпадении только по id (повторный аудит блока 4)'
 
     def fx2(cond, known, name, detail=''):
-        xfail(cond, known, name, AUD2, detail)
+        # до исправления — xfail(cond, known, name, AUD2, detail) (коммит с проверками XFAIL)
+        check(cond, name, detail)
 
     # фраза «эта версия файл откроет» в пояснении о 2.1.5 (ru — и прежняя формулировка)
     OPENS = {'ru': ('Здесь файл откроется', 'Эта версия файл откроет'), 'en': ('This version opens the file',),

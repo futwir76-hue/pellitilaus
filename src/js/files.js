@@ -154,15 +154,31 @@ $('#tplFile').addEventListener('change', async e => {
   openBs('bsMenu', t('tplImport'), tiHtml(), 'timp');
   tiArm();
 });
+/* Перечень подтверждения. Обе подписи («ваша ← из файла») — если совпадение не по названию (только по id) или подписи
+   разные; решает основание совпадения (tplSame), а не вид подписи (повторный аудит блока 4). Подписи, различимые
+   только пробелами («A B» и «A  B»), показываются с отмеченными пробелами (.sp) — иначе на экране они одинаковы. */
+const tiSp = s => esc(s).replace(/\s/g, '<span class="sp"> </span>');
+// строка словаря с уже готовым HTML в подстановках: текст словаря экранируется, подстановки — нет
+function tiT(k, v) {
+  const z = {};
+  for (const n in v) z[n] = '\u0001' + n + '\u0002';
+  return esc(t(k, z)).replace(/\u0001(\w+)\u0002/g, (m, n) => v[n]);
+}
 function tiHtml() {
   const a = tplLabels(S.lib),
     b = tplLabels(TI.pl.lib),
-    rep = TI.pl.rep.map(r =>
-      tplSp(a[r.j]) === tplSp(b[r.j]) ? t('tiQ', { n: a[r.j] }) : t('tiFrom', { a: a[r.j], b: b[r.j] })
-    ),
+    rep = TI.pl.rep.map(r => {
+      const x = a[r.j],
+        y = b[r.j],
+        ws = x !== y && tplSp(x) === tplSp(y),
+        lb = s => (ws ? tiSp(s) : esc(s));
+      return x !== y || !tplSame(r.old, TI.pl.lib[r.j])
+        ? tiT('tiFrom', { a: lb(x), b: lb(y) })
+        : tiT('tiQ', { n: esc(x) });
+    }),
     add = TI.pl.add.map(i => t('tiQ', { n: b[i] }));
   return (
-    `<p class="hint">${esc(t('tiH'))}</p><p class="warnt">${esc(t('tiRep', { n: rep.length, l: rep.join(', ') }))}</p>` +
+    `<p class="hint">${esc(t('tiH'))}</p><p class="warnt">${tiT('tiRep', { n: rep.length, l: rep.join(', ') })}</p>` +
     (add.length ? `<p class="hint">${esc(t('tiNew', { n: add.length, l: add.join(', ') }))}</p>` : '') +
     `<div class="acts"><button class="btn" data-act="bsClose">${esc(t('cancel'))}</button>` +
     `<button class="btn pri" data-act="tiGo" disabled>${esc(t('tiGo'))}</button></div>`
