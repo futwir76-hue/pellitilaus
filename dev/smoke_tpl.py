@@ -669,6 +669,91 @@ async def tpl(browser, url, check, xfail):
                 f'шаблоны {L}: импорт — совпадение только по id, {nm}: видны обе подписи (различимо), «Отмена» ничего не'
                 f' меняет, «Заменить» записывает входящее', f'{q}, отмена {same}, {[(p["name"], p["segs"]) for p in lib]}')
 
+    # 7.8 удаление своего шаблона «×» (libDel, повторный аудит): запись до изменения памяти и экрана
+    AUD3 = 'libDel меняет библиотеку до записи (было и в 2.1.5)'
+
+    def fx3(cond, known, name, detail=''):
+        xfail(cond, known, name, AUD3, detail)
+
+    DL = [lt('d', prof(name='Dup')), lt('d', prof('', (60, 60), 'Dup')), lt('o', prof(name='Oma'))]
+
+    async def state(page):
+        """Профиль, заказ (хранилище) и эскиз — для проверки, что удаление шаблона их не трогает."""
+        d = json.loads(await raw(page))
+        return json.dumps([d['prof'], d['order'], await page.evaluate("JSON.stringify(skOut())")])
+
+    async def del_tap(page, i, fail):
+        """Настоящее нажатие «×» у шаблона i в открытой панели; fail — однократный сбой записи только на это нажатие."""
+        if not await has(page, '#bsMenuB [data-act=libDel]'):
+            await act(page, 'tplOpen')
+        if fail:
+            await page.evaluate("sessionStorage.setItem('__t_nowrite','main')")
+        await page.locator(f'#bsMenuB [data-act=libDel][data-i="{i}"]').tap()
+        await page.wait_for_timeout(200)
+        if fail:
+            await page.evaluate("sessionStorage.removeItem('__t_nowrite')")
+        return await page.evaluate("[...document.querySelectorAll('#bsMenuB .chip.own [data-act=lib]')].map(e=>e.textContent)")
+
+    PI = data([item('e1', 1000, prof=A70)], lib=DL, prof=A70, lang='fi')
+    # сбой записи: сообщение в открытой панели, на экране и в хранилище прежнее; экспорт — все три; удачная смена темы
+    # и перезагрузка — все три
+    ctx, page = await page_with(PI)
+    r0, s0 = await raw(page), await state(page)
+    c0 = await chips(page)
+    c1 = await del_tap(page, 1, True)
+    m = await msg(page)
+    in_panel = await page.evaluate("!!document.querySelector('#bsMenu:not([hidden]) .bsmsg:not([hidden])')")
+    same = await raw(page) == r0 and await state(page) == s0
+    await act(page, 'bsClose')
+    warn, title, exp = await export(page)
+    n_exp = len(exp['templates']) if exp else -1
+    await act(page, 'theme')
+    await page.reload()
+    await page.wait_for_timeout(700)
+    lib = await lib_of(page)
+    fx3(c1 == c0 and m and in_panel and same and n_exp == 3 and lib == DL, c1 != c0,
+        'шаблоны: «×» при сбое записи — сообщение в панели, кнопки, память и хранилище прежние; экспорт сразу — все'
+        ' три; удачная смена темы и перезагрузка — все три', f'{c0} → {c1}, {m!r}, в панели {in_panel}, экспорт {n_exp},'
+        f' после темы {[(p["name"], p["segs"]) for p in lib]}')
+    await ctx.close()
+    # сбой записи и немедленная перезагрузка — все три
+    ctx, page = await page_with(PI)
+    await del_tap(page, 1, True)
+    await page.reload()
+    await page.wait_for_timeout(700)
+    lib = await lib_of(page)
+    c = await chips(page)
+    check(lib == DL and c == c0, 'шаблоны: «×» при сбое записи и немедленная перезагрузка — все три шаблона', c)
+    await ctx.close()
+    # запрет записи (данные новее, v: 3): понятный отказ, хранилище прежнее
+    d3 = json.loads(PI)
+    d3['v'] = 3
+    ctx, page = await page_with(json.dumps(d3))
+    r0 = await raw(page)
+    await act(page, 'libDel', {'i': '0'})
+    m = await msg(page)
+    fx3(m and await raw(page) == r0, not m, 'шаблоны: «×» при запрете записи (Store.lock) — сообщение, хранилище прежнее',
+        repr(m))
+    await ctx.close()
+    # удачное удаление: удалён именно выбранный (второй «Dup» с тем же id), номера подписей пересчитаны, после
+    # повторного открытия и перезагрузки — то же; профиль, заказ, эскиз не изменены
+    ctx, page = await page_with(PI)
+    s0 = await state(page)
+    c1 = await del_tap(page, 1, False)
+    ids = await page.evaluate("[...document.querySelectorAll('#bsMenuB [data-act=libDel]')].map(e=>e.dataset.i)")
+    await act(page, 'bsClose')
+    c2 = await chips(page)
+    await page.reload()
+    await page.wait_for_timeout(700)
+    lib = await lib_of(page)
+    c3 = await chips(page)
+    check(c0 == ['Dup (1)', 'Dup (2)', 'Oma'] and c1 == c2 == c3 == ['Dup', 'Oma'] and ids == ['0', '1']
+          and lib == [DL[0], DL[2]] and await state(page) == s0,
+          'шаблоны: «×» — удалён выбранный (второй «Dup» с тем же id), подписи и номера пересчитаны, после повторного'
+          ' открытия и перезагрузки то же; профиль, заказ и эскиз прежние',
+          f'{c0} → {c1} / {c2} / {c3}, номера {ids}, {[(p["id"], p["segs"]) for p in lib]}')
+    await ctx.close()
+
     check(not errors, 'шаблоны: нет ошибок в консоли', '; '.join(errors)[:300])
 
 
