@@ -115,7 +115,7 @@ const NAMES_OUT = [
 ];
 // в браузере всё лежит в одном блоке { }; здесь — тело одной функции, область видимости та же
 // имена, которых может ещё не быть (новые функции под XFAIL): undefined вместо ReferenceError
-const NAMES_OPT = [];
+const NAMES_OPT = ['tplSaveCheck', 'tplImportPlan', 'tplLabels', 'tpl215Issues', 'TPL215'];
 const M = new Function(
   code +
     `\nreturn {${NAMES_OUT.join(',')}, ${NAMES_OPT.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',')}};`
@@ -2299,6 +2299,204 @@ section('запрет документов при исправимых знач�
   S.order.items = [{ id: 'e1', ...base }];
   const d0 = M.docIssues();
   ok(d0 && !d0.fix.length && !d0.svc.length, 'заказ в пределах — ни запрета, ни предупреждения', d0);
+}
+
+/* Защита своих шаблонов (решение 46, блок 4; критерии 18, 20, 21, 24–26, 28). Совпадение — только по своим названиям
+   (точно, после обрезки пробелов, с учётом регистра), безымянный — с безымянным того же key; при импорте ещё по id;
+   от языка экрана не зависит. Неоднозначная замена (несколько целей, у цели двойник по названию или id, два входящих
+   на одну цель, повтор id в файле) — отказ; подписи кнопок различимы без изменения данных; при экспорте — проверка
+   правилом отображаемого имени 2.1.5 (30 встроенных названий и три запасных) на ru/en/fi. До исправления — XFAIL. */
+section('защита шаблонов (решение 46, блок 4)');
+{
+  const BUG4 = 'тихая замена и неоднозначные совпадения шаблонов (решение 46, блок 4)';
+  const fx = (c, n, d) => xfail(c, n, BUG4, d);
+  const has = f => typeof M[f] === 'function';
+  const TP = o => ({ key: '', name: '', segs: [50, 50], bends: [{ a: 90, d: 1 }], paint: -1, rot: 0, ...o });
+  const LT = (id, o, c = '2026-01-02T03:04:05.000Z') => ({ ...TP(o), id, createdAt: c, updatedAt: c });
+  const A70 = { key: 'angle', segs: [70, 80] };
+  const keepLang = S.lang;
+  const inLangs = f => LG.map(l => ((S.lang = l), JSON.stringify(f()))).every((v, i, a) => v === a[0]);
+  const plan = (lib, list) => (has('tplImportPlan') ? M.tplImportPlan(lib, list) : null);
+  const badK = r => (r && r.bad ? r.bad.map(x => x.k).join() : 'нет отказа');
+
+  // файл: повторы — без зависимости от языка; повтор id — отказ; отсутствующий id повтором не считается
+  const fk = l => M.tplFileIssues(l).map(x => x.f + ':' + x.k);
+  fx(
+    LG.every(
+      l => ((S.lang = l), !fk([TP(A70), TP({ name: { ru: 'Уголок', en: 'Angle', fi: 'Kulmalista' }[l] })]).length)
+    ),
+    'файл: безымянный уголок и своё «Kulmalista» / «Angle» / «Уголок» на своём языке — не повтор',
+    LG.map(l => ((S.lang = l), fk([TP(A70), TP({ name: M.NAMES.angle[l] })])))
+  );
+  ok(
+    LG.every(l => ((S.lang = l), !fk([TP(A70), TP({ name: 'Kulmalista 50×50' })]).length)),
+    'файл: безымянный уголок и своё «Kulmalista 50×50» — принимается на ru/en/fi (критерий 24)'
+  );
+  ok(
+    LG.every(l => ((S.lang = l), fk([TP({ name: 'X' }), TP({ name: ' X ' })]).join() === 'name:dup')),
+    'файл: два своих «X» (после обрезки пробелов) — повтор на любом языке'
+  );
+  ok(
+    LG.every(l => ((S.lang = l), fk([TP(A70), TP({ key: 'angle', segs: [60, 90] })]).join() === 'name:dup')),
+    'файл: два безымянных уголка — повтор на любом языке'
+  );
+  fx(
+    LG.every(
+      l =>
+        ((S.lang = l), fk([LT('a', { name: 'X' }), LT('a', { name: 'Y' })]).join() === 'id:dup') &&
+        !fk([TP({ name: 'X' }), TP({ name: 'Y' }), TP({ key: 'z' }), TP({ key: 'foo' })]).length
+    ),
+    'файл: повтор id — отказ; шаблоны без id и безымянные с разными ключами — не повтор',
+    fk([LT('a', { name: 'X' }), LT('a', { name: 'Y' })])
+  );
+  fx(
+    LG.every(l => ((S.lang = l), !fk([TP({}), TP({ key: 'foo' }), TP({ name: 'Nimetön' })]).length)),
+    'файл: безымянные с пустым и неизвестным ключом и своё «Nimetön» — не повтор на любом языке'
+  );
+
+  // сохранение (критерии 18, 25)
+  const sc = (lib, p) => (has('tplSaveCheck') ? M.tplSaveCheck(lib, p) : { k: 'нет tplSaveCheck' });
+  const own = { ru: 'Уголок', en: 'Angle', fi: 'Kulmalista' };
+  fx(
+    LG.every(l => ((S.lang = l), sc([LT('o', { name: own[l], segs: [110, 120] })], TP(A70)).k === 'name')),
+    'сохранение: безымянный уголок 70/80 при своём «Kulmalista» (fi) / «Angle» / «Уголок» — просит название, не замена',
+    LG.map(l => ((S.lang = l), sc([LT('o', { name: own[l] })], TP(A70))))
+  );
+  const L1 = [LT('o', { name: 'Kulmalista', segs: [110, 120] })];
+  fx(
+    sc(L1, TP({ ...A70, name: 'Kulmalista' })).k === 'rep' &&
+      sc(L1, TP({ ...A70, name: ' Kulmalista ' })).j === 0 &&
+      sc(L1, TP({ ...A70, name: 'kulmalista' })).k === 'new' &&
+      sc(L1, TP({ ...A70, name: 'Oma' })).k === 'new' &&
+      inLangs(() => sc(L1, TP({ ...A70, name: 'Kulmalista' }))),
+    'сохранение: своё название — замена только одноимённого (обрезка пробелов, регистр), одинаково на ru/en/fi'
+  );
+  const L2 = [LT('a', { name: 'X' }), LT('b', { name: 'X' }), LT('c', { name: 'Y' }), LT('c', { name: 'Z' })];
+  fx(
+    sc(L2, TP({ name: 'X' })).k === 'many' &&
+      sc(L2, TP({ name: 'Y' })).k === 'twin' &&
+      sc(L2, TP({ name: 'Z' })).k === 'twin' &&
+      sc(L2, TP({ name: 'W' })).k === 'new',
+    'сохранение: два «X» — замена невозможна; у цели двойник по id — невозможна; новое название — сохраняется (критерий 25)',
+    ['X', 'Y', 'W'].map(n => sc(L2, TP({ name: n })).k)
+  );
+
+  // импорт (критерий 20)
+  const PL = [LT('101', { name: 'Pielilista' }), LT('102', { name: 'Nurkkalista' })];
+  const PL0 = JSON.stringify(PL);
+  fx(
+    badK(plan(PL, [LT('101', { name: 'Nurkkalista' })])) === 'many',
+    'импорт: 101 «Nurkkalista» при 101 / 102 — отказ, две цели'
+  );
+  fx(
+    badK(plan(PL, [LT('101', { name: 'Uusi' }), TP({ name: 'Pielilista' })])) === 'two',
+    'импорт: два входящих на одну запись — отказ'
+  );
+  fx(
+    badK(plan(L2, [TP({ name: 'Y' })])) === 'twin' && badK(plan(L2, [LT('a', { name: 'Q' })])) === 'many',
+    'импорт: цель с двойником по id — отказ; id совпадает у двух записей — отказ (критерий 25)'
+  );
+  ok(JSON.stringify(PL) === PL0, 'импорт: план не меняет библиотеку');
+  const r1 = plan(PL, [LT('555', { name: 'Pielilista', segs: [10, 20] }), TP({ name: 'Uusi' })]);
+  fx(
+    r1 &&
+      !r1.bad &&
+      r1.rep.length === 1 &&
+      r1.rep[0].j === 0 &&
+      r1.add.join() === '2' &&
+      r1.lib.length === 3 &&
+      eq(r1.lib[0].segs, [10, 20]) &&
+      eq(r1.lib[1], PL[1]) &&
+      new Set(r1.lib.map(p => p.id)).size === 3 &&
+      inLangs(() => plan(PL, [LT('555', { name: 'Pielilista' }), TP({ name: 'Uusi' })]).rep),
+    'импорт: обычная замена по названию и новый — перечень, id без повторов, одинаково на ru/en/fi',
+    r1
+  );
+  const r2 = plan(PL, [LT('102', { name: 'Kulma' })]);
+  fx(
+    r2 && !r2.bad && r2.rep.length === 1 && r2.rep[0].j === 1 && r2.rep[0].old.name === 'Nurkkalista',
+    'импорт: совпадение только по id — замена с прежней записью для показа обеих подписей',
+    r2
+  );
+  const OK = [LT('o', { name: 'Kulmalista', segs: [110, 120] })];
+  const r3 = LG.map(l => ((S.lang = l), plan([LT('o', { name: own[l], segs: [110, 120] })], [LT('n', A70)])));
+  fx(
+    r3.every(r => r && !r.bad && !r.rep.length && r.lib.length === 2 && eq(r.lib[0].segs, [110, 120])),
+    'импорт: безымянный уголок 70/80 не заменяет своё «Kulmalista» / «Angle» / «Уголок» — добавляется новым',
+    r3
+  );
+  const r4 = plan([LT('u', { ...A70, segs: [60, 90] })], [LT('n', A70)]);
+  fx(r4 && !r4.bad && r4.rep.length === 1, 'импорт: безымянный уголок заменяет безымянный уголок (тот же key)');
+  const r5 = plan(OK, [TP({ name: 'A' }), TP({ name: 'B' })]);
+  fx(r5 && !r5.bad && !r5.rep.length && r5.lib.length === 3, 'импорт: без совпадений и без id — новые, без повторов');
+
+  // подписи (критерии 21, 26)
+  const lab = (lib, l = 'fi') => (has('tplLabels') ? M.tplLabels(lib, l) : lib.map(p => M.pname(p, l) || 'Nimetön'));
+  const uniq = a => new Set(a).size === a.length;
+  const LB = [
+    LT('1', A70),
+    LT('2', { key: 'angle', segs: [60, 90] }),
+    LT('3', { ...A70, bends: [{ a: 45, d: 1 }] }, '2026-02-03T10:00:00.000Z'),
+    LT('4', { ...A70, bends: [{ a: 90, d: -1 }] }),
+    LT('5', { ...A70, paint: 1 }),
+    LT('6', { name: 'Kulmalista' }),
+    LT('7', { name: 'Kulmalista' }),
+    LT('8', { key: 'hat', segs: [35, 45, 55, 45, 35], bends: [0, 0, 0, 0].map(() => ({ a: 90, d: 1 })) }),
+  ];
+  const LB0 = JSON.stringify(LB);
+  fx(
+    LG.every(l => uniq(lab(LB, l))),
+    'подписи: безымянные одного вида (стороны, угол, направление, окраска) и два своих «Kulmalista» различимы на ru/en/fi',
+    lab(LB)
+  );
+  fx(
+    has('tplLabels') &&
+      lab(LB)[0].startsWith('Kulmalista') &&
+      lab(LB)[0].includes('70/80') &&
+      lab(LB)[1].includes('60/90'),
+    'подписи: у безымянного — фактические стороны',
+    lab(LB)
+  );
+  ok(JSON.stringify(LB) === LB0, 'подписи: данные шаблонов не меняются');
+
+  // совместимость экспорта с 2.1.5 (критерий 24 и уточнение решения 46)
+  const v215 = lib =>
+    has('tpl215Issues')
+      ? M.tpl215Issues(lib)
+          .map(x => x.m)
+          .sort()
+          .join()
+      : 'нет tpl215Issues';
+  const C = [
+    [[TP(A70), TP({ name: 'Kulmalista 50×50' })], 'FI'],
+    [[TP(A70), TP({ name: 'Angle 50×50' })], 'EN'],
+    [[TP(A70), TP({ name: 'Уголок 50×50' })], 'RU'],
+    [[TP({}), TP({ name: 'Nimetön' })], 'FI'],
+    [[TP({ key: 'foo' }), TP({ name: 'Untitled' })], 'EN'],
+    [[TP({}), TP({ name: 'Без названия' })], 'RU'],
+    [[TP({}), TP({ key: 'foo' })], 'EN,FI,RU'],
+    [[TP({ key: 'z' }), TP({ name: 'Z-lista' })], 'FI'],
+    [[TP({ key: 'sCap' }), TP({ name: 'Joint cover' })], 'EN'],
+    [[TP({ key: 'constructor' }), TP({ name: 'Nimetön' })], 'FI'],
+    [[TP(A70), TP({ name: 'Kulmalista' }), TP({ name: 'Oma' })], ''],
+  ];
+  const cv = C.map(([l]) => v215(l));
+  fx(
+    C.every(([, w], i) => cv[i] === w) && inLangs(() => C.map(([l]) => v215(l))),
+    'экспорт: правило имени 2.1.5 (30 встроенных и «Nimetön» / «Untitled» / «Без названия») на ru/en/fi',
+    cv
+  );
+  const T215 = M.TPL215;
+  fx(
+    !!T215 &&
+      Object.keys(M.NAMES).every(k =>
+        LG.every((l, j) => T215.names[k][j] === (k === 'angle' ? BTN215.angle[j] : M.NAMES[k][l]))
+      ) &&
+      Object.keys(T215.names).length === 10 &&
+      LG.every((l, j) => T215.untitled[j] === { ru: 'Без названия', en: 'Untitled', fi: 'Nimetön' }[l]),
+    'экспорт: таблица названий 2.1.5 — 30 встроенных (уголок с «50×50») и три запасных'
+  );
+  S.lang = keepLang;
 }
 
 console.log(

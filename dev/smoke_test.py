@@ -15,6 +15,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 компоновка листа заказа (dev/smoke_pdf.py): ничего производственного не обрезано, подвал и поля, «Sivu X/N», плитки, сводка,
 продолжения, неполный раскрой и исключённые в PDF.
 названия встроенных профилей (dev/smoke_names.py): без устаревших размеров после правки сторон, кнопки шаблонов как в 2.1.5.
+защита своих шаблонов (dev/smoke_tpl.py): без тихой замены при сохранении и импорте, сбой записи, подписи, экспорт и 2.1.5.
 
 Нужно: pip install playwright, браузер Chrome/Chromium
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
@@ -28,6 +29,7 @@ from smoke_archive import archive
 from smoke_cut import cut
 from smoke_pdf import pdf_layout
 from smoke_names import names
+from smoke_tpl import tpl
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -667,6 +669,7 @@ async def run(url):
         await cut(browser, url, check, xfail)  # полнота раскроя в тексте и на экране (2.1.6): dev/smoke_cut.py
         await pdf_layout(browser, url, check, xfail)  # компоновка листа заказа (2.1.6): dev/smoke_pdf.py
         await names(browser, url, check, xfail)  # названия встроенных профилей (2.1.6): dev/smoke_names.py
+        await tpl(browser, url, check, xfail)  # защита своих шаблонов (2.1.6): dev/smoke_tpl.py
         await browser.close()
 
 
