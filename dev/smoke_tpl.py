@@ -450,6 +450,11 @@ async def tpl(browser, url, check, xfail):
         check(cond, name, detail)
 
     W = 'W' * 78
+    AUD2 = 'обе подписи при совпадении только по id (повторный аудит блока 4)'
+
+    def fx2(cond, known, name, detail=''):
+        xfail(cond, known, name, AUD2, detail)
+
     # фраза «эта версия файл откроет» в пояснении о 2.1.5 (ru — и прежняя формулировка)
     OPENS = {'ru': ('Здесь файл откроется', 'Эта версия файл откроет'), 'en': ('This version opens the file',),
              'fi': ('Tämä versio avaa tiedoston',)}
@@ -632,6 +637,36 @@ async def tpl(browser, url, check, xfail):
         check(mem['lib'] == [own] and at != 'tsRep',
               f'шаблоны: двойное нажатие «Сохранить» ({how}, по координатам) — замены нет', f'{mem["lib"]}, под пальцем {at!r}')
         await ctx.close()
+
+    # 7.7 совпадение только по id (повторный аудит): обе подписи — по основанию совпадения, а не по виду подписи;
+    # названия, различимые только числом пробелов, — с видимым различием (каждый пробел отмечен, .sp)
+    IDC = [
+        ('«A B» ← «A  B»', prof('', (110, 120), 'A B'), prof('', (70, 80), 'A  B'), 3),
+        ('безымянный уголок ← своё «… · 70/80»', prof('angle', (70, 80)), None, None),
+    ]
+    for L in LANGS:
+        for nm, old, new, nsp in IDC:
+            if new is None:  # своё название, совпадающее с подписью безымянного на этом языке
+                new = prof('', (70, 80), f'{ANG[L]} · 70/80', paint=1)
+            lib0 = [lt('12', old)]
+            ctx, page = await page_with(data(lib=lib0, lang=L))
+            r0 = await raw(page)
+            await import_file(page, tfile([lt('12', new, '2026-03-04T05:06:07.000Z')]), 'id12.json')
+            panel = await has(page, '[data-act=tiGo]')
+            q = await page.evaluate("""()=>{const w=document.querySelector('#bsMenuB .warnt');return w?[w.innerText,
+              w.querySelectorAll('.sp').length,w.querySelector('.sp')?getComputedStyle(w.querySelector('.sp')).whiteSpace:'']:['',0,'']}""")
+            await tap(page, '#bsMenu [data-act=bsClose]')
+            same = await raw(page) == r0
+            await import_file(page, tfile([lt('12', new, '2026-03-04T05:06:07.000Z')]), 'id12.json')
+            await page.wait_for_timeout(700)
+            await tap(page, '[data-act=tiGo]')
+            lib = await lib_of(page)
+            await ctx.close()
+            got = '←' in q[0] and (nsp is None or (q[1] == nsp and q[2] == 'pre'))
+            fx2(panel and same and got and len(lib) == 1 and lib[0]['id'] == '12' and lib[0]['name'] == new['name']
+                and lib[0]['segs'] == [70, 80], panel and '←' not in q[0],
+                f'шаблоны {L}: импорт — совпадение только по id, {nm}: видны обе подписи (различимо), «Отмена» ничего не'
+                f' меняет, «Заменить» записывает входящее', f'{q}, отмена {same}, {[(p["name"], p["segs"]) for p in lib]}')
 
     check(not errors, 'шаблоны: нет ошибок в консоли', '; '.join(errors)[:300])
 
