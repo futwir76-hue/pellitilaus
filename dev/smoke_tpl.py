@@ -107,6 +107,11 @@ async def tpl(browser, url, check, xfail):
     async def has(page, sel):
         return await page.evaluate("s=>{const e=document.querySelector(s);return !!e&&!!e.offsetParent}", sel)
 
+    async def shown(page, sel):
+        # видим на экране (в том числе position: fixed, у которого нет offsetParent)
+        return await page.evaluate("s=>{const e=document.querySelector(s);return !!e&&!e.hidden&&e.getClientRects().length>0}",
+                                   sel)
+
     async def name_in(page, text):
         await page.evaluate("t=>{const e=document.querySelector('#tsName');if(!e)return;e.value=t;"
                             "e.dispatchEvent(new Event('input',{bubbles:true}))}", text)
@@ -194,11 +199,13 @@ async def tpl(browser, url, check, xfail):
             await page.wait_for_timeout(700)
             await tap(page, '[data-act=tsRep]')
         m = await msg(page)
+        bar = await shown(page, '#storeBar')  # сразу после сбоя, до снятия сбоя в memory()
         stored_same = await raw(page) == r0
         mem = await memory(page)
-        fx(stored_same and mem['lib'] == [own] and mem['prof']['name'] == '' and await has(page, '#storeBar') is not None,
-              mem['lib'] != [own], f'{tag} ({"новый" if mode == "new" else "замена"}): библиотека и профиль прежние в памяти и'
-              f' в хранилище', BUG, f"{m!r}, {[p['name'] for p in mem['lib']]}, профиль {mem['prof']['name']!r}")
+        fx(stored_same and mem['lib'] == [own] and mem['prof']['name'] == '' and bar and m,
+              mem['lib'] != [own], f'{tag} ({"новый" if mode == "new" else "замена"}): сообщение и полоса о сбое, библиотека и'
+              f' профиль прежние в памяти и в хранилище', BUG,
+              f"{m!r}, полоса {bar}, {[p['name'] for p in mem['lib']]}, профиль {mem['prof']['name']!r}")
         await ctx.close()
     # запрет записи: данные новее (v: 3) — ничего не меняется
     d3 = json.loads(data(lib=[own], prof=A70, lang='fi'))
@@ -275,11 +282,12 @@ async def tpl(browser, url, check, xfail):
         for i, (nm, lib, lst) in enumerate(refuse):
             ctx, page = await page_with(data(lib=lib, lang=L))
             r0 = await raw(page)
+            c0 = await chips(page)  # снимок до импорта
             await import_file(page, tfile(lst), f'r{i}.json')
             m = await msg(page)
             same = await raw(page) == r0
             panel = await has(page, '[data-act=tiGo]')
-            fx(same and not panel and m and await chips(page) == await chips(page), not same,
+            fx(same and not panel and m and await chips(page) == c0, not same,
                   f'шаблоны {L}: импорт — {nm}: отказ с причиной, библиотека прежняя', BUG, repr(m))
             await ctx.close()
         # обычная замена — после подтверждения; «Отмена» ничего не меняет; без совпадений — сразу
@@ -433,6 +441,195 @@ async def tpl(browser, url, check, xfail):
             await ctx.close()
             check(lib == keep if L in bad else len(lib) == 3, f'шаблоны: файл «{nm}» — 2.1.5 на {L}: '
                   + ('отказ целиком, библиотека прежняя' if L in bad else 'принимает'), len(lib))
+
+    # ---------- 7. замечания аудита блока 4 ----------
+    AUD = 'замечания аудита блока 4 (предупреждения экспорта, подписи, длинные названия, лишнее подтверждение)'
+
+    def ax(cond, known, name, detail=''):
+        xfail(cond, known, name, AUD, detail)
+
+    W = 'W' * 78
+    # фраза «эта версия файл откроет» в пояснении о 2.1.5 (ru — и прежняя формулировка)
+    OPENS = {'ru': ('Здесь файл откроется', 'Эта версия файл откроет'), 'en': ('This version opens the file',),
+             'fi': ('Tämä versio avaa tiedoston',)}
+
+    async def export(page):
+        """«Экспорт»: (текст и заголовок предупреждения, файл) — предупреждение подтверждается, файл берётся из blob."""
+        await act(page, 'tplExport')
+        warn = await page.evaluate("(document.querySelector('#bsMenu:not([hidden])')||{}).innerText||''")
+        title = await page.evaluate("(document.querySelector('#bsMenu:not([hidden]) #bsMenuT')||{}).textContent||''")
+        if await has(page, '[data-act=warnGo]'):
+            await tap(page, '[data-act=warnGo]')
+        await page.wait_for_timeout(300)
+        exp = json.loads(await page.evaluate("window.__blob.text()")) if await page.evaluate("window.__dl") else None
+        return warn, title, exp
+
+    async def reimport(exp, L, u=None, lib=None):
+        ctx, page = await page_with(data(lib=lib or [], lang=L), u=u)
+        await import_file(page, exp, f'back{L}.json')
+        n = len(await lib_of(page))
+        await ctx.close()
+        return n
+
+    # 7.1 экспорт: предупреждения не противоречат друг другу и настоящему обратному импорту
+    DUPX = [lt('a', prof(name='X')), lt('b', prof(name='X'))]
+    ONLY215 = [lt('1', A70), lt('2', prof(name='Kulmalista 50×50'))]
+    for L in LANGS:
+        ctx, page = await page_with(data(lib=DUPX, lang=L))
+        warn, title, exp = await export(page)
+        await ctx.close()
+        back = await reimport(exp, L) if exp else -1
+        ax(exp and back == 0 and title and '2.1.5' not in title and not any(o in warn for o in OPENS[L]), any(o in warn for o in OPENS[L]),
+           f'шаблоны {L}: экспорт двух своих «X» — сказано, что эта версия файл не примет (и это так), без «файл откроется»',
+           f'{title!r}, обратно {back}, {warn[:220]!r}')
+        ctx, page = await page_with(data(lib=ONLY215, lang=L))
+        warn, title, exp = await export(page)
+        await ctx.close()
+        back = await reimport(exp, L) if exp else -1
+        check(exp and back == 2 and any(o in warn for o in OPENS[L]) and '2.1.5' in title,
+              f'шаблоны {L}: экспорт — только ограничение 2.1.5: сказано, что эта версия файл откроет (и это так)',
+              f'обратно {back}, {warn[:160]!r}')
+
+    # 7.2 экспорт: все языки отказа 2.1.5 видны при любом числе причин (10 конфликтов FI, по одному EN и RU)
+    K10 = ['angle', 'corner', 'ucap', 'z', 'sill', 'stepDrip', 'hat', 'sSill', 'sCorner', 'sCap']
+    F10 = ['Kulmalista 50×50', 'Ulkonurkkalista taitteilla', 'U-saumalista', 'Z-lista', 'Vesipelti tippanokalla',
+           'L-pelti taitteella ja tippanokalla', 'Hattuprofiili', 'Ikkunan vesipelti', 'Ulkonurkkalista', 'Saumalista']
+    MANY = ([lt(f'u{i}', prof(k)) for i, k in enumerate(K10)] + [lt(f'f{i}', prof(name=n)) for i, n in enumerate(F10)]
+            + [lt('e', prof(name='Angle 50×50')), lt('r', prof(name='Уголок 50×50'))])
+    exp = None
+    for L in LANGS:
+        ctx, page = await page_with(data(lib=MANY, lang=L))
+        warn, title, exp = await export(page)
+        await ctx.close()
+        ax(exp and all(x in warn for x in ('FI', 'EN', 'RU')), 'FI' in warn and 'EN' not in warn,
+           f'шаблоны {L}: экспорт — 10 конфликтов FI и по одному EN, RU: видны все три языка', warn[:300])
+    if exp:
+        res = [(L, await reimport(exp, L)) for L in LANGS]
+        check(res == [(L, len(MANY)) for L in LANGS], 'шаблоны: файл с 22 шаблонами — текущая версия принимает на ru/en/fi',
+              res)
+        if b215:
+            keep = [lt('keep', prof('', (10, 10), 'Oma 2.1.5'))]
+            res = [(L, await reimport(exp, L, 'file://' + b215, keep)) for L in LANGS]
+            check(res == [(L, 1) for L in LANGS], 'шаблоны: тот же файл — 2.1.5 отказывает на ru/en/fi целиком', res)
+
+    # 7.3 подписи: окончательные подписи разные с учётом своих «X (1)» и пробелов внутри; цель замены узнаваема
+    sp = lambda s: ' '.join(s.split())
+    LXS = [lt('a', prof(name='X')), lt('b', prof(name='X')), lt('c', prof(name='X (1)')), lt('d', prof(name='A B')),
+           lt('e', prof(name='A  B'))]
+    for L in LANGS:
+        ctx, page = await page_with(data(lib=LXS, lang=L))
+        c = await chips(page)
+        vis = [sp(x) for x in c]  # как на экране: пробелы подряд — один
+        await import_file(page, tfile([lt('nz', prof(name='X (1)', segs=(33, 44)))]), 'x1.json')
+        txt = await page.evaluate("(document.querySelector('#bsMenuB')||{}).innerText||''") if await has(
+            page, '[data-act=tiGo]') else ''
+        lib = await lib_of(page)
+        ax(len(set(vis)) == len(vis) == 5 and c[2] == 'X (1)' and vis.count(c[2]) == 1 and c[2] in txt and lib == LXS,
+           len(set(vis)) != len(vis), f'шаблоны {L}: два «X», своё «X (1)», «A B» и «A  B» — кнопки различимы, цель замены'
+           f' «X (1)» узнаваема', f'{c}, {txt[:120]!r}')
+        await ctx.close()
+    # сохранение нового «X (1)» рядом с двумя «X» — подписи кнопок разные
+    ctx, page = await page_with(data(lib=LXS[:2], prof={**A70, 'name': 'X (1)'}, lang='fi'))
+    await act(page, 'saveLib')
+    if await has(page, '#tsName'):
+        await tap(page, '[data-act=tsSave]')
+    c = await chips(page)
+    ax(len(c) == 3 and len(set(c)) == 3, len(c) == 3 and len(set(c)) != 3,
+       'шаблоны: сохранить своё «X (1)» рядом с двумя «X» — три разные подписи', c)
+    await ctx.close()
+
+    # 7.4 длинные названия: перенос без обрезки, кнопки в пределах экрана (390 px и ноутбук, ru/en/fi)
+    async def fits(page):
+        """Панель без прокрутки вбок, все кнопки панели — в пределах экрана по ширине."""
+        return await page.evaluate("""()=>{const m=document.querySelector('#bsMenu');if(!m||m.hidden)return 'нет панели';
+          const w=innerWidth,bad=[...m.querySelectorAll('button')].filter(b=>{const r=b.getBoundingClientRect();
+          return r.width>0&&(r.left<0||r.right>w+0.5)}).map(b=>b.dataset.act);
+          return m.scrollWidth<=m.clientWidth+1&&!bad.length?'':`ширина ${m.scrollWidth}/${m.clientWidth}, вне экрана ${bad}`}""")
+
+    LONG = [lt('id1', prof(name=W + 'A'))] + [lt(f'l{k}', prof(name=f'{W[:40]}{k} pitkä mallin nimi välilyönneillä'))
+                                             for k in range(24)]
+    for w in (390, 1280):
+        for L in LANGS:
+            ctx, page = await page_with(data(lib=LONG, prof={**A70, 'name': W + 'A'}, lang=L))
+            await page.set_viewport_size({'width': w, 'height': 844})
+            await act(page, 'tplOpen')
+            f_lib = await fits(page)
+            await act(page, 'bsClose')
+            await act(page, 'saveLib')
+            if await has(page, '#tsName'):
+                await tap(page, '[data-act=tsSave]')
+            await page.wait_for_timeout(500)
+            f_sv = await fits(page)
+            q = await page.evaluate("(document.querySelector('#tsAct')||{}).innerText||''")
+            await act(page, 'bsClose')
+            await import_file(page, tfile([lt('id1', prof(name=W + 'C'))]), 'long.json')
+            await page.wait_for_timeout(500)
+            f_im = await fits(page)
+            txt = await page.evaluate("(document.querySelector('#bsMenuB')||{}).innerText||''")
+            same = await lib_of(page) == LONG
+            await ctx.close()
+            ok_ = not f_lib and not f_sv and not f_im and same and (W + 'A') in q.replace('\n', '') and all(
+                x in txt.replace('\n', '') for x in (W + 'A', W + 'C'))
+            ax(ok_, bool(f_lib or f_sv or f_im) and same,
+               f'шаблоны {L} {w}px: длинные названия — библиотека, вопрос о замене и перечень импорта без прокрутки вбок,'
+               f' окончания видны, кнопки на экране', f'библиотека {f_lib!r}, сохранение {f_sv!r}, импорт {f_im!r}')
+
+    # 7.5 своё уникальное название в «Профиле» — сохраняется сразу одной записью; сбой записи и запрет — ничего не меняют
+    UQ = {**A70, 'name': 'Unique'}
+    own = lt('own', prof('', (110, 120), 'Oma'))
+    ctx, page = await page_with(data(lib=[own], prof=UQ, lang='fi'))
+    await act(page, 'saveLib')
+    panel = await has(page, '#tsName')
+    await page.reload()
+    await page.wait_for_timeout(700)
+    d = json.loads(await raw(page))
+    ax(not panel and [p['name'] for p in d['lib']] == ['Oma', 'Unique'] and d['lib'][1]['segs'] == [70, 80]
+       and d['prof']['name'] == 'Unique', panel, 'шаблоны: своё уникальное «Unique» — сохранено сразу, без панели',
+       [p['name'] for p in d['lib']])
+    await ctx.close()
+    ctx, page = await page_with(data(lib=[own], prof=UQ, lang='fi'), {'nowrite': 'main'})
+    r0 = await raw(page)
+    await act(page, 'saveLib')
+    panel = await has(page, '#tsName')
+    m = await msg(page)
+    bar = await shown(page, '#storeBar')
+    same = await raw(page) == r0
+    mem = await memory(page)
+    ax(not panel and m and bar and same and mem['lib'] == [own], panel,
+       'шаблоны: «Unique» сразу — сбой записи: сообщение и полоса, библиотека прежняя в памяти и в хранилище',
+       f'{m!r}, полоса {bar}, {[p["name"] for p in mem["lib"]]}')
+    await ctx.close()
+    d3 = json.loads(data(lib=[own], prof=UQ, lang='fi'))
+    d3['v'] = 3
+    ctx, page = await page_with(json.dumps(d3))
+    r0 = await raw(page)
+    c0 = await chips(page)
+    await act(page, 'saveLib')
+    panel = await has(page, '#tsName')
+    m = await msg(page)
+    ax(not panel and m and await raw(page) == r0 and await chips(page) == c0, panel,
+       'шаблоны: «Unique» сразу — запрет записи (Store.lock): сообщение, библиотека прежняя', repr(m))
+    await ctx.close()
+
+    # 7.6 двойное нажатие «Сохранить» настоящими касаниями по координатам кнопки — замены нет
+    for how in ('mouse', 'touch'):
+        ctx, page = await page_with(data(lib=[own], prof=A70, lang='fi'))
+        await act(page, 'saveLib')
+        await name_in(page, 'Oma')
+        bx = await page.locator('[data-act=tsSave]').bounding_box()
+        x_, y_ = bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2
+        for _ in range(2):
+            await (page.mouse.click(x_, y_) if how == 'mouse' else page.touchscreen.tap(x_, y_))
+        await page.wait_for_timeout(600)
+        for _ in range(2):  # и ещё два касания там же, когда «Заменить» уже могла включиться
+            await (page.mouse.click(x_, y_) if how == 'mouse' else page.touchscreen.tap(x_, y_))
+        await page.wait_for_timeout(200)
+        at = await page.evaluate("([x,y])=>{const e=document.elementFromPoint(x,y);return e&&e.closest('[data-act]')?"
+                                 "e.closest('[data-act]').dataset.act:''}", [x_, y_]) if await has(page, '#tsName') else ''
+        mem = await memory(page)
+        check(mem['lib'] == [own] and at != 'tsRep',
+              f'шаблоны: двойное нажатие «Сохранить» ({how}, по координатам) — замены нет', f'{mem["lib"]}, под пальцем {at!r}')
+        await ctx.close()
 
     check(not errors, 'шаблоны: нет ошибок в консоли', '; '.join(errors)[:300])
 
