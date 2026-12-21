@@ -446,7 +446,8 @@ async def tpl(browser, url, check, xfail):
     AUD = 'замечания аудита блока 4 (предупреждения экспорта, подписи, длинные названия, лишнее подтверждение)'
 
     def ax(cond, known, name, detail=''):
-        xfail(cond, known, name, AUD, detail)
+        # до исправления — xfail(cond, known, name, AUD, detail) (коммит с проверками XFAIL)
+        check(cond, name, detail)
 
     W = 'W' * 78
     # фраза «эта версия файл откроет» в пояснении о 2.1.5 (ru — и прежняя формулировка)
@@ -604,6 +605,7 @@ async def tpl(browser, url, check, xfail):
     ctx, page = await page_with(json.dumps(d3))
     r0 = await raw(page)
     c0 = await chips(page)
+    await page.fill('#pname', 'Unique')  # при запрете данные не загружены — название вводится в поле
     await act(page, 'saveLib')
     panel = await has(page, '#tsName')
     m = await msg(page)

@@ -464,13 +464,15 @@ const UI_FI = {
   docBadT: 'Asiakirjaa ei luotu: tilauksessa on virheellisiä arvoja',
   docBadH: 'Korjaa ne Tilaus-välilehdellä — sen jälkeen PDF, kuva ja teksti voidaan luoda. Tietoja ei ole muutettu.',
   docFix: 'Tilaukseen',
-  tplWarnT: 'Tätä mallitiedostoa ei voi tuoda takaisin kokonaan',
+  tplWarnT: 'Tätä mallitiedostoa ei voi tuoda takaisin',
   tplWarnH:
-    'Kirjastossa on rajojen ulkopuolisia malleja (vanhat tiedot). Tiedoston voi tallentaa, mutta mallien tuonti ei hyväksy sitä. Syyt:',
+    'Tämä versio ei hyväksy tiedostoa mallien tuonnissa: kirjastossa on rajojen ulkopuolisia malleja (vanhat tiedot) tai malleja, joilla on sama nimi tai id. Tiedoston voi tallentaa. Syyt:',
   tplWarnGo: 'Tallenna tiedosto',
   t215T: 'Edellinen versio 2.1.5 ei avaa tätä tiedostoa',
   t215H:
-    'Tämä versio avaa tiedoston. 2.1.5 hylkää tuonnin kokonaan mainitulla kielellä (sen kirjasto ei muutu). Tiedoston voi tallentaa. Syyt:',
+    'Tämä versio avaa tiedoston. Edellinen versio 2.1.5 hylkää tuonnin kokonaan (sen kirjasto ei muutu), kun näytön kieli on: {l}. Tiedoston voi tallentaa. Syyt:',
+  t215Also:
+    'Myöskään edellinen versio 2.1.5 ei hyväksy tiedostoa: se hylkää tuonnin kokonaan, kun näytön kieli on: {l}. Syyt:',
   // причины, по которым детали позиции не вошли в раскрой (решение 46)
   xNoLen: 'pituus puuttuu',
   xNoSplit: 'ei voi jakaa osiin: yli 30 m tai limitys vähintään puolet levystä',

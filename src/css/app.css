@@ -102,7 +102,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .tools{margin-top:10px}
 .acts{margin-top:6px}
 .chip{font:500 15px "Fira Sans",Arial,sans-serif;min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.chip.own{border-style:dashed}
+.chip.own{border-style:dashed;max-width:100%}
+.chip.own .cb{min-width:0;overflow-wrap:anywhere;text-align:start}.chip.own .cb.del{flex:none} /* длинное своё название — перенос, «×» на экране (аудит блока 4) */
 .cb{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;min-height:36px}
 .cb.del{font-weight:700;color:var(--mute);padding:0 4px;font-size:18px}
 .lab{font-size:15px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -156,10 +157,11 @@ label.fl.err{color:var(--paint)}
 label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
 /* недопустимое значение в поле, пока его печатают (2.1.5): в данные не попадает */
 input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
-.warnt{color:var(--paint);font-weight:600}
+.warnt{color:var(--paint);font-weight:600;overflow-wrap:anywhere}
+.bs .hint{overflow-wrap:anywhere}
 /* подвал — последний на странице: запас под ним = нижняя панель (10 + 50 + 10 px) + 16 px + безопасная область (2.1.5) */
 .foot{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) calc(86px + var(--sab));font-size:13px;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);overflow-wrap:anywhere;transition:opacity .2s}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
 @media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr);gap:0}.pfig{display:contents}.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:4px}.fig{height:clamp(180px,32vh,260px)}.big{font-size:26px}}
 @media(max-width:600px){.top p{display:none}.top{padding-top:12px}.hrow{margin-bottom:8px}.top h1{font-size:clamp(22px,7vw,28px)}.tabs{gap:2px}.tabs a{padding:8px 11px}.lang button{min-width:40px;padding:0 5px}}

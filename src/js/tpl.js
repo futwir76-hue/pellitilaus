@@ -57,9 +57,13 @@ function tplImportPlan(lib, list) {
   });
   return bad.length ? { bad } : { lib: next, add, rep };
 }
+// подпись, как её видно на экране: пробелы подряд (и внутри названия) показываются одним
+const tplSp = s => s.replace(/\s+/g, ' ');
 /* Подписи кнопок своих шаблонов (данные не меняются): своё название как введено; у безымянного — название встроенного
-   и фактические стороны («Kulmalista · 70/80»), больше 4 сторон — развёртка; если подписи совпадают — у безымянного
-   дата создания, а если всё равно совпадают (у любых записей) — номер по порядку «(1)», «(2)» (не хранится). */
+   и фактические стороны («Kulmalista · 70/80»), больше 4 сторон — развёртка; если подписи совпадают (на экране —
+   с точностью до пробелов: «A B» и «A  B» выглядят одинаково) — у безымянного дата создания, а если всё равно
+   совпадают (у любых записей) — номер «(n)» (не хранится): наименьший, при котором подпись не совпадает ни с одной
+   другой окончательной подписью — в том числе со своим названием вида «X (1)» (аудит блока 4). */
 function tplLabels(lib, lang = S.lang) {
   const tx = k => fill((UI[lang] || UI.en)[k], {}),
     unnamed = lib.map(p => !tplOwn(p)),
@@ -75,8 +79,8 @@ function tplLabels(lib, lang = S.lang) {
     }),
     dups = () => {
       const n = new Map();
-      lb.forEach(s => n.set(s, (n.get(s) || 0) + 1));
-      return lb.map(s => n.get(s) > 1);
+      lb.forEach(s => n.set(tplSp(s), (n.get(tplSp(s)) || 0) + 1));
+      return lb.map(s => n.get(tplSp(s)) > 1);
     };
   let d = dups();
   lb.forEach((s, i) => {
@@ -84,11 +88,13 @@ function tplLabels(lib, lang = S.lang) {
     if (d[i] && unnamed[i] && c) lb[i] = s + ' · ' + c.slice(8, 10) + '.' + c.slice(5, 7) + '.' + c.slice(0, 4);
   });
   d = dups();
-  const k = new Map();
+  const taken = new Set(lb.filter((s, i) => !d[i]).map(tplSp));
   return lb.map((s, i) => {
     if (!d[i]) return s;
-    k.set(s, (k.get(s) || 0) + 1);
-    return s + ' (' + k.get(s) + ')';
+    let n = 1;
+    while (taken.has(tplSp(s + ' (' + n + ')'))) n++;
+    taken.add(tplSp(s + ' (' + n + ')'));
+    return s + ' (' + n + ')';
   });
 }
 /* Совместимость файла шаблонов с откатом 2.1.5 (решение 46, уточнение 2026-12-21). 2.1.5 отказывает в импорте целиком,

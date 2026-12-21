@@ -461,13 +461,15 @@ const UI_EN = {
   docBadT: 'Document not created: the order has invalid values',
   docBadH: 'Correct them on the Order tab — then the PDF, image and text can be created. Nothing has been changed.',
   docFix: 'Go to order',
-  tplWarnT: 'This template file cannot be fully imported back',
+  tplWarnT: 'This template file cannot be imported back',
   tplWarnH:
-    'The library has templates outside the limits (old data). You can still save the file, but template import will not accept it. Reasons:',
+    'This version will not accept this file on template import: the library has templates outside the limits (old data) or with the same name or id. You can still save the file. Reasons:',
   tplWarnGo: 'Save file',
   t215T: 'The previous version 2.1.5 will not open this file',
   t215H:
-    'This version opens the file. In 2.1.5 with the language shown, the import is refused entirely (its library stays unchanged). You can save the file. Reasons:',
+    'This version opens the file. The previous version 2.1.5 refuses the whole import (its library stays unchanged) when the screen language is: {l}. You can save the file. Reasons:',
+  t215Also:
+    'The previous version 2.1.5 will not accept it either: it refuses the whole import when the screen language is: {l}. Reasons:',
   // причины, по которым детали позиции не вошли в раскрой (решение 46)
   xNoLen: 'no length',
   xNoSplit: 'cannot be split into parts: longer than 30 m or overlap at least half the sheet',

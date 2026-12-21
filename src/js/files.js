@@ -157,7 +157,9 @@ $('#tplFile').addEventListener('change', async e => {
 function tiHtml() {
   const a = tplLabels(S.lib),
     b = tplLabels(TI.pl.lib),
-    rep = TI.pl.rep.map(r => (a[r.j] === b[r.j] ? t('tiQ', { n: a[r.j] }) : t('tiFrom', { a: a[r.j], b: b[r.j] }))),
+    rep = TI.pl.rep.map(r =>
+      tplSp(a[r.j]) === tplSp(b[r.j]) ? t('tiQ', { n: a[r.j] }) : t('tiFrom', { a: a[r.j], b: b[r.j] })
+    ),
     add = TI.pl.add.map(i => t('tiQ', { n: b[i] }));
   return (
     `<p class="hint">${esc(t('tiH'))}</p><p class="warnt">${esc(t('tiRep', { n: rep.length, l: rep.join(', ') }))}</p>` +

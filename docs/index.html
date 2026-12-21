@@ -123,7 +123,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visib
 .tools{margin-top:10px}
 .acts{margin-top:6px}
 .chip{font:500 15px "Fira Sans",Arial,sans-serif;min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.chip.own{border-style:dashed}
+.chip.own{border-style:dashed;max-width:100%}
+.chip.own .cb{min-width:0;overflow-wrap:anywhere;text-align:start}.chip.own .cb.del{flex:none} /* длинное своё название — перенос, «×» на экране (аудит блока 4) */
 .cb{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:0;min-height:36px}
 .cb.del{font-weight:700;color:var(--mute);padding:0 4px;font-size:18px}
 .lab{font-size:15px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -177,10 +178,11 @@ label.fl.err{color:var(--paint)}
 label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
 /* недопустимое значение в поле, пока его печатают (2.1.5): в данные не попадает */
 input.bad{border-color:var(--paint);outline:2px solid var(--paint);outline-offset:0}
-.warnt{color:var(--paint);font-weight:600}
+.warnt{color:var(--paint);font-weight:600;overflow-wrap:anywhere}
+.bs .hint{overflow-wrap:anywhere}
 /* подвал — последний на странице: запас под ним = нижняя панель (10 + 50 + 10 px) + 16 px + безопасная область (2.1.5) */
 .foot{max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) calc(86px + var(--sab));font-size:13px;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100% - 32px);overflow-wrap:anywhere;transition:opacity .2s}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
 @media(max-width:760px){.pgrid{grid-template-columns:minmax(0,1fr);gap:0}.pfig{display:contents}.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:4px}.fig{height:clamp(180px,32vh,260px)}.big{font-size:26px}}
 @media(max-width:600px){.top p{display:none}.top{padding-top:12px}.hrow{margin-bottom:8px}.top h1{font-size:clamp(22px,7vw,28px)}.tabs{gap:2px}.tabs a{padding:8px 11px}.lang button{min-width:40px;padding:0 5px}}
@@ -1483,13 +1485,15 @@ const UI_RU = {
   docBadT: 'Документ не создан: в заказе недопустимые значения',
   docBadH: 'Исправьте их во вкладке «Заказ» — после этого PDF, картинка и текст создадутся. Данные не изменены.',
   docFix: 'К заказу',
-  tplWarnT: 'Этот файл шаблонов не удастся полностью открыть обратно',
+  tplWarnT: 'Этот файл шаблонов не удастся открыть обратно',
   tplWarnH:
-    'В библиотеке есть шаблоны вне пределов (старые данные). Файл можно сохранить, но импорт шаблонов его не примет. Причины:',
+    'Эта версия не примет этот файл при импорте шаблонов: в библиотеке есть шаблоны вне пределов (старые данные) или с одинаковым названием или id. Файл можно сохранить. Причины:',
   tplWarnGo: 'Сохранить файл',
   t215T: 'Предыдущая версия 2.1.5 не откроет этот файл',
   t215H:
-    'Здесь файл откроется. В 2.1.5 на указанном языке импорт откажет целиком (её библиотека не изменится). Файл можно сохранить. Причины:',
+    'Эта версия файл откроет. Предыдущая версия 2.1.5 откажет в импорте целиком (её библиотека не изменится), если язык экрана: {l}. Файл можно сохранить. Причины:',
+  t215Also:
+    'Предыдущая версия 2.1.5 тоже не примет этот файл: откажет в импорте целиком, если язык экрана: {l}. Причины:',
   // причины, по которым детали позиции не вошли в раскрой (решение 46)
   xNoLen: 'нет длины',
   xNoSplit: 'нельзя разделить на части: длина больше 30 м или нахлёст не меньше половины листа',
@@ -2066,13 +2070,15 @@ const UI_EN = {
   docBadT: 'Document not created: the order has invalid values',
   docBadH: 'Correct them on the Order tab — then the PDF, image and text can be created. Nothing has been changed.',
   docFix: 'Go to order',
-  tplWarnT: 'This template file cannot be fully imported back',
+  tplWarnT: 'This template file cannot be imported back',
   tplWarnH:
-    'The library has templates outside the limits (old data). You can still save the file, but template import will not accept it. Reasons:',
+    'This version will not accept this file on template import: the library has templates outside the limits (old data) or with the same name or id. You can still save the file. Reasons:',
   tplWarnGo: 'Save file',
   t215T: 'The previous version 2.1.5 will not open this file',
   t215H:
-    'This version opens the file. In 2.1.5 with the language shown, the import is refused entirely (its library stays unchanged). You can save the file. Reasons:',
+    'This version opens the file. The previous version 2.1.5 refuses the whole import (its library stays unchanged) when the screen language is: {l}. You can save the file. Reasons:',
+  t215Also:
+    'The previous version 2.1.5 will not accept it either: it refuses the whole import when the screen language is: {l}. Reasons:',
   // причины, по которым детали позиции не вошли в раскрой (решение 46)
   xNoLen: 'no length',
   xNoSplit: 'cannot be split into parts: longer than 30 m or overlap at least half the sheet',
@@ -2652,13 +2658,15 @@ const UI_FI = {
   docBadT: 'Asiakirjaa ei luotu: tilauksessa on virheellisiä arvoja',
   docBadH: 'Korjaa ne Tilaus-välilehdellä — sen jälkeen PDF, kuva ja teksti voidaan luoda. Tietoja ei ole muutettu.',
   docFix: 'Tilaukseen',
-  tplWarnT: 'Tätä mallitiedostoa ei voi tuoda takaisin kokonaan',
+  tplWarnT: 'Tätä mallitiedostoa ei voi tuoda takaisin',
   tplWarnH:
-    'Kirjastossa on rajojen ulkopuolisia malleja (vanhat tiedot). Tiedoston voi tallentaa, mutta mallien tuonti ei hyväksy sitä. Syyt:',
+    'Tämä versio ei hyväksy tiedostoa mallien tuonnissa: kirjastossa on rajojen ulkopuolisia malleja (vanhat tiedot) tai malleja, joilla on sama nimi tai id. Tiedoston voi tallentaa. Syyt:',
   tplWarnGo: 'Tallenna tiedosto',
   t215T: 'Edellinen versio 2.1.5 ei avaa tätä tiedostoa',
   t215H:
-    'Tämä versio avaa tiedoston. 2.1.5 hylkää tuonnin kokonaan mainitulla kielellä (sen kirjasto ei muutu). Tiedoston voi tallentaa. Syyt:',
+    'Tämä versio avaa tiedoston. Edellinen versio 2.1.5 hylkää tuonnin kokonaan (sen kirjasto ei muutu), kun näytön kieli on: {l}. Tiedoston voi tallentaa. Syyt:',
+  t215Also:
+    'Myöskään edellinen versio 2.1.5 ei hyväksy tiedostoa: se hylkää tuonnin kokonaan, kun näytön kieli on: {l}. Syyt:',
   // причины, по которым детали позиции не вошли в раскрой (решение 46)
   xNoLen: 'pituus puuttuu',
   xNoSplit: 'ei voi jakaa osiin: yli 30 m tai limitys vähintään puolet levystä',
@@ -5634,9 +5642,13 @@ function tplImportPlan(lib, list) {
   });
   return bad.length ? { bad } : { lib: next, add, rep };
 }
+// подпись, как её видно на экране: пробелы подряд (и внутри названия) показываются одним
+const tplSp = s => s.replace(/\s+/g, ' ');
 /* Подписи кнопок своих шаблонов (данные не меняются): своё название как введено; у безымянного — название встроенного
-   и фактические стороны («Kulmalista · 70/80»), больше 4 сторон — развёртка; если подписи совпадают — у безымянного
-   дата создания, а если всё равно совпадают (у любых записей) — номер по порядку «(1)», «(2)» (не хранится). */
+   и фактические стороны («Kulmalista · 70/80»), больше 4 сторон — развёртка; если подписи совпадают (на экране —
+   с точностью до пробелов: «A B» и «A  B» выглядят одинаково) — у безымянного дата создания, а если всё равно
+   совпадают (у любых записей) — номер «(n)» (не хранится): наименьший, при котором подпись не совпадает ни с одной
+   другой окончательной подписью — в том числе со своим названием вида «X (1)» (аудит блока 4). */
 function tplLabels(lib, lang = S.lang) {
   const tx = k => fill((UI[lang] || UI.en)[k], {}),
     unnamed = lib.map(p => !tplOwn(p)),
@@ -5652,8 +5664,8 @@ function tplLabels(lib, lang = S.lang) {
     }),
     dups = () => {
       const n = new Map();
-      lb.forEach(s => n.set(s, (n.get(s) || 0) + 1));
-      return lb.map(s => n.get(s) > 1);
+      lb.forEach(s => n.set(tplSp(s), (n.get(tplSp(s)) || 0) + 1));
+      return lb.map(s => n.get(tplSp(s)) > 1);
     };
   let d = dups();
   lb.forEach((s, i) => {
@@ -5661,11 +5673,13 @@ function tplLabels(lib, lang = S.lang) {
     if (d[i] && unnamed[i] && c) lb[i] = s + ' · ' + c.slice(8, 10) + '.' + c.slice(5, 7) + '.' + c.slice(0, 4);
   });
   d = dups();
-  const k = new Map();
+  const taken = new Set(lb.filter((s, i) => !d[i]).map(tplSp));
   return lb.map((s, i) => {
     if (!d[i]) return s;
-    k.set(s, (k.get(s) || 0) + 1);
-    return s + ' (' + k.get(s) + ')';
+    let n = 1;
+    while (taken.has(tplSp(s + ' (' + n + ')'))) n++;
+    taken.add(tplSp(s + ' (' + n + ')'));
+    return s + ' (' + n + ')';
   });
 }
 /* Совместимость файла шаблонов с откатом 2.1.5 (решение 46, уточнение 2026-12-21). 2.1.5 отказывает в импорте целиком,
@@ -7012,7 +7026,8 @@ function closeBs(quiet) {
    данные) — этот файл приложение полностью не откроет. Нижняя панель с причинами остаётся, пока её не закроют
    (сообщения «Готовлю…» её не скрывают); «Создать» — прежнее действие отдельным нажатием (отправка возможна) */
 let warnGo = null;
-// more — ещё разделы [k2, проблемы] со своими пояснением t(k2 + 'H') (заголовок — t(k2 + 'T'), если нет основных)
+// more — ещё разделы [k2, проблемы, пояснение] (пояснение по умолчанию — t(k2 + 'H'); заголовок — t(k2 + 'T'), если нет
+// основных)
 function warnFirst(issues, k, go, more) {
   const sec = (issues.length ? [[k, issues]] : []).concat((more || []).filter(m => m[1].length));
   if (!sec.length) return go();
@@ -7021,7 +7036,7 @@ function warnFirst(issues, k, go, more) {
     'bsMenu',
     t(sec[0][0] + 'T'),
     sec
-      .map(([sk, l]) => `<p class="hint">${esc(t(sk + 'H'))}</p><p class="warnt">${esc(issuesText(l, 5))}</p>`)
+      .map(([sk, l, h]) => `<p class="hint">${esc(h || t(sk + 'H'))}</p><p class="warnt">${esc(issuesText(l, 5))}</p>`)
       .join('') +
       `<div class="acts"><button class="btn pri" data-act="warnGo" data-close="1">${esc(t(k + 'Go'))}</button>` +
       `<button class="btn" data-act="bsClose">${esc(t('cancel'))}</button></div>`,
@@ -7058,13 +7073,16 @@ document.addEventListener('keydown', e => {
    текущего профиля одним persist({ lib, prof }); показ, редактор и библиотека меняются только после удачной записи.
    Позиция заказа при правке не меняется — название попадёт в неё по «Сохранить позицию». Из «Эскиза» — только шаблон. */
 const TS = { p: null, from: '', j: -1, n: 0 };
-function tsOpen(p, from) {
+function tsPrep(p, from) {
   delete p.id;
   delete p.createdAt;
   delete p.updatedAt;
   TS.p = p;
   TS.from = from;
   TS.j = -1;
+}
+function tsOpen(p, from) {
+  tsPrep(p, from);
   openBs('bsMenu', t('saveLib'), tsHtml(tplOwn(p)), 'tsave');
   $('#tsName').focus();
 }
@@ -7106,9 +7124,10 @@ function tsRender() {
   if (TS.j >= 0) tsShow();
 }
 const tsName = () => $('#tsName').value.trim();
-// проверка перед записью: null — сказано, почему нельзя; иначе { k: 'new' | 'rep', j, p }
-function tsCheck() {
-  const p = { ...clone(TS.p), name: tsName() },
+// проверка перед записью (nm — название, по умолчанию из поля панели): null — сказано, почему нельзя;
+// иначе { k: 'new' | 'rep', j, p }
+function tsCheck(nm = tsName()) {
+  const p = { ...clone(TS.p), name: nm },
     c = tplSaveCheck(S.lib, p);
   const why = { name: 'tsNeed', many: 'tsMany', twin: 'tsTwin' }[c.k];
   if (why) {
@@ -7460,8 +7479,13 @@ const A = {
     renderChips();
     persist();
   },
+  // своё название без совпадений — сразу одной записью, без панели (решение 46); иначе — панель
   saveLib() {
-    tsOpen(clone(S.prof), 'prof');
+    const p = clone(S.prof);
+    if (tplSaveCheck(S.lib, p).k !== 'new') return tsOpen(p, 'prof');
+    tsPrep(p, 'prof');
+    const c = tsCheck(tplOwn(p));
+    if (c) tsCommit(c);
   },
   tsSave() {
     if (BS.cur !== 'tsave' || TS.j >= 0) return;
@@ -7795,11 +7819,16 @@ const A = {
   png() {
     docGate(() => exportFile('png'));
   },
-  // экспорт: значения вне пределов — файл не откроется обратно; повтор показанных названий 2.1.5 (решение 46, блок 4) —
-  // откат 2.1.5 на этом языке откажет в импорте целиком. Файл создать можно
+  // экспорт: значения вне пределов или повтор названия / id — эта версия файл не примет; повтор показанных названий 2.1.5
+  // (решение 46, блок 4) — откат 2.1.5 на этих языках откажет в импорте целиком. Пояснение о 2.1.5 говорит «эта версия
+  // откроет» только когда она действительно примет файл; языки отказа 2.1.5 перечислены все (причин — не больше 5).
+  // Файл создать можно
   tplExport() {
-    const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib }));
-    warnFirst(S.lib.length ? tplFileIssues(lib) : [], 'tplWarn', tplExport, [['t215', tpl215Issues(S.lib)]]);
+    const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib })),
+      cur = S.lib.length ? tplFileIssues(lib) : [],
+      old = tpl215Issues(S.lib),
+      l = [...new Set(old.map(x => x.m))].join(', ');
+    warnFirst(cur, 'tplWarn', tplExport, [['t215', old, t(cur.length ? 't215Also' : 't215H', { l })]]);
   },
   tplImport() {
     $('#tplFile').click();
@@ -9006,7 +9035,9 @@ $('#tplFile').addEventListener('change', async e => {
 function tiHtml() {
   const a = tplLabels(S.lib),
     b = tplLabels(TI.pl.lib),
-    rep = TI.pl.rep.map(r => (a[r.j] === b[r.j] ? t('tiQ', { n: a[r.j] }) : t('tiFrom', { a: a[r.j], b: b[r.j] }))),
+    rep = TI.pl.rep.map(r =>
+      tplSp(a[r.j]) === tplSp(b[r.j]) ? t('tiQ', { n: a[r.j] }) : t('tiFrom', { a: a[r.j], b: b[r.j] })
+    ),
     add = TI.pl.add.map(i => t('tiQ', { n: b[i] }));
   return (
     `<p class="hint">${esc(t('tiH'))}</p><p class="warnt">${esc(t('tiRep', { n: rep.length, l: rep.join(', ') }))}</p>` +

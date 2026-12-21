@@ -160,7 +160,8 @@ function closeBs(quiet) {
    данные) — этот файл приложение полностью не откроет. Нижняя панель с причинами остаётся, пока её не закроют
    (сообщения «Готовлю…» её не скрывают); «Создать» — прежнее действие отдельным нажатием (отправка возможна) */
 let warnGo = null;
-// more — ещё разделы [k2, проблемы] со своими пояснением t(k2 + 'H') (заголовок — t(k2 + 'T'), если нет основных)
+// more — ещё разделы [k2, проблемы, пояснение] (пояснение по умолчанию — t(k2 + 'H'); заголовок — t(k2 + 'T'), если нет
+// основных)
 function warnFirst(issues, k, go, more) {
   const sec = (issues.length ? [[k, issues]] : []).concat((more || []).filter(m => m[1].length));
   if (!sec.length) return go();
@@ -169,7 +170,7 @@ function warnFirst(issues, k, go, more) {
     'bsMenu',
     t(sec[0][0] + 'T'),
     sec
-      .map(([sk, l]) => `<p class="hint">${esc(t(sk + 'H'))}</p><p class="warnt">${esc(issuesText(l, 5))}</p>`)
+      .map(([sk, l, h]) => `<p class="hint">${esc(h || t(sk + 'H'))}</p><p class="warnt">${esc(issuesText(l, 5))}</p>`)
       .join('') +
       `<div class="acts"><button class="btn pri" data-act="warnGo" data-close="1">${esc(t(k + 'Go'))}</button>` +
       `<button class="btn" data-act="bsClose">${esc(t('cancel'))}</button></div>`,
@@ -206,13 +207,16 @@ document.addEventListener('keydown', e => {
    текущего профиля одним persist({ lib, prof }); показ, редактор и библиотека меняются только после удачной записи.
    Позиция заказа при правке не меняется — название попадёт в неё по «Сохранить позицию». Из «Эскиза» — только шаблон. */
 const TS = { p: null, from: '', j: -1, n: 0 };
-function tsOpen(p, from) {
+function tsPrep(p, from) {
   delete p.id;
   delete p.createdAt;
   delete p.updatedAt;
   TS.p = p;
   TS.from = from;
   TS.j = -1;
+}
+function tsOpen(p, from) {
+  tsPrep(p, from);
   openBs('bsMenu', t('saveLib'), tsHtml(tplOwn(p)), 'tsave');
   $('#tsName').focus();
 }
@@ -254,9 +258,10 @@ function tsRender() {
   if (TS.j >= 0) tsShow();
 }
 const tsName = () => $('#tsName').value.trim();
-// проверка перед записью: null — сказано, почему нельзя; иначе { k: 'new' | 'rep', j, p }
-function tsCheck() {
-  const p = { ...clone(TS.p), name: tsName() },
+// проверка перед записью (nm — название, по умолчанию из поля панели): null — сказано, почему нельзя;
+// иначе { k: 'new' | 'rep', j, p }
+function tsCheck(nm = tsName()) {
+  const p = { ...clone(TS.p), name: nm },
     c = tplSaveCheck(S.lib, p);
   const why = { name: 'tsNeed', many: 'tsMany', twin: 'tsTwin' }[c.k];
   if (why) {
@@ -608,8 +613,13 @@ const A = {
     renderChips();
     persist();
   },
+  // своё название без совпадений — сразу одной записью, без панели (решение 46); иначе — панель
   saveLib() {
-    tsOpen(clone(S.prof), 'prof');
+    const p = clone(S.prof);
+    if (tplSaveCheck(S.lib, p).k !== 'new') return tsOpen(p, 'prof');
+    tsPrep(p, 'prof');
+    const c = tsCheck(tplOwn(p));
+    if (c) tsCommit(c);
   },
   tsSave() {
     if (BS.cur !== 'tsave' || TS.j >= 0) return;
@@ -943,11 +953,16 @@ const A = {
   png() {
     docGate(() => exportFile('png'));
   },
-  // экспорт: значения вне пределов — файл не откроется обратно; повтор показанных названий 2.1.5 (решение 46, блок 4) —
-  // откат 2.1.5 на этом языке откажет в импорте целиком. Файл создать можно
+  // экспорт: значения вне пределов или повтор названия / id — эта версия файл не примет; повтор показанных названий 2.1.5
+  // (решение 46, блок 4) — откат 2.1.5 на этих языках откажет в импорте целиком. Пояснение о 2.1.5 говорит «эта версия
+  // откроет» только когда она действительно примет файл; языки отказа 2.1.5 перечислены все (причин — не больше 5).
+  // Файл создать можно
   tplExport() {
-    const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib }));
-    warnFirst(S.lib.length ? tplFileIssues(lib) : [], 'tplWarn', tplExport, [['t215', tpl215Issues(S.lib)]]);
+    const lib = JSON.parse(JSON.stringify({ kind: 'templates', v: DATA_V, templates: S.lib })),
+      cur = S.lib.length ? tplFileIssues(lib) : [],
+      old = tpl215Issues(S.lib),
+      l = [...new Set(old.map(x => x.m))].join(', ');
+    warnFirst(cur, 'tplWarn', tplExport, [['t215', old, t(cur.length ? 't215Also' : 't215H', { l })]]);
   },
   tplImport() {
     $('#tplFile').click();
