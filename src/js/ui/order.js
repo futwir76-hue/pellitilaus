@@ -33,7 +33,7 @@ function rowSub(x, i, c) {
     wr: !!warn,
     html: warn
       ? `<span class="warnt">${esc(warn)}</span>`
-      : esc([x.color || t('noColor'), t('blankS', { b: fmtD(c.b) })].join(' · ')),
+      : esc([x.color || t('noColor'), t('blankS', { b: fmtD(blankD(x.prof)) })].join(' · ')),
   };
 }
 /* после ручного ввода «шт» или смены листа список не перерисовывается (фокус и курсор в поле остаются),
@@ -57,7 +57,7 @@ function rowHtml(x, i) {
     q = num(x.qty),
     sb = rowSub(x, i, c);
   const per =
-    esc(t('fromSheet', { w: shW(), l: shL() })) +
+    esc(t('fromSheet', { w: mmL(shW()), l: mmL(shL()) })) +
     ': <b>' +
     esc(t('perSheetV', { n: c.per })) +
     '</b> → <b>' +
@@ -67,7 +67,7 @@ function rowHtml(x, i) {
     ? `<div class="oex"><div class="tools4"><span class="qty"><button class="btn" data-act="qStep" data-i="${i}" data-d="-1" aria-label="${esc(t('qtyLess'))}">−</button><input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria', { n: i + 1 }))}"><button class="btn" data-act="qStep" data-i="${i}" data-d="1" aria-label="${esc(t('qtyMore'))}">+</button></span>
     <button class="btn" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn" data-act="rm" data-i="${i}" aria-label="${esc(t('del'))}">🗑</button></div>
     <p class="meta">${esc(sidesText(x.prof, S.lang))} ${mm} · ${esc(angText(x.prof, t('hem'), S.lang))}</p>
-    <p class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${mm}</b>${x.mat ? ' · ' + esc(matName(x.mat)) : ''} · ${esc(x.color || t('noColor'))} · ${fmt(num(x.t, 0.5), 1)} ${mm}${x.note ? ' · ' + esc(x.note) : ''}</p>
+    <p class="meta">${esc(t('blank'))} <b>${fmtD(blankD(x.prof))} ${mm}</b>${x.mat ? ' · ' + esc(matName(x.mat)) : ''} · ${esc(x.color || t('noColor'))} · ${fmtD(num(x.t, 0.5))} ${mm}${x.note ? ' · ' + esc(x.note) : ''}</p>
     ${c.noLen || c.tooLong ? '' : `<p class="meta">${c.n > 1 ? `<b>${esc(t('splitV', { n: c.n, l: mmL(c.pl) }))}</b> · ${esc(t('jointV', { o: mmL(c.ov) }))}${lb ? ' · ' + esc(partLabels(x, c.n)) : ''}<br>` : ''}${per}</p>`}</div>`
     : '';
   return `<article class="orow${op ? ' on' : ''}"><button class="ohit" data-act="oRow" data-i="${i}" aria-expanded="${op}"><span class="thumb">${svgProfile(x.prof, 96, 56, { ...scrSvg, labels: false, m: 5 })}</span>
@@ -150,7 +150,7 @@ function renderTotals() {
     `<span><b>${esc(qtyT(tt.q))}</b> ${esc(t('pcsShort'))} ·</span> <span><b>${fmt(tt.jm, 1)}</b> ${esc(t('jm'))} ·</span> <span><b>${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}</b>${wst ? ' ·' : ''}</span>${wst ? ' <span>' + esc(t('wasteS', { w: fmt(tt.waste, 0) })) + '</span>' : ''}`;
   $('#oTot>summary').setAttribute('aria-label', t('totA'));
   $('#tot').innerHTML =
-    `<div><span class="k">${esc(t('pcs'))}</span><span class="big">${esc(qtyT(tt.q))}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm, 1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2, 2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg, 0)}</span></div><div><span class="k">${esc(t('sheetsTot', { w: shW(), l: shL() }))}</span><span class="big">${tt.unknown ? '≥ ' : ''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${wst ? fmt(tt.waste, 0) + ' %' : '—'}</span></div>`;
+    `<div><span class="k">${esc(t('pcs'))}</span><span class="big">${esc(qtyT(tt.q))}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm, 1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2, 2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg, 0)}</span></div><div><span class="k">${esc(t('sheetsTot', { w: mmL(shW()), l: mmL(shL()) }))}</span><span class="big">${tt.unknown ? '≥ ' : ''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${wst ? fmt(tt.waste, 0) + ' %' : '—'}</span></div>`;
   const cw = $('#cutWarn');
   cw.hidden = tt.unknown !== true;
   cw.textContent = tt.unknown ? '⚠ ' + t('cutWarn', { m: ns.excl.length, n: ns.pcs - ns.placed }) : '';

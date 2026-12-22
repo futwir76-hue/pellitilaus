@@ -202,6 +202,9 @@ function nestOrder() {
   nestCache = { k: ck, v: out, its: its.slice() };
   return out;
 }
+// для показа: развёртка детали и ширина полосы (её задаёт первая деталь полосы — развёрткой или, повёрнутая, длиной)
+const pcB = p => blankD(p.it.prof),
+  stripH = st => (st.pcs[0].r ? st.pcs[0].l : pcB(st.pcs[0]));
 // номера листов списком с диапазонами: 1–3, 5
 function nosText(set) {
   const a = [...set].sort((x, y) => x - y),
@@ -243,7 +246,8 @@ function exclLines(ns, L) {
   shapeList().forEach(sh => sh.items.forEach(e => SN.set(e.i, sh.no)));
   return ns.excl.map(r => {
     const it = r.it,
+      bT = fmtD(blankD(it.prof), L),
       q = `${qtyR(r.q, L)}${r.n > 1 ? ` × ${s.partsN(r.n)}` : ''}`;
-    return `${r.lb} — ${s.shape.toLowerCase()} ${SN.get(r.i)} · ${pname(it.prof, L) || s.profile}: ${r.pl > 0 ? `${fmtD(r.b, L)} × ${mmL(r.pl)} ${s.mm}` : `${fmtD(r.b, L)} ${s.mm} × —`}, ${q}${r.placed ? ': ' + cutPartsText(r, L) : ''} — ${s[whyKey(r.why)]}`;
+    return `${r.lb} — ${s.shape.toLowerCase()} ${SN.get(r.i)} · ${pname(it.prof, L) || s.profile}: ${r.pl > 0 ? `${bT} × ${mmL(r.pl, L)} ${s.mm}` : `${bT} ${s.mm} × —`}, ${q}${r.placed ? ': ' + cutPartsText(r, L) : ''} — ${s[whyKey(r.why)]}`;
   });
 }

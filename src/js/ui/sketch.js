@@ -1089,6 +1089,6 @@ Object.assign(A, {
 function barDrawHtml() {
   const p = SK.prof;
   return p
-    ? `<b>${esc(t('skSidesN', { n: p.segs.length }))}</b> · ${esc(t('blankW'))} ${esc(fmtD(blank(p)))} ${esc(t('mm'))}`
+    ? `<b>${esc(t('skSidesN', { n: p.segs.length }))}</b> · ${esc(t('blankW'))} ${esc(fmtD(blankD(p)))} ${esc(t('mm'))}`
     : `<b>${esc(t('skEmpty'))}</b><br>${esc(t('skEmptyH'))}`;
 }

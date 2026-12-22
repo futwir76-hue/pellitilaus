@@ -88,9 +88,10 @@ function layPara(p, w, mw, f, base = '', bsep = '') {
   const out = [];
   let cur = base,
     gap = bsep;
-  for (const t of p.split(/(\s+)/)) {
+  // неразрывный пробел (разделитель тысяч в «2 500») — не место переноса: число не рвётся на «2» и «500»
+  for (const [i, t] of p.split(/([^\S\u00a0\u202f]+)/).entries()) {
     if (t === '') continue;
-    if (/^\s/.test(t)) {
+    if (i % 2) {
       gap += t;
       continue;
     }
@@ -410,7 +411,7 @@ function layShapes(P, tiles, mw) {
   }
   close();
 }
-/* Сводка (вариант Б): колонки cols [[заголовок, ширина]], все ячейки переносятся; примечание — строками «Huom.: …» под
+/* Сводка (вариант Б): колонки cols [[заголовок, ширина, num]], все ячейки переносятся; примечание — строками «Huom.: …» под
    своей позицией от второй колонки до правого поля; позиция с примечанием не рвётся, если помещается на странице;
    продолжение — с меткой «A1V (muoto 1) – jatkuu» (r.cont); заголовок группы — вместе со следующей строкой. На каждой
    странице сводки — название раздела и строка заголовков колонок. */
@@ -430,12 +431,25 @@ function laySum(sm, mw) {
         const ls = layWrap(r.head, W - 2 * M - 2 * pad, mw, LAYF.gh);
         return { k: 'shead', d: { ls }, top: 0, ctop: 0, hs: ls.map(() => 26), bot: 8, next: true };
       }
+      // число (колонка num) не рвётся на строки: не помещается — шрифт меньше, до 9 px (решение 48)
       const cells = wrapCells(r.cells, LAYF.td),
+        fs = r.cells.map((v, i) => {
+          const w = sm.cols[i][1] - 2 * pad;
+          if (!sm.cols[i][2] || cells[i].length < 2) return LAYF.td;
+          for (let z = 18; z >= 9; z--) {
+            const f = LAYF.td.replace('19px', z + 'px');
+            if (mw(f, v) <= w) {
+              cells[i] = [v];
+              return f;
+            }
+          }
+          return LAYF.td;
+        }),
         n = Math.max(...cells.map(l => l.length)),
         note = r.note ? layWrap(r.note, W - 2 * M - ni - 2 * pad, mw, LAYF.td) : [];
       return {
         k: 'srow',
-        d: { cells, n, note, xs, nx: M + ni + pad, cont: r.cont },
+        d: { cells, fs, n, note, xs, nx: M + ni + pad, cont: r.cont },
         top: 0,
         ctop: 26,
         hs: Array(n + note.length).fill(24),

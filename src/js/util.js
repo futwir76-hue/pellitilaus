@@ -51,6 +51,24 @@ const valShort = (v, n = 20) => {
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? v[k] : m));
 const fmt = (n, dec = 0, lang = S.lang) =>
   Number(n || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-const fmtD = (n, lang) => fmt(n, n % 1 ? 1 : 0, lang);
-// длина в мм без разделителя тысяч: «2100», а не «2 100» — чтобы не читалось как «2 шт по 100»
-const mmL = v => String(Math.round(num(v)));
+/* Производственные числа (решение 48): человек видит то же значение, по которому посчитано. fmt — только для
+   справочных итогов (м², кг, €, %, пог. м).
+   fmtD — сохранённое значение (сторона, угол, толщина, развёртка): все его знаки, без лишних нулей, разделитель языка;
+   mmL — то же без разделителя тысяч, для длин: «2100», а не «2 100» — чтобы не читалось как «2 шт по 100»;
+   sumD — сумма для показа (развёртка, гиб от края): знаков после запятой не больше, чем у слагаемых, поэтому хвоста
+   двоичной арифметики (1249,9799999999998) нет, а значащие цифры на месте. Расчёт этими функциями не пользуется */
+const fmtD = (n, lang = S.lang) =>
+  Number(n || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { maximumFractionDigits: 20 });
+const mmL = (v, lang = S.lang) =>
+  num(v).toLocaleString(LOCALE[lang] || 'fi-FI', { useGrouping: false, maximumFractionDigits: 20 });
+// знаков после запятой в кратчайшей записи числа: 416.66 → 2, 1e-7 → 7
+const decN = v => {
+  const m = /(?:\.(\d+))?(?:e([-+]\d+))?$/.exec(String(num(v)));
+  return Math.max(0, (m[1] || '').length - (+m[2] || 0));
+};
+const sumD = list => {
+  const l = list.map(v => num(v)).filter(Boolean);
+  if (l.length < 2) return l[0] || 0;
+  const s = l.reduce((a, v) => a + v, 0);
+  return +(+s.toFixed(Math.min(20, Math.max(...l.map(decN))))).toPrecision(15);
+};

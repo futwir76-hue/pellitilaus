@@ -1,5 +1,7 @@
 /* Расчёты: развёртка, гибы от края, расход листов (S.sheet), итоги заказа (S.order). Без DOM. */
 const blank = p => p.segs.reduce((a, v) => a + Math.max(0, num(v)), 0);
+// развёртка для показа (первых n сторон — расстояние до гиба): точная сумма показанных сторон; в расчёте — blank
+const blankD = (p, n = p.segs.length) => sumD(p.segs.slice(0, n).map(v => Math.max(0, num(v))));
 const angText = (p, hem, lang) =>
   p.bends
     .slice(0, p.segs.length - 1)
@@ -9,6 +11,7 @@ const sidesText = (p, lang) => p.segs.map(v => fmtD(num(v), lang)).join(' / ');
 /* sheet use: strips are cut along either side of the sheet, whichever gives more pieces */
 const shW = () => num(S.sheet.w, SHEET_DEF.w) || SHEET_DEF.w,
   shL = () => num(S.sheet.l, SHEET_DEF.l) || SHEET_DEF.l;
+const shT = L => `${mmL(shW(), L)}×${mmL(shL(), L)}`; // размер листа для показа
 function perSheet(b, len) {
   if (!(b > 0 && len > 0)) return 0;
   const W = shW(),
@@ -106,16 +109,14 @@ const shapeSheets = sh =>
    A — внутренний угол (как на чертеже) */
 function bendMarks(p) {
   const out = [];
-  let pos = 0;
   const n = p.segs.length,
     ps = p.paint < 0 ? -1 : 1;
   for (let i = 0; i < n - 1; i++) {
-    pos += Math.max(0, num(p.segs[i]));
     const b = p.bends[i];
     if (!b) continue;
     const A = Math.min(180, Math.max(0, num(b.a, 90)));
     if (A > 179.5) continue;
-    out.push({ pos, A, up: (b.d < 0 ? -1 : 1) === ps });
+    out.push({ pos: blankD(p, i + 1), A, up: (b.d < 0 ? -1 : 1) === ps });
   }
   return out;
 }
@@ -123,7 +124,7 @@ function bendMarks(p) {
    Подгиб 165° — тоже «гиб 15° (165°)»: шкалы 165 на станке нет. Загиб (A = 0) — «↓ загиб».
    bw — слово «гиб» на языке экрана или листа. */
 const markText = (m, hem, lang, bw) =>
-  m.A < 1 ? hem : `${bw} ${fmtD(180 - m.A, lang)}°${m.A === 90 ? '' : ` (${fmtD(m.A, lang)}°)`}`;
+  m.A < 1 ? hem : `${bw} ${fmtD(sumD([180, -m.A]), lang)}°${m.A === 90 ? '' : ` (${fmtD(m.A, lang)}°)`}`;
 const marksText = (p, hem, lang, bw) =>
   bendMarks(p)
     .map(m => `${fmtD(m.pos, lang)} ${m.up ? '↑' : '↓'} ${markText(m, hem, lang, bw)}`)

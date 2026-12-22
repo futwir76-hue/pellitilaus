@@ -54,7 +54,7 @@ function renderBar() {
     h =
       `<b>${S.editId ? '✎ ' : ''}${esc(pname(S.prof) || t('untitled'))}</b>` +
       (L > 0
-        ? ` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(fmt(Math.max(1, num(it.qty, 1))))}`
+        ? ` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(qtyT(Math.max(1, num(it.qty, 1))))}`
         : `<br>${esc(t('barNoLen'))}`) +
       (tg ? ` · → ${esc(tg)}` : '');
   } else if (v === 'order') h = barOrderHtml();

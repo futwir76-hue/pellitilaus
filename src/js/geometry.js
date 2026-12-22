@@ -429,7 +429,7 @@ function svgProfile(p, W, H, o) {
             arrow(P2, P1);
           lines.push([P1, P2]);
         }
-        const str = fmtD(Math.round(dimVal(p, d) * 10) / 10, lg),
+        const str = fmtD(dimShown(p, d), lg),
           w = tw(str),
           mx = (P1[0] + P2[0]) / 2,
           my = (P1[1] + P2[1]) / 2;

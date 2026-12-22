@@ -30,18 +30,18 @@ function orderText() {
       qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
     sh.items.forEach(e => SN.set(e.it, sh.no));
     out.push(
-      `${s.shape} ${sh.no}. ${[...new Set(sh.items.map(e => pname(e.it.prof, L) || s.profile))].join(' · ')}: ${s.blank.toLowerCase()} ${fmtD(c.b, L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm} — ${qtyR(q, L, qr)}`
+      `${s.shape} ${sh.no}. ${[...new Set(sh.items.map(e => pname(e.it.prof, L) || s.profile))].join(' · ')}: ${s.blank.toLowerCase()} ${fmtD(blankD(it.prof), L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmtD(num(it.t, 0.5), L)} ${s.mm} — ${qtyR(q, L, qr)}`
     );
     out.push(`   ${s.sides} ${sidesText(it.prof, L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof, s.hem, L)}`);
     out.push(`   ${s.bends}: ${marksText(it.prof, s.hem, L, s.bendW)}`);
     if (it.prof.dims)
       out.push(
-        `   ${s.dims}: ${it.prof.dims.map(d => `${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof, d) * 10) / 10, L)} ${s.mm} (${d.a + 1}–${d.b + 1})`).join(', ')}`
+        `   ${s.dims}: ${it.prof.dims.map(d => `${DSYM[d.ax]} ${fmtD(dimShown(it.prof, d), L)} ${s.mm} (${d.a + 1}–${d.b + 1})`).join(', ')}`
       );
     // деталь с примечанием — «*», примечание целиком — в сводке
     out.push(`   ${s.partsT}: ${sh.items.map(e => partEntry(e, L) + (e.it.note ? ' *' : '')).join('  ·  ')}`);
     if (sh.items.some(e => e.it.note)) out.push(`   ${s.noteMark}`);
-    out.push(`   ${s.sheets} ${shW()}×${shL()}: ${shapeNos(sh, ns, s)}`);
+    out.push(`   ${s.sheets} ${shT(L)}: ${shapeNos(sh, ns, s)}`);
   });
   // 2) сводка: все детали по группам
   out.push('', `== ${s.summary} ==`);
@@ -54,11 +54,11 @@ function orderText() {
       out.push(`== ${g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup} ==`);
     }
     out.push(
-      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)} · ${pname(it.prof, L) || s.profile}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${qtyR(c.q, L)}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`
+      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)} · ${pname(it.prof, L) || s.profile}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(it.len, L)} ${s.mm}, ${qtyR(c.q, L)}, ${matOr(it, L)}${it.color || s.noColor}, ${fmtD(num(it.t, 0.5), L)} ${s.mm}`
     );
     if (c.n > 1)
       out.push(
-        `   ${s.joint}: ${s.jointV(c.n, mmL(c.pl), mmL(c.ov))}${itemLabel(it) ? ' — ' + partLabels(it, c.n) : ''}`
+        `   ${s.joint}: ${s.jointV(c.n, mmL(c.pl, L), mmL(c.ov, L))}${itemLabel(it) ? ' — ' + partLabels(it, c.n) : ''}`
       );
     cg = g;
     if (it.note) out.push(`   ${s.note} ${it.note}`);
@@ -72,7 +72,7 @@ function orderText() {
       out.push(`${sheetHead(gr, ns, L)}`);
       sh.strips.forEach(st =>
         out.push(
-          `   ${s.strip} ${fmtD(st.h, L)}: ${st.pcs.map(p => `${p.lb} ${mmL(p.l)}${p.r ? ' ↻' : ''}`).join(', ')}`
+          `   ${s.strip} ${fmtD(stripH(st), L)}: ${st.pcs.map(p => `${p.lb} ${mmL(p.l, L)}${p.r ? ' ↻' : ''}`).join(', ')}`
         )
       );
     });
@@ -81,7 +81,7 @@ function orderText() {
   if (ex.length) out.push('', `== ${s.exTitle} ==`, ...ex);
   out.push(
     '',
-    `${s.total}: ${qtyT(tt.q, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}${tt.sheets && !tt.unknown ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
+    `${s.total}: ${qtyT(tt.q, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shT(L)}${tt.sheets && !tt.unknown ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
     ...(tt.unknown ? [s.cutPartial(ns.excl.length, ns.pcs - ns.placed)] : []),
     s.foot[1],
     s.att
@@ -134,11 +134,11 @@ function sheetHead(gr, ns, L) {
     n = gr.to - sh.no + 1,
     A = shW() * shL(),
     w = A > 0 ? Math.max(0, (1 - sh.area / A) * 100) : 0;
-  return `${s.sheetNo} ${sh.no}${n > 1 ? `–${gr.to} (${n} ${s.pcs})` : ''}/${ns.sheets.length} · ${sh.mat ? matName(sh.mat, L) + ' · ' : ''}${sh.color || s.noColor} · ${fmt(sh.t, 1, L)} ${s.mm} · ${shW()}×${shL()} · ${s.waste} ${fmt(w, 0, L)} %`;
+  return `${s.sheetNo} ${sh.no}${n > 1 ? `–${gr.to} (${n} ${s.pcs})` : ''}/${ns.sheets.length} · ${sh.mat ? matName(sh.mat, L) + ' · ' : ''}${sh.color || s.noColor} · ${fmtD(sh.t, L)} ${s.mm} · ${shT(L)} · ${s.waste} ${fmt(w, 0, L)} %`;
 }
 // деталь в списке под чертежом: метка, длина, части стыка, количество (не 1 — как сохранено, с пометкой округления)
 const partEntry = (e, L) =>
-  `${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n > 1 ? ` (${e.c.n} × ${mmL(e.c.pl)})` : ''}${e.c.q !== 1 ? `, ${qtyR(e.c.q, L)}` : ''}`;
+  `${e.ref}: ${mmL(e.it.len, L)} ${SH[L].mm}${e.c.n > 1 ? ` (${e.c.n} × ${mmL(e.c.pl, L)})` : ''}${e.c.q !== 1 ? `, ${qtyR(e.c.q, L)}` : ''}`;
 const svgImg = src =>
   new Promise((res, rej) => {
     const i = new Image();
@@ -160,6 +160,13 @@ function clip(x, s, w) {
   while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1);
   return s + '…';
 }
+/* подпись схемы раскроя: ставит шрифт. Дробное число длиннее целого — чтобы оно не обрезалось и не налезало на соседнее
+   там, где целое помещалось, шрифт уменьшается до ширины w (не мельче 9 px); у целых — всегда fs, как раньше */
+function fitFont(x, s, w, wt, fs, ff, frac) {
+  x.font = `${wt} ${fs}px ${ff}`;
+  const m = frac ? x.measureText(s).width : 0;
+  if (m > w) x.font = `${wt} ${Math.max(9, Math.floor(((fs * w) / m) * 10) / 10)}px ${ff}`;
+}
 /* данные листа для раскладки (sheetlay.js, решение 46): шапка, плитки форм, сводка, раскрой — строки на языке листа */
 function sheetDoc(L, shapes, ns, tt) {
   const s = SH[L],
@@ -174,7 +181,7 @@ function sheetDoc(L, shapes, ns, tt) {
         [s.phone, h.phone],
         [
           s.total,
-          `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
+          `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shT(L)}`,
         ],
       ],
       warn: tt.unknown ? s.cutPartial(ns.excl.length, ns.pcs - ns.placed) : '',
@@ -227,12 +234,12 @@ function sumDoc(L, shapes) {
         lb,
         String(SN.get(i)),
         pname(it.prof, L) || s.profile,
-        mmL(num(it.len)),
-        c.n > 1 ? `${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}` : '—',
+        mmL(it.len, L),
+        c.n > 1 ? `${c.n} × ${mmL(c.pl, L)} · ${s.ovShort} ${mmL(c.ov, L)}` : '—',
         qtyT(c.q, L) + (r === c.q ? '' : ` (${s.qRound(r)})`),
         it.mat ? matName(it.mat, L) : '—',
         it.color || '—',
-        fmt(num(it.t, 0.5), 1, L),
+        fmtD(num(it.t, 0.5), L),
       ],
       note: it.note ? `${s.note}: ${it.note}` : '',
       cont: `${lb} (${s.shape.toLowerCase()} ${SN.get(i)}) – ${s.cont}`,
@@ -244,12 +251,12 @@ function sumDoc(L, shapes) {
       [s.colLabel, 112],
       [s.shape, 80],
       [s.colName, 196],
-      [`${s.length}, ${s.mm}`, 96],
+      [`${s.length}, ${s.mm}`, 96, true],
       [s.joint, 176],
       [s.pcs, 112],
       [s.mat, 136],
       [s.color, 132],
-      [s.mm, 60],
+      [s.mm, 60, true],
     ],
     rows,
   };
@@ -274,20 +281,20 @@ function shapeTile(sh, ns, L) {
     prof: it.prof,
     rows: [
       // поля служебной строки — массивом с разделителем sep: «·» внутри цвета или материала — текст человека (Codex 7.2)
-      { k: s.blank, v: [`${fmtD(c.b, L)} ${s.mm}`, qtyR(q, L, qr)], sep: '   ·   ', b: true },
+      { k: s.blank, v: [`${fmtD(blankD(it.prof), L)} ${s.mm}`, qtyR(q, L, qr)], sep: '   ·   ', b: true },
       {
         k: it.mat ? s.mat : s.color,
         v: [
           it.mat ? matName(it.mat, L) : '',
           it.color || (it.mat ? '' : '—'),
-          `${s.thick} ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`,
+          `${s.thick} ${fmtD(num(it.t, 0.5), L)} ${s.mm}`,
         ].filter(Boolean),
         sep: '   ·   ',
       },
       { k: s.sides, v: `${sidesText(it.prof, L)} ${s.mm}` },
       // гибы: marksText — только числа и слова словаря, без текста человека; поля — по его разделителю
       { k: s.bends, v: marksText(it.prof, s.hem, L, s.bendW).split('  ·  '), sep: '  ·  ', b: true },
-      { k: `${s.sheets} ${shW()}×${shL()}`, v: shapeNos(sh, ns, s) },
+      { k: `${s.sheets} ${shT(L)}`, v: shapeNos(sh, ns, s) },
       { k: s.partsT, v: sh.items.map(e => partEntry(e, L) + (e.it.note ? ' *' : '')), b: true, list: true },
     ],
     foot: star ? s.noteMark : '',
@@ -424,7 +431,7 @@ async function renderPages() {
       if (b.a) text(x, LAYF.cont, MUTE, d.cont, M + 6, b.y + 19);
       for (let i = b.a; i < b.b; i++) {
         const by = b.ys[i - b.a] + 24;
-        if (i < d.n) d.cells.forEach((c, j) => c[i] && text(x, LAYF.td, INK, c[i], d.xs[j] + 6, by));
+        if (i < d.n) d.cells.forEach((c, j) => c[i] && text(x, d.fs[j], INK, c[i], d.xs[j] + 6, by));
         else text(x, LAYF.td, INK, d.note[i - d.n], d.nx, by);
       }
       x.fillStyle = '#d5d8d2';
@@ -489,14 +496,15 @@ async function renderPages() {
         if (vert) x.rotate(-Math.PI / 2);
         x.textAlign = 'center';
         x.fillStyle = '#121518';
-        const dim = `${mmL(p.l)}×${fmtD(p.b, L)}`;
+        const dim = `${mmL(p.l, L)}×${fmtD(pcB(p), L)}`,
+          frac = p.l % 1 !== 0 || pcB(p) % 1 !== 0;
         if (two) {
           x.font = `700 ${fs}px ${FT}`;
           x.fillText(clip(x, p.lb, bw - 8), 0, -fs * 0.15);
-          x.font = `400 ${fs * 0.8}px ${FT}`;
+          fitFont(x, dim, bw - 8, 400, fs * 0.8, FT, frac);
           x.fillText(clip(x, dim, bw - 8), 0, fs * 0.95);
         } else {
-          x.font = `700 ${fs}px ${FT}`;
+          fitFont(x, `${p.lb}  ${dim}`, bw - 8, 700, fs, FT, frac);
           x.fillText(clip(x, `${p.lb}  ${dim}`, bw - 8), 0, fs * 0.35);
         }
         x.restore();
@@ -507,13 +515,14 @@ async function renderPages() {
       x.lineWidth = 2.5;
       x.strokeRect(sx, sy, sw, sh2);
       x.fillStyle = '#3b4146';
-      x.font = `600 17px ${FT}`;
+      const hT = fmtD(stripH(st), L);
+      fitFont(x, hT, sh.dir === 'L' ? 68 : sw - 4, 600, 17, FT, stripH(st) % 1 !== 0);
       if (sh.dir === 'L') {
         x.textAlign = 'left';
-        if (sh2 >= 14) x.fillText(fmtD(st.h, L), ox + A * k + 8, sy + sh2 / 2 + 6);
+        if (sh2 >= 14) x.fillText(hT, ox + A * k + 8, sy + sh2 / 2 + 6);
       } else {
         x.textAlign = 'center';
-        if (sw >= 30) x.fillText(fmtD(st.h, L), sx + sw / 2, oy + B * k + 22);
+        if (sw >= 30) x.fillText(hT, sx + sw / 2, oy + B * k + 22);
       }
       x.textAlign = 'left';
     });

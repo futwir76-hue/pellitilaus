@@ -74,7 +74,7 @@ function tplLabels(lib, lang = S.lang) {
       return (
         base +
         ' · ' +
-        (segs.length <= 4 ? segs.map(v => fmtD(num(v), lang)).join('/') : tx('blank') + ' ' + fmtD(blank(p), lang))
+        (segs.length <= 4 ? segs.map(v => fmtD(num(v), lang)).join('/') : tx('blank') + ' ' + fmtD(blankD(p), lang))
       );
     }),
     dups = () => {

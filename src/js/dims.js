@@ -37,6 +37,16 @@ function dimVal(p, d) {
     B = V[d.b];
   return A && B ? dimVec(d.ax, [B[0] - A[0], B[1] - A[1]]) : 0;
 }
+/* размер для показа (решение 48): складывается из сторон без остатка (вдоль сторон, гибы 90°) — точно, как стороны
+   (416,66, а не 416,7 рядом с «416,66»); наклонный — бесконечная дробь, округляется до 0,1 мм, как и раньше.
+   Допуск — на погрешность синусов и зазор загиба 1e-9 в vtx */
+function dimShown(p, d) {
+  const v = dimVal(p, d),
+    segs = p.segs.slice(d.a, d.b),
+    k = Math.min(6, Math.max(1, ...segs.map(decN))),
+    x = [+v.toFixed(k), sumD(segs)].find(y => Math.abs(y - v) < 5e-8);
+  return x === undefined ? Math.round(v * 10) / 10 : x;
+}
 // сторона j, при которой размер d станет T (без округления); из двух решений — ближе к текущей длине; null — нельзя
 function sideRaw(p, d, j, T) {
   const G = geom(p, 1e-9).G,

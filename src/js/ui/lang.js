@@ -23,7 +23,7 @@ function applyLang() {
     .querySelectorAll('.lang button')
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
   const th = $('#ithk');
-  [...th.options].forEach(o => (o.textContent = `${fmt(num(o.value), 1)} ${t('mm')}`));
+  [...th.options].forEach(o => (o.textContent = `${fmtD(num(o.value))} ${t('mm')}`));
   // материалы: подсказки и поле — на языке экрана (в позиции хранится ключ)
   $('#mats').innerHTML = Object.keys(MATS)
     .map(k => `<option value="${esc(MATS[k][S.lang])}">`)

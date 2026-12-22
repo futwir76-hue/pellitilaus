@@ -1016,9 +1016,27 @@ const valShort = (v, n = 20) => {
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? v[k] : m));
 const fmt = (n, dec = 0, lang = S.lang) =>
   Number(n || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-const fmtD = (n, lang) => fmt(n, n % 1 ? 1 : 0, lang);
-// длина в мм без разделителя тысяч: «2100», а не «2 100» — чтобы не читалось как «2 шт по 100»
-const mmL = v => String(Math.round(num(v)));
+/* Производственные числа (решение 48): человек видит то же значение, по которому посчитано. fmt — только для
+   справочных итогов (м², кг, €, %, пог. м).
+   fmtD — сохранённое значение (сторона, угол, толщина, развёртка): все его знаки, без лишних нулей, разделитель языка;
+   mmL — то же без разделителя тысяч, для длин: «2100», а не «2 100» — чтобы не читалось как «2 шт по 100»;
+   sumD — сумма для показа (развёртка, гиб от края): знаков после запятой не больше, чем у слагаемых, поэтому хвоста
+   двоичной арифметики (1249,9799999999998) нет, а значащие цифры на месте. Расчёт этими функциями не пользуется */
+const fmtD = (n, lang = S.lang) =>
+  Number(n || 0).toLocaleString(LOCALE[lang] || 'fi-FI', { maximumFractionDigits: 20 });
+const mmL = (v, lang = S.lang) =>
+  num(v).toLocaleString(LOCALE[lang] || 'fi-FI', { useGrouping: false, maximumFractionDigits: 20 });
+// знаков после запятой в кратчайшей записи числа: 416.66 → 2, 1e-7 → 7
+const decN = v => {
+  const m = /(?:\.(\d+))?(?:e([-+]\d+))?$/.exec(String(num(v)));
+  return Math.max(0, (m[1] || '').length - (+m[2] || 0));
+};
+const sumD = list => {
+  const l = list.map(v => num(v)).filter(Boolean);
+  if (l.length < 2) return l[0] || 0;
+  const s = l.reduce((a, v) => a + v, 0);
+  return +(+s.toFixed(Math.min(20, Math.max(...l.map(decN))))).toPrecision(15);
+};
 // ==== js/i18n/ru.js ====
 /* Русский (ru): интерфейс UI_RU, лист заказа SH_RU, названия встроенных шаблонов NAMES_RU.
    Новая строка интерфейса добавляется во все три языка; проверка — node dev/test_calc.js. */
@@ -3455,7 +3473,7 @@ function svgProfile(p, W, H, o) {
             arrow(P2, P1);
           lines.push([P1, P2]);
         }
-        const str = fmtD(Math.round(dimVal(p, d) * 10) / 10, lg),
+        const str = fmtD(dimShown(p, d), lg),
           w = tw(str),
           mx = (P1[0] + P2[0]) / 2,
           my = (P1[1] + P2[1]) / 2;
@@ -3572,6 +3590,16 @@ function dimVal(p, d) {
     A = V[d.a],
     B = V[d.b];
   return A && B ? dimVec(d.ax, [B[0] - A[0], B[1] - A[1]]) : 0;
+}
+/* размер для показа (решение 48): складывается из сторон без остатка (вдоль сторон, гибы 90°) — точно, как стороны
+   (416,66, а не 416,7 рядом с «416,66»); наклонный — бесконечная дробь, округляется до 0,1 мм, как и раньше.
+   Допуск — на погрешность синусов и зазор загиба 1e-9 в vtx */
+function dimShown(p, d) {
+  const v = dimVal(p, d),
+    segs = p.segs.slice(d.a, d.b),
+    k = Math.min(6, Math.max(1, ...segs.map(decN))),
+    x = [+v.toFixed(k), sumD(segs)].find(y => Math.abs(y - v) < 5e-8);
+  return x === undefined ? Math.round(v * 10) / 10 : x;
 }
 // сторона j, при которой размер d станет T (без округления); из двух решений — ближе к текущей длине; null — нельзя
 function sideRaw(p, d, j, T) {
@@ -3726,6 +3754,8 @@ function dimShift(p, f) {
 // ==== js/calc.js ====
 /* Расчёты: развёртка, гибы от края, расход листов (S.sheet), итоги заказа (S.order). Без DOM. */
 const blank = p => p.segs.reduce((a, v) => a + Math.max(0, num(v)), 0);
+// развёртка для показа (первых n сторон — расстояние до гиба): точная сумма показанных сторон; в расчёте — blank
+const blankD = (p, n = p.segs.length) => sumD(p.segs.slice(0, n).map(v => Math.max(0, num(v))));
 const angText = (p, hem, lang) =>
   p.bends
     .slice(0, p.segs.length - 1)
@@ -3735,6 +3765,7 @@ const sidesText = (p, lang) => p.segs.map(v => fmtD(num(v), lang)).join(' / ');
 /* sheet use: strips are cut along either side of the sheet, whichever gives more pieces */
 const shW = () => num(S.sheet.w, SHEET_DEF.w) || SHEET_DEF.w,
   shL = () => num(S.sheet.l, SHEET_DEF.l) || SHEET_DEF.l;
+const shT = L => `${mmL(shW(), L)}×${mmL(shL(), L)}`; // размер листа для показа
 function perSheet(b, len) {
   if (!(b > 0 && len > 0)) return 0;
   const W = shW(),
@@ -3832,16 +3863,14 @@ const shapeSheets = sh =>
    A — внутренний угол (как на чертеже) */
 function bendMarks(p) {
   const out = [];
-  let pos = 0;
   const n = p.segs.length,
     ps = p.paint < 0 ? -1 : 1;
   for (let i = 0; i < n - 1; i++) {
-    pos += Math.max(0, num(p.segs[i]));
     const b = p.bends[i];
     if (!b) continue;
     const A = Math.min(180, Math.max(0, num(b.a, 90)));
     if (A > 179.5) continue;
-    out.push({ pos, A, up: (b.d < 0 ? -1 : 1) === ps });
+    out.push({ pos: blankD(p, i + 1), A, up: (b.d < 0 ? -1 : 1) === ps });
   }
   return out;
 }
@@ -3849,7 +3878,7 @@ function bendMarks(p) {
    Подгиб 165° — тоже «гиб 15° (165°)»: шкалы 165 на станке нет. Загиб (A = 0) — «↓ загиб».
    bw — слово «гиб» на языке экрана или листа. */
 const markText = (m, hem, lang, bw) =>
-  m.A < 1 ? hem : `${bw} ${fmtD(180 - m.A, lang)}°${m.A === 90 ? '' : ` (${fmtD(m.A, lang)}°)`}`;
+  m.A < 1 ? hem : `${bw} ${fmtD(sumD([180, -m.A]), lang)}°${m.A === 90 ? '' : ` (${fmtD(m.A, lang)}°)`}`;
 const marksText = (p, hem, lang, bw) =>
   bendMarks(p)
     .map(m => `${fmtD(m.pos, lang)} ${m.up ? '↑' : '↓'} ${markText(m, hem, lang, bw)}`)
@@ -4168,6 +4197,9 @@ function nestOrder() {
   nestCache = { k: ck, v: out, its: its.slice() };
   return out;
 }
+// для показа: развёртка детали и ширина полосы (её задаёт первая деталь полосы — развёрткой или, повёрнутая, длиной)
+const pcB = p => blankD(p.it.prof),
+  stripH = st => (st.pcs[0].r ? st.pcs[0].l : pcB(st.pcs[0]));
 // номера листов списком с диапазонами: 1–3, 5
 function nosText(set) {
   const a = [...set].sort((x, y) => x - y),
@@ -4209,8 +4241,9 @@ function exclLines(ns, L) {
   shapeList().forEach(sh => sh.items.forEach(e => SN.set(e.i, sh.no)));
   return ns.excl.map(r => {
     const it = r.it,
+      bT = fmtD(blankD(it.prof), L),
       q = `${qtyR(r.q, L)}${r.n > 1 ? ` × ${s.partsN(r.n)}` : ''}`;
-    return `${r.lb} — ${s.shape.toLowerCase()} ${SN.get(r.i)} · ${pname(it.prof, L) || s.profile}: ${r.pl > 0 ? `${fmtD(r.b, L)} × ${mmL(r.pl)} ${s.mm}` : `${fmtD(r.b, L)} ${s.mm} × —`}, ${q}${r.placed ? ': ' + cutPartsText(r, L) : ''} — ${s[whyKey(r.why)]}`;
+    return `${r.lb} — ${s.shape.toLowerCase()} ${SN.get(r.i)} · ${pname(it.prof, L) || s.profile}: ${r.pl > 0 ? `${bT} × ${mmL(r.pl, L)} ${s.mm}` : `${bT} ${s.mm} × —`}, ${q}${r.placed ? ': ' + cutPartsText(r, L) : ''} — ${s[whyKey(r.why)]}`;
   });
 }
 // ==== js/sheetlay.js ====
@@ -4304,9 +4337,10 @@ function layPara(p, w, mw, f, base = '', bsep = '') {
   const out = [];
   let cur = base,
     gap = bsep;
-  for (const t of p.split(/(\s+)/)) {
+  // неразрывный пробел (разделитель тысяч в «2 500») — не место переноса: число не рвётся на «2» и «500»
+  for (const [i, t] of p.split(/([^\S\u00a0\u202f]+)/).entries()) {
     if (t === '') continue;
-    if (/^\s/.test(t)) {
+    if (i % 2) {
       gap += t;
       continue;
     }
@@ -4626,7 +4660,7 @@ function layShapes(P, tiles, mw) {
   }
   close();
 }
-/* Сводка (вариант Б): колонки cols [[заголовок, ширина]], все ячейки переносятся; примечание — строками «Huom.: …» под
+/* Сводка (вариант Б): колонки cols [[заголовок, ширина, num]], все ячейки переносятся; примечание — строками «Huom.: …» под
    своей позицией от второй колонки до правого поля; позиция с примечанием не рвётся, если помещается на странице;
    продолжение — с меткой «A1V (muoto 1) – jatkuu» (r.cont); заголовок группы — вместе со следующей строкой. На каждой
    странице сводки — название раздела и строка заголовков колонок. */
@@ -4646,12 +4680,25 @@ function laySum(sm, mw) {
         const ls = layWrap(r.head, W - 2 * M - 2 * pad, mw, LAYF.gh);
         return { k: 'shead', d: { ls }, top: 0, ctop: 0, hs: ls.map(() => 26), bot: 8, next: true };
       }
+      // число (колонка num) не рвётся на строки: не помещается — шрифт меньше, до 9 px (решение 48)
       const cells = wrapCells(r.cells, LAYF.td),
+        fs = r.cells.map((v, i) => {
+          const w = sm.cols[i][1] - 2 * pad;
+          if (!sm.cols[i][2] || cells[i].length < 2) return LAYF.td;
+          for (let z = 18; z >= 9; z--) {
+            const f = LAYF.td.replace('19px', z + 'px');
+            if (mw(f, v) <= w) {
+              cells[i] = [v];
+              return f;
+            }
+          }
+          return LAYF.td;
+        }),
         n = Math.max(...cells.map(l => l.length)),
         note = r.note ? layWrap(r.note, W - 2 * M - ni - 2 * pad, mw, LAYF.td) : [];
       return {
         k: 'srow',
-        d: { cells, n, note, xs, nx: M + ni + pad, cont: r.cont },
+        d: { cells, fs, n, note, xs, nx: M + ni + pad, cont: r.cont },
         top: 0,
         ctop: 26,
         hs: Array(n + note.length).fill(24),
@@ -5666,7 +5713,7 @@ function tplLabels(lib, lang = S.lang) {
       return (
         base +
         ' · ' +
-        (segs.length <= 4 ? segs.map(v => fmtD(num(v), lang)).join('/') : tx('blank') + ' ' + fmtD(blank(p), lang))
+        (segs.length <= 4 ? segs.map(v => fmtD(num(v), lang)).join('/') : tx('blank') + ' ' + fmtD(blankD(p), lang))
       );
     }),
     dups = () => {
@@ -5756,7 +5803,7 @@ function applyLang() {
     .querySelectorAll('.lang button')
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
   const th = $('#ithk');
-  [...th.options].forEach(o => (o.textContent = `${fmt(num(o.value), 1)} ${t('mm')}`));
+  [...th.options].forEach(o => (o.textContent = `${fmtD(num(o.value))} ${t('mm')}`));
   // материалы: подсказки и поле — на языке экрана (в позиции хранится ключ)
   $('#mats').innerHTML = Object.keys(MATS)
     .map(k => `<option value="${esc(MATS[k][S.lang])}">`)
@@ -5861,9 +5908,9 @@ function renderRead() {
     m2 = (b * L) / 1e6,
     n = b > 0 ? Math.max(Math.floor(W / b), Math.floor(Lg / b)) : 0,
     per = perSheet(b, L);
-  $('#rBlank').textContent = fmtD(b);
+  $('#rBlank').textContent = fmtD(blankD(S.prof));
   $('#rInfo').textContent = t('bendsN', { n: Math.max(0, S.prof.segs.length - 1) });
-  $('#rCoil').textContent = t('fromSheet', { w: W, l: Lg });
+  $('#rCoil').textContent = t('fromSheet', { w: mmL(W), l: mmL(Lg) });
   const st = $('#rStrips'),
     wt = $('#rWaste');
   if (!(b > 0)) {
@@ -5891,12 +5938,12 @@ function renderRead() {
       wt.textContent =
         t('jointV', { o: mmL(sp.ov) }) +
         ' · ' +
-        t('sheetsFor', { q: fmt(q * sp.n), s: pp > 0 ? sheetsWord(Math.ceil((q * sp.n) / pp), S.lang) : '—' });
+        t('sheetsFor', { q: qtyT(qSum([q * sp.n])), s: pp > 0 ? sheetsWord(Math.ceil((q * sp.n) / pp), S.lang) : '—' });
     }
   } else {
     st.className = '';
     st.textContent = t('perSheetV', { n: per });
-    wt.textContent = t('sheetsFor', { q: fmt(q), s: sheetsWord(Math.ceil(q / per), S.lang) });
+    wt.textContent = t('sheetsFor', { q: qtyT(q), s: sheetsWord(Math.ceil(q / per), S.lang) });
   }
   $('#rMarks').textContent = marksText(S.prof, t('hem'), S.lang, t('bendW'))
     .split('  ·  ')
@@ -6153,7 +6200,7 @@ function renderEnds() {
 /* габаритные размеры (панель «Размеры») */
 const DSYM = { h: '↔', v: '↕', d: '↗' },
   DKEY = { h: 'dimH', v: 'dimV', d: 'dimD' };
-const dimShow = d => String(Math.round(dimVal(S.prof, d) * 10) / 10);
+const dimShow = d => String(dimShown(S.prof, d));
 function renderDims() {
   const ds = S.prof.dims || [];
   $('#dims').innerHTML = ds
@@ -6546,7 +6593,7 @@ function rowSub(x, i, c) {
     wr: !!warn,
     html: warn
       ? `<span class="warnt">${esc(warn)}</span>`
-      : esc([x.color || t('noColor'), t('blankS', { b: fmtD(c.b) })].join(' · ')),
+      : esc([x.color || t('noColor'), t('blankS', { b: fmtD(blankD(x.prof)) })].join(' · ')),
   };
 }
 /* после ручного ввода «шт» или смены листа список не перерисовывается (фокус и курсор в поле остаются),
@@ -6570,7 +6617,7 @@ function rowHtml(x, i) {
     q = num(x.qty),
     sb = rowSub(x, i, c);
   const per =
-    esc(t('fromSheet', { w: shW(), l: shL() })) +
+    esc(t('fromSheet', { w: mmL(shW()), l: mmL(shL()) })) +
     ': <b>' +
     esc(t('perSheetV', { n: c.per })) +
     '</b> → <b>' +
@@ -6580,7 +6627,7 @@ function rowHtml(x, i) {
     ? `<div class="oex"><div class="tools4"><span class="qty"><button class="btn" data-act="qStep" data-i="${i}" data-d="-1" aria-label="${esc(t('qtyLess'))}">−</button><input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria', { n: i + 1 }))}"><button class="btn" data-act="qStep" data-i="${i}" data-d="1" aria-label="${esc(t('qtyMore'))}">+</button></span>
     <button class="btn" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn" data-act="rm" data-i="${i}" aria-label="${esc(t('del'))}">🗑</button></div>
     <p class="meta">${esc(sidesText(x.prof, S.lang))} ${mm} · ${esc(angText(x.prof, t('hem'), S.lang))}</p>
-    <p class="meta">${esc(t('blank'))} <b>${fmtD(c.b)} ${mm}</b>${x.mat ? ' · ' + esc(matName(x.mat)) : ''} · ${esc(x.color || t('noColor'))} · ${fmt(num(x.t, 0.5), 1)} ${mm}${x.note ? ' · ' + esc(x.note) : ''}</p>
+    <p class="meta">${esc(t('blank'))} <b>${fmtD(blankD(x.prof))} ${mm}</b>${x.mat ? ' · ' + esc(matName(x.mat)) : ''} · ${esc(x.color || t('noColor'))} · ${fmtD(num(x.t, 0.5))} ${mm}${x.note ? ' · ' + esc(x.note) : ''}</p>
     ${c.noLen || c.tooLong ? '' : `<p class="meta">${c.n > 1 ? `<b>${esc(t('splitV', { n: c.n, l: mmL(c.pl) }))}</b> · ${esc(t('jointV', { o: mmL(c.ov) }))}${lb ? ' · ' + esc(partLabels(x, c.n)) : ''}<br>` : ''}${per}</p>`}</div>`
     : '';
   return `<article class="orow${op ? ' on' : ''}"><button class="ohit" data-act="oRow" data-i="${i}" aria-expanded="${op}"><span class="thumb">${svgProfile(x.prof, 96, 56, { ...scrSvg, labels: false, m: 5 })}</span>
@@ -6663,7 +6710,7 @@ function renderTotals() {
     `<span><b>${esc(qtyT(tt.q))}</b> ${esc(t('pcsShort'))} ·</span> <span><b>${fmt(tt.jm, 1)}</b> ${esc(t('jm'))} ·</span> <span><b>${tt.unknown ? '≥ ' : ''}${esc(sheetsWord(tt.sheets, S.lang))}</b>${wst ? ' ·' : ''}</span>${wst ? ' <span>' + esc(t('wasteS', { w: fmt(tt.waste, 0) })) + '</span>' : ''}`;
   $('#oTot>summary').setAttribute('aria-label', t('totA'));
   $('#tot').innerHTML =
-    `<div><span class="k">${esc(t('pcs'))}</span><span class="big">${esc(qtyT(tt.q))}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm, 1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2, 2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg, 0)}</span></div><div><span class="k">${esc(t('sheetsTot', { w: shW(), l: shL() }))}</span><span class="big">${tt.unknown ? '≥ ' : ''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${wst ? fmt(tt.waste, 0) + ' %' : '—'}</span></div>`;
+    `<div><span class="k">${esc(t('pcs'))}</span><span class="big">${esc(qtyT(tt.q))}</span></div><div><span class="k">${esc(t('runM'))}</span><span class="big">${fmt(tt.jm, 1)}</span></div><div><span class="k">${esc(t('blankM2'))}</span><span class="big">${fmt(tt.m2, 2)}</span></div><div><span class="k">${esc(t('weight'))}</span><span class="big">${fmt(tt.kg, 0)}</span></div><div><span class="k">${esc(t('sheetsTot', { w: mmL(shW()), l: mmL(shL()) }))}</span><span class="big">${tt.unknown ? '≥ ' : ''}${fmt(tt.sheets)}</span></div><div><span class="k">${esc(t('wasteTot'))}</span><span class="big">${wst ? fmt(tt.waste, 0) + ' %' : '—'}</span></div>`;
   const cw = $('#cutWarn');
   cw.hidden = tt.unknown !== true;
   cw.textContent = tt.unknown ? '⚠ ' + t('cutWarn', { m: ns.excl.length, n: ns.pcs - ns.placed }) : '';
@@ -8265,18 +8312,18 @@ function orderText() {
       qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
     sh.items.forEach(e => SN.set(e.it, sh.no));
     out.push(
-      `${s.shape} ${sh.no}. ${[...new Set(sh.items.map(e => pname(e.it.prof, L) || s.profile))].join(' · ')}: ${s.blank.toLowerCase()} ${fmtD(c.b, L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm} — ${qtyR(q, L, qr)}`
+      `${s.shape} ${sh.no}. ${[...new Set(sh.items.map(e => pname(e.it.prof, L) || s.profile))].join(' · ')}: ${s.blank.toLowerCase()} ${fmtD(blankD(it.prof), L)} ${s.mm}, ${matOr(it, L)}${it.color || s.noColor}, ${fmtD(num(it.t, 0.5), L)} ${s.mm} — ${qtyR(q, L, qr)}`
     );
     out.push(`   ${s.sides} ${sidesText(it.prof, L)} ${s.mm}; ${s.angles.toLowerCase()} ${angText(it.prof, s.hem, L)}`);
     out.push(`   ${s.bends}: ${marksText(it.prof, s.hem, L, s.bendW)}`);
     if (it.prof.dims)
       out.push(
-        `   ${s.dims}: ${it.prof.dims.map(d => `${DSYM[d.ax]} ${fmtD(Math.round(dimVal(it.prof, d) * 10) / 10, L)} ${s.mm} (${d.a + 1}–${d.b + 1})`).join(', ')}`
+        `   ${s.dims}: ${it.prof.dims.map(d => `${DSYM[d.ax]} ${fmtD(dimShown(it.prof, d), L)} ${s.mm} (${d.a + 1}–${d.b + 1})`).join(', ')}`
       );
     // деталь с примечанием — «*», примечание целиком — в сводке
     out.push(`   ${s.partsT}: ${sh.items.map(e => partEntry(e, L) + (e.it.note ? ' *' : '')).join('  ·  ')}`);
     if (sh.items.some(e => e.it.note)) out.push(`   ${s.noteMark}`);
-    out.push(`   ${s.sheets} ${shW()}×${shL()}: ${shapeNos(sh, ns, s)}`);
+    out.push(`   ${s.sheets} ${shT(L)}: ${shapeNos(sh, ns, s)}`);
   });
   // 2) сводка: все детали по группам
   out.push('', `== ${s.summary} ==`);
@@ -8289,11 +8336,11 @@ function orderText() {
       out.push(`== ${g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup} ==`);
     }
     out.push(
-      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)} · ${pname(it.prof, L) || s.profile}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(num(it.len))} ${s.mm}, ${qtyR(c.q, L)}, ${matOr(it, L)}${it.color || s.noColor}, ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`
+      `${lb} — ${s.shape.toLowerCase()} ${SN.get(it)} · ${pname(it.prof, L) || s.profile}${it.side ? ' · ' + s['side' + it.side] : ''}: ${s.length.toLowerCase()} ${mmL(it.len, L)} ${s.mm}, ${qtyR(c.q, L)}, ${matOr(it, L)}${it.color || s.noColor}, ${fmtD(num(it.t, 0.5), L)} ${s.mm}`
     );
     if (c.n > 1)
       out.push(
-        `   ${s.joint}: ${s.jointV(c.n, mmL(c.pl), mmL(c.ov))}${itemLabel(it) ? ' — ' + partLabels(it, c.n) : ''}`
+        `   ${s.joint}: ${s.jointV(c.n, mmL(c.pl, L), mmL(c.ov, L))}${itemLabel(it) ? ' — ' + partLabels(it, c.n) : ''}`
       );
     cg = g;
     if (it.note) out.push(`   ${s.note} ${it.note}`);
@@ -8307,7 +8354,7 @@ function orderText() {
       out.push(`${sheetHead(gr, ns, L)}`);
       sh.strips.forEach(st =>
         out.push(
-          `   ${s.strip} ${fmtD(st.h, L)}: ${st.pcs.map(p => `${p.lb} ${mmL(p.l)}${p.r ? ' ↻' : ''}`).join(', ')}`
+          `   ${s.strip} ${fmtD(stripH(st), L)}: ${st.pcs.map(p => `${p.lb} ${mmL(p.l, L)}${p.r ? ' ↻' : ''}`).join(', ')}`
         )
       );
     });
@@ -8316,7 +8363,7 @@ function orderText() {
   if (ex.length) out.push('', `== ${s.exTitle} ==`, ...ex);
   out.push(
     '',
-    `${s.total}: ${qtyT(tt.q, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}${tt.sheets && !tt.unknown ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
+    `${s.total}: ${qtyT(tt.q, L)} ${s.pcs}, ${fmt(tt.jm, 1, L)} ${s.jm}, ${fmt(tt.m2, 2, L)} ${s.m2}, ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shT(L)}${tt.sheets && !tt.unknown ? `, ${s.waste} ${fmt(tt.waste, 0, L)} %` : ''}`,
     ...(tt.unknown ? [s.cutPartial(ns.excl.length, ns.pcs - ns.placed)] : []),
     s.foot[1],
     s.att
@@ -8369,11 +8416,11 @@ function sheetHead(gr, ns, L) {
     n = gr.to - sh.no + 1,
     A = shW() * shL(),
     w = A > 0 ? Math.max(0, (1 - sh.area / A) * 100) : 0;
-  return `${s.sheetNo} ${sh.no}${n > 1 ? `–${gr.to} (${n} ${s.pcs})` : ''}/${ns.sheets.length} · ${sh.mat ? matName(sh.mat, L) + ' · ' : ''}${sh.color || s.noColor} · ${fmt(sh.t, 1, L)} ${s.mm} · ${shW()}×${shL()} · ${s.waste} ${fmt(w, 0, L)} %`;
+  return `${s.sheetNo} ${sh.no}${n > 1 ? `–${gr.to} (${n} ${s.pcs})` : ''}/${ns.sheets.length} · ${sh.mat ? matName(sh.mat, L) + ' · ' : ''}${sh.color || s.noColor} · ${fmtD(sh.t, L)} ${s.mm} · ${shT(L)} · ${s.waste} ${fmt(w, 0, L)} %`;
 }
 // деталь в списке под чертежом: метка, длина, части стыка, количество (не 1 — как сохранено, с пометкой округления)
 const partEntry = (e, L) =>
-  `${e.ref}: ${mmL(e.it.len)} ${SH[L].mm}${e.c.n > 1 ? ` (${e.c.n} × ${mmL(e.c.pl)})` : ''}${e.c.q !== 1 ? `, ${qtyR(e.c.q, L)}` : ''}`;
+  `${e.ref}: ${mmL(e.it.len, L)} ${SH[L].mm}${e.c.n > 1 ? ` (${e.c.n} × ${mmL(e.c.pl, L)})` : ''}${e.c.q !== 1 ? `, ${qtyR(e.c.q, L)}` : ''}`;
 const svgImg = src =>
   new Promise((res, rej) => {
     const i = new Image();
@@ -8395,6 +8442,13 @@ function clip(x, s, w) {
   while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1);
   return s + '…';
 }
+/* подпись схемы раскроя: ставит шрифт. Дробное число длиннее целого — чтобы оно не обрезалось и не налезало на соседнее
+   там, где целое помещалось, шрифт уменьшается до ширины w (не мельче 9 px); у целых — всегда fs, как раньше */
+function fitFont(x, s, w, wt, fs, ff, frac) {
+  x.font = `${wt} ${fs}px ${ff}`;
+  const m = frac ? x.measureText(s).width : 0;
+  if (m > w) x.font = `${wt} ${Math.max(9, Math.floor(((fs * w) / m) * 10) / 10)}px ${ff}`;
+}
 /* данные листа для раскладки (sheetlay.js, решение 46): шапка, плитки форм, сводка, раскрой — строки на языке листа */
 function sheetDoc(L, shapes, ns, tt) {
   const s = SH[L],
@@ -8409,7 +8463,7 @@ function sheetDoc(L, shapes, ns, tt) {
         [s.phone, h.phone],
         [
           s.total,
-          `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shW()}×${shL()}`,
+          `${qtyT(tt.q, L)} ${s.pcs} · ${fmt(tt.jm, 1, L)} ${s.jm} · ${fmt(tt.m2, 2, L)} ${s.m2} · ${tt.unknown ? '≥' : ''}${s.sheetsWord(tt.sheets)} ${shT(L)}`,
         ],
       ],
       warn: tt.unknown ? s.cutPartial(ns.excl.length, ns.pcs - ns.placed) : '',
@@ -8462,12 +8516,12 @@ function sumDoc(L, shapes) {
         lb,
         String(SN.get(i)),
         pname(it.prof, L) || s.profile,
-        mmL(num(it.len)),
-        c.n > 1 ? `${c.n} × ${mmL(c.pl)} · ${s.ovShort} ${mmL(c.ov)}` : '—',
+        mmL(it.len, L),
+        c.n > 1 ? `${c.n} × ${mmL(c.pl, L)} · ${s.ovShort} ${mmL(c.ov, L)}` : '—',
         qtyT(c.q, L) + (r === c.q ? '' : ` (${s.qRound(r)})`),
         it.mat ? matName(it.mat, L) : '—',
         it.color || '—',
-        fmt(num(it.t, 0.5), 1, L),
+        fmtD(num(it.t, 0.5), L),
       ],
       note: it.note ? `${s.note}: ${it.note}` : '',
       cont: `${lb} (${s.shape.toLowerCase()} ${SN.get(i)}) – ${s.cont}`,
@@ -8479,12 +8533,12 @@ function sumDoc(L, shapes) {
       [s.colLabel, 112],
       [s.shape, 80],
       [s.colName, 196],
-      [`${s.length}, ${s.mm}`, 96],
+      [`${s.length}, ${s.mm}`, 96, true],
       [s.joint, 176],
       [s.pcs, 112],
       [s.mat, 136],
       [s.color, 132],
-      [s.mm, 60],
+      [s.mm, 60, true],
     ],
     rows,
   };
@@ -8509,20 +8563,20 @@ function shapeTile(sh, ns, L) {
     prof: it.prof,
     rows: [
       // поля служебной строки — массивом с разделителем sep: «·» внутри цвета или материала — текст человека (Codex 7.2)
-      { k: s.blank, v: [`${fmtD(c.b, L)} ${s.mm}`, qtyR(q, L, qr)], sep: '   ·   ', b: true },
+      { k: s.blank, v: [`${fmtD(blankD(it.prof), L)} ${s.mm}`, qtyR(q, L, qr)], sep: '   ·   ', b: true },
       {
         k: it.mat ? s.mat : s.color,
         v: [
           it.mat ? matName(it.mat, L) : '',
           it.color || (it.mat ? '' : '—'),
-          `${s.thick} ${fmt(num(it.t, 0.5), 1, L)} ${s.mm}`,
+          `${s.thick} ${fmtD(num(it.t, 0.5), L)} ${s.mm}`,
         ].filter(Boolean),
         sep: '   ·   ',
       },
       { k: s.sides, v: `${sidesText(it.prof, L)} ${s.mm}` },
       // гибы: marksText — только числа и слова словаря, без текста человека; поля — по его разделителю
       { k: s.bends, v: marksText(it.prof, s.hem, L, s.bendW).split('  ·  '), sep: '  ·  ', b: true },
-      { k: `${s.sheets} ${shW()}×${shL()}`, v: shapeNos(sh, ns, s) },
+      { k: `${s.sheets} ${shT(L)}`, v: shapeNos(sh, ns, s) },
       { k: s.partsT, v: sh.items.map(e => partEntry(e, L) + (e.it.note ? ' *' : '')), b: true, list: true },
     ],
     foot: star ? s.noteMark : '',
@@ -8659,7 +8713,7 @@ async function renderPages() {
       if (b.a) text(x, LAYF.cont, MUTE, d.cont, M + 6, b.y + 19);
       for (let i = b.a; i < b.b; i++) {
         const by = b.ys[i - b.a] + 24;
-        if (i < d.n) d.cells.forEach((c, j) => c[i] && text(x, LAYF.td, INK, c[i], d.xs[j] + 6, by));
+        if (i < d.n) d.cells.forEach((c, j) => c[i] && text(x, d.fs[j], INK, c[i], d.xs[j] + 6, by));
         else text(x, LAYF.td, INK, d.note[i - d.n], d.nx, by);
       }
       x.fillStyle = '#d5d8d2';
@@ -8724,14 +8778,15 @@ async function renderPages() {
         if (vert) x.rotate(-Math.PI / 2);
         x.textAlign = 'center';
         x.fillStyle = '#121518';
-        const dim = `${mmL(p.l)}×${fmtD(p.b, L)}`;
+        const dim = `${mmL(p.l, L)}×${fmtD(pcB(p), L)}`,
+          frac = p.l % 1 !== 0 || pcB(p) % 1 !== 0;
         if (two) {
           x.font = `700 ${fs}px ${FT}`;
           x.fillText(clip(x, p.lb, bw - 8), 0, -fs * 0.15);
-          x.font = `400 ${fs * 0.8}px ${FT}`;
+          fitFont(x, dim, bw - 8, 400, fs * 0.8, FT, frac);
           x.fillText(clip(x, dim, bw - 8), 0, fs * 0.95);
         } else {
-          x.font = `700 ${fs}px ${FT}`;
+          fitFont(x, `${p.lb}  ${dim}`, bw - 8, 700, fs, FT, frac);
           x.fillText(clip(x, `${p.lb}  ${dim}`, bw - 8), 0, fs * 0.35);
         }
         x.restore();
@@ -8742,13 +8797,14 @@ async function renderPages() {
       x.lineWidth = 2.5;
       x.strokeRect(sx, sy, sw, sh2);
       x.fillStyle = '#3b4146';
-      x.font = `600 17px ${FT}`;
+      const hT = fmtD(stripH(st), L);
+      fitFont(x, hT, sh.dir === 'L' ? 68 : sw - 4, 600, 17, FT, stripH(st) % 1 !== 0);
       if (sh.dir === 'L') {
         x.textAlign = 'left';
-        if (sh2 >= 14) x.fillText(fmtD(st.h, L), ox + A * k + 8, sy + sh2 / 2 + 6);
+        if (sh2 >= 14) x.fillText(hT, ox + A * k + 8, sy + sh2 / 2 + 6);
       } else {
         x.textAlign = 'center';
-        if (sw >= 30) x.fillText(fmtD(st.h, L), sx + sw / 2, oy + B * k + 22);
+        if (sw >= 30) x.fillText(hT, sx + sw / 2, oy + B * k + 22);
       }
       x.textAlign = 'left';
     });
@@ -9162,7 +9218,7 @@ function renderBar() {
     h =
       `<b>${S.editId ? '✎ ' : ''}${esc(pname(S.prof) || t('untitled'))}</b>` +
       (L > 0
-        ? ` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(fmt(Math.max(1, num(it.qty, 1))))}`
+        ? ` · ${esc(mmL(L))} ${esc(t('mm'))} × ${esc(qtyT(Math.max(1, num(it.qty, 1))))}`
         : `<br>${esc(t('barNoLen'))}`) +
       (tg ? ` · → ${esc(tg)}` : '');
   } else if (v === 'order') h = barOrderHtml();
@@ -10262,7 +10318,7 @@ Object.assign(A, {
 function barDrawHtml() {
   const p = SK.prof;
   return p
-    ? `<b>${esc(t('skSidesN', { n: p.segs.length }))}</b> · ${esc(t('blankW'))} ${esc(fmtD(blank(p)))} ${esc(t('mm'))}`
+    ? `<b>${esc(t('skSidesN', { n: p.segs.length }))}</b> · ${esc(t('blankW'))} ${esc(fmtD(blankD(p)))} ${esc(t('mm'))}`
     : `<b>${esc(t('skEmpty'))}</b><br>${esc(t('skEmptyH'))}`;
 }
 // ==== js/ui/angles.js ====

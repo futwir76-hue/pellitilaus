@@ -66,9 +66,9 @@ function renderRead() {
     m2 = (b * L) / 1e6,
     n = b > 0 ? Math.max(Math.floor(W / b), Math.floor(Lg / b)) : 0,
     per = perSheet(b, L);
-  $('#rBlank').textContent = fmtD(b);
+  $('#rBlank').textContent = fmtD(blankD(S.prof));
   $('#rInfo').textContent = t('bendsN', { n: Math.max(0, S.prof.segs.length - 1) });
-  $('#rCoil').textContent = t('fromSheet', { w: W, l: Lg });
+  $('#rCoil').textContent = t('fromSheet', { w: mmL(W), l: mmL(Lg) });
   const st = $('#rStrips'),
     wt = $('#rWaste');
   if (!(b > 0)) {
@@ -96,12 +96,12 @@ function renderRead() {
       wt.textContent =
         t('jointV', { o: mmL(sp.ov) }) +
         ' · ' +
-        t('sheetsFor', { q: fmt(q * sp.n), s: pp > 0 ? sheetsWord(Math.ceil((q * sp.n) / pp), S.lang) : '—' });
+        t('sheetsFor', { q: qtyT(qSum([q * sp.n])), s: pp > 0 ? sheetsWord(Math.ceil((q * sp.n) / pp), S.lang) : '—' });
     }
   } else {
     st.className = '';
     st.textContent = t('perSheetV', { n: per });
-    wt.textContent = t('sheetsFor', { q: fmt(q), s: sheetsWord(Math.ceil(q / per), S.lang) });
+    wt.textContent = t('sheetsFor', { q: qtyT(q), s: sheetsWord(Math.ceil(q / per), S.lang) });
   }
   $('#rMarks').textContent = marksText(S.prof, t('hem'), S.lang, t('bendW'))
     .split('  ·  ')
@@ -358,7 +358,7 @@ function renderEnds() {
 /* габаритные размеры (панель «Размеры») */
 const DSYM = { h: '↔', v: '↕', d: '↗' },
   DKEY = { h: 'dimH', v: 'dimV', d: 'dimD' };
-const dimShow = d => String(Math.round(dimVal(S.prof, d) * 10) / 10);
+const dimShow = d => String(dimShown(S.prof, d));
 function renderDims() {
   const ds = S.prof.dims || [];
   $('#dims').innerHTML = ds
