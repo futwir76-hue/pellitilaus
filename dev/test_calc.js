@@ -2518,6 +2518,195 @@ section('защита шаблонов (решение 46, блок 4)');
   S.lang = keepLang;
 }
 
+section('числа на документах как в расчёте (итоговый аудит шага 5: A — длина, B — толщина, C — стороны и гибы)');
+{
+  // ожидаемые строки заданы вручную, а не функциями приложения; пробелы (в том числе разделитель тысяч) убираются
+  const BUG = 'число на документе отличается от числа расчёта (аудит шага 5)';
+  const nx = (cond, name, detail) => xfail(cond, name, BUG, detail);
+  const keepLang = S.lang,
+    keepOrder = S.order,
+    keepSheet = S.sheet;
+  const ns = s => String(s).replace(/\s/g, ''),
+    LG = ['ru', 'fi', 'en'],
+    loc = (s, l) => (l === 'en' ? s.replace(/,/g, '.') : s);
+  const pr = (segs, angs, x = {}) => ({
+    key: '',
+    name: '',
+    segs,
+    bends: angs.map(a => ({ a, d: 1 })),
+    paint: 1,
+    rot: 0,
+    ...x,
+  });
+  const IT = (id, len, prof, x = {}) => ({
+    id,
+    prof,
+    len,
+    qty: 1,
+    mat: 'paint',
+    color: 'RAL 9002',
+    t: 0.5,
+    note: '',
+    ...x,
+  });
+  const ord = items => {
+    S.order = { id: 'n', createdAt: '', head: {}, groups: [], items };
+    S.sheet = { w: 1250, l: 2500 };
+  };
+  const svgTx = (p, lang, o = {}) =>
+    [...M.svgProfile(p, 600, 400, { ...M.pageSvg, fs: 14, lang, ...o }).matchAll(/<text[^>]*>([^<]*)</g)].map(m =>
+      ns(m[1])
+    );
+  S.lang = 'ru';
+
+  // C: 416,66 × 3 — стороны, развёртка, гибы, чертёж на трёх языках
+  const c3 = pr([416.66, 416.66, 416.66], [90, 90]);
+  const c3s = LG.map(l => [ns(M.sidesText(c3, l)), ns(M.marksText(c3, 'x', l, 'g'))]);
+  nx(
+    LG.every((l, i) => c3s[i][0] === loc('416,66/416,66/416,66', l)),
+    'C: стороны 416,66 / 416,66 / 416,66 на ru/fi/en',
+    c3s
+  );
+  nx(
+    LG.every((l, i) => c3s[i][1].startsWith(loc('416,66', l)) && c3s[i][1].includes('·' + loc('833,32', l))),
+    'C: гибы от края 416,66 и 833,32 на ru/fi/en',
+    c3s
+  );
+  nx(
+    LG.every(l => svgTx(c3, l).filter(s => s === loc('416,66', l)).length === 3),
+    'C: на чертеже три подписи 416,66',
+    svgTx(c3, 'ru')
+  );
+  ok(
+    near(M.blank(c3), 1249.98) && near(M.bendMarks(c3)[1].pos, 833.32),
+    'C: расчёт развёртки и гибов — 1249,98 и 833,32'
+  );
+  // габарит, который складывается из сторон без остатка, — как сторона; наискось — до 0,1 мм, как раньше
+  nx(
+    svgTx({ ...c3, dims: [{ a: 0, b: 1, ax: 'h' }] }, 'ru').filter(s => s === '416,66').length === 4,
+    'C: габарит вдоль стороны 416,66 — тоже 416,66',
+    svgTx({ ...c3, dims: [{ a: 0, b: 1, ax: 'h' }] }, 'ru')
+  );
+  ok(
+    svgTx(pr([50, 50], [135], { dims: [{ a: 0, b: 2, ax: 'h' }] }), 'ru').includes('85,4'),
+    'габарит с наклонной стороной (85,3553…) — до 0,1 мм, как раньше',
+    svgTx(pr([50, 50], [135], { dims: [{ a: 0, b: 2, ax: 'h' }] }), 'ru')
+  );
+
+  // углы: дробный угол не округляется ни на чертеже, ни в гибах
+  const a2 = pr([50, 50], [92.55]);
+  nx(
+    ns(M.angText(a2, 'x', 'ru')) === '92,55°' &&
+      ns(M.marksText(a2, 'x', 'ru', 'g')).endsWith('g87,45°(92,55°)') &&
+      svgTx(a2, 'ru').includes('92,55°'),
+    'угол 92,55° — на чертеже, в углах и гибах (87,45°)',
+    [M.angText(a2, 'x', 'ru'), M.marksText(a2, 'x', 'ru', 'g')]
+  );
+  const a1 = pr([50, 50], [92.5]);
+  ok(
+    ns(M.angText(a1, 'x', 'ru')) === '92,5°' && ns(M.marksText(a1, 'x', 'ru', 'g')).endsWith('g87,5°(92,5°)'),
+    'угол 92,5° — 92,5° и гиб 87,5°'
+  );
+
+  // A: перечень исключённых — длина и развёртка
+  ord([IT('x', 416.6, pr([2800], []))]);
+  const ex = LG.map(l => ns(M.exclLines(M.nestOrder(), l)[0]));
+  nx(
+    ex[0].includes('2800×416,6мм') && ex[1].includes('2800×416,6mm') && ex[2].includes('2,800×416.6mm'),
+    'A: перечень исключённых — 2800 × 416,6 мм на ru/fi/en',
+    ex
+  );
+  // A: расчёт — шесть деталей 416,6 в одной полосе 2499,6 мм
+  ord([IT('a', 416.6, pr([30, 150, 30, 10], [90, 90, 90]), { qty: 6 })]);
+  const st = M.nestOrder().sheets[0].strips;
+  ok(
+    st.length === 1 && st[0].pcs.length === 6 && st[0].pcs.every(p => p.l === 416.6) && near(st[0].used, 2499.6),
+    'A: расчёт — 6 деталей по 416,6 мм в одной полосе (2499,6 мм)'
+  );
+  // B: 0,45 и 0,5 — разные группы раскроя и формы
+  ord([IT('p', 1000, pr([50, 50], [90]), { t: 0.45 }), IT('q', 1000, pr([50, 50], [90]))]);
+  ok(
+    M.nestOrder()
+      .sheets.map(s => s.t)
+      .join() === '0.45,0.5' && M.shapeList().length === 2,
+    'B: расчёт — 0,45 и 0,5 на разных листах и в разных формах'
+  );
+
+  // целые остаются простыми
+  const i3 = pr([50, 160, 2500], [90, 135]);
+  ok(
+    LG.every(
+      l =>
+        ns(M.sidesText(i3, l)) === (l === 'en' ? '50/160/2,500' : '50/160/2500') &&
+        ns(M.angText(i3, 'x', l)) === '90°/135°' &&
+        !/[.,]\d*0(\D|$)/.test(ns(M.marksText(i3, 'x', l, 'g')))
+    ),
+    'целые стороны и углы — без десятичных знаков и лишних нулей'
+  );
+  const z = pr(['50,0', '50.50', '50,25'], ['90,0', 90]);
+  nx(
+    ns(M.sidesText(z, 'ru')) === '50/50,5/50,25',
+    '«50,0» → 50, «50.50» → 50,5, «50,25» → 50,25',
+    M.sidesText(z, 'ru')
+  );
+
+  // двоичные хвосты: 0,1 + 0,2 и 40 сторон; развёртка — по подписи безымянного шаблона (больше 4 сторон)
+  const lbl = segs => {
+    const p = pr(
+      segs,
+      segs.slice(1).map(() => 90),
+      { id: 'l', createdAt: '' }
+    );
+    return ns(M.tplLabels([p], 'ru')[0]);
+  };
+  ok(
+    /300,3$/.test(lbl([0.1, 0.2, 100, 100, 100])),
+    '0,1 + 0,2 + 300 → 300,3 без хвоста',
+    lbl([0.1, 0.2, 100, 100, 100])
+  );
+  ok(
+    ns(M.marksText(pr([0.1, 0.2, 5], [90, 90]), 'x', 'ru', 'g')).includes('·0,3↑') ||
+      ns(M.marksText(pr([0.1, 0.2, 5], [90, 90]), 'x', 'ru', 'g')).includes('·0,3↓'),
+    'гиб на 0,1 + 0,2 → 0,3 без хвоста'
+  );
+  // случайные стороны с 0–4 знаками после запятой: напечатанные стороны складываются в напечатанные гибы и развёртку
+  let sd = 7,
+    bad = null;
+  const rnd = n => (sd = (sd * 48271) % 2147483647) % n;
+  const big = (s, k = 6) => {
+    const [a, b = ''] = s.split(',');
+    return BigInt(a + b.padEnd(k, '0'));
+  };
+  for (let k = 0; k < 400 && !bad; k++) {
+    const n = 5 + rnd(36),
+      segs = Array.from({ length: n }, () => +(rnd(3000) + '.' + String(rnd(10000)).padStart(4, '0').slice(0, rnd(5)))),
+      p = pr(
+        segs,
+        segs.slice(1).map(() => 90),
+        { id: 'l', createdAt: '' }
+      ),
+      ss = ns(M.sidesText(p, 'ru')).split('/'),
+      ms = ns(M.marksText(p, 'x', 'ru', 'g'))
+        .split('·')
+        .map(s => s.split(/[↑↓]/)[0]);
+    let sum = 0n;
+    ss.forEach((s, i) => {
+      if (big(s) !== big(String(segs[i]).replace('.', ','))) bad = bad || ['сторона', segs[i], s];
+      sum += big(s);
+      const shown = i < n - 1 ? ms[i] : lbl(segs).match(/[\d,]+$/)[0];
+      if (big(shown) !== sum) bad = bad || [i < n - 1 ? 'гиб' : 'развёртка', segs, shown];
+    });
+  }
+  nx(!bad, '400 случайных профилей: стороны, гибы от края и развёртка на бумаге складываются точно', bad);
+  // форматирование не меняет данные
+  const j0 = JSON.stringify([c3, a2, z, i3]);
+  [c3, a2, z, i3].forEach(p => [M.sidesText(p), M.marksText(p, 'x', 'ru', 'g'), M.svgProfile(p, 300, 200, M.pageSvg)]);
+  ok(JSON.stringify([c3, a2, z, i3]) === j0, 'подписи не меняют профиль');
+  S.lang = keepLang;
+  S.order = keepOrder;
+  S.sheet = keepSheet;
+}
+
 console.log(
   fails
     ? `\nОШИБОК: ${fails} (проверок пройдено: ${oks}, XFAIL: ${xfails})`
