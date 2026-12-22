@@ -19,7 +19,7 @@ function renderOHead() {
 }
 /* подстрока позиции i: причина, по которой её детали не вошли в раскрой (решение 46; частично — сколько вошло),
    и округление дробного количества; без них — цвет и заготовка. r — итог позиции по её месту в заказе, не по id */
-function rowSub(x, i, c) {
+function rowSub(x, i) {
   const r = OS.ns && OS.ns.st[i],
     q = num(x.qty),
     qr = qRnd(q);
@@ -44,7 +44,7 @@ function rowSubSync() {
       x = S.order.items[i],
       el = b.querySelector('.osub');
     if (!x || !el) continue;
-    const s = rowSub(x, i, itemCalc(x));
+    const s = rowSub(x, i);
     if (el.innerHTML !== s.html) el.innerHTML = s.html;
     el.classList.toggle('wr', s.wr);
   }
@@ -55,7 +55,7 @@ function rowHtml(x, i) {
     op = OS.open === x.id,
     mm = esc(t('mm')),
     q = num(x.qty),
-    sb = rowSub(x, i, c);
+    sb = rowSub(x, i);
   const per =
     esc(t('fromSheet', { w: mmL(shW()), l: mmL(shL()) })) +
     ': <b>' +

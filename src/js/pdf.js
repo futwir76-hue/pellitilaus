@@ -25,7 +25,6 @@ function orderText() {
   // 1) формы: одна форма — один раз, под ней все детали этой формы
   shapes.forEach(sh => {
     const it = sh.it,
-      c = sh.items[0].c,
       q = qSum(sh.items.map(e => e.c.q)),
       qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0);
     sh.items.forEach(e => SN.set(e.it, sh.no));
@@ -267,7 +266,6 @@ function sumDoc(L, shapes) {
 function shapeTile(sh, ns, L) {
   const s = SH[L],
     it = sh.it,
-    c = sh.items[0].c,
     q = qSum(sh.items.map(e => e.c.q)),
     qr = sh.items.reduce((a, e) => a + qRnd(e.c.q), 0),
     star = sh.items.some(e => e.it.note);
