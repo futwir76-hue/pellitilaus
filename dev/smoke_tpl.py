@@ -755,6 +755,31 @@ async def tpl(browser, url, check, xfail):
           f'{c0} → {c1} / {c2} / {c3}, номера {ids}, {[(p["id"], p["segs"]) for p in lib]}')
     await ctx.close()
 
+    # 7.9 две попытки «×» подряд в одной открытой панели: первая — сбой записи (сообщение видно), вторая — удачная
+    # (устаревшее сообщение убрано, сообщения об ошибке нет); кнопки, память, хранилище, перезагрузка (аудит 1cab0f9)
+    AUD4 = 'устаревшее сообщение об ошибке после удачного удаления «×»'
+    PANEL_MSG = "(document.querySelector('#bsMenu:not([hidden]) .bsmsg:not([hidden])')||{}).textContent||''"
+    for L in LANGS:
+        ctx, page = await page_with(data(lib=PL, lang=L))
+        c1 = await del_tap(page, 0, True)
+        m1 = await page.evaluate(PANEL_MSG)
+        c2 = await del_tap(page, 0, False)
+        m2 = await page.evaluate(PANEL_MSG)
+        await page.wait_for_timeout(1500)
+        m3 = await page.evaluate(PANEL_MSG)
+        bar = await shown(page, '#storeBar')
+        stored = await lib_of(page)
+        await page.reload()
+        await page.wait_for_timeout(700)
+        c3 = await chips(page)
+        lib = await lib_of(page)
+        await ctx.close()
+        xfail(c1 == ['Pielilista', 'Nurkkalista'] and m1 and c2 == ['Nurkkalista'] and not m2 and not m3 and not bar
+              and stored == [PL[1]] and c3 == ['Nurkkalista'] and lib == [PL[1]], bool(m1) and m2 == m1,
+              f'шаблоны {L}: «×» — сбой записи, затем удачно в той же панели: сообщение об ошибке было и убрано, удалён'
+              f' выбранный, хранилище и перезагрузка — одна запись', AUD4,
+              f'{c1} {m1!r} → {c2} {m2!r} / {m3!r}, полоса {bar}, после перезагрузки {c3}')
+
     check(not errors, 'шаблоны: нет ошибок в консоли', '; '.join(errors)[:300])
 
 
