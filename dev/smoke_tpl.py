@@ -774,10 +774,11 @@ async def tpl(browser, url, check, xfail):
         c3 = await chips(page)
         lib = await lib_of(page)
         await ctx.close()
-        xfail(c1 == ['Pielilista', 'Nurkkalista'] and m1 and c2 == ['Nurkkalista'] and not m2 and not m3 and not bar
-              and stored == [PL[1]] and c3 == ['Nurkkalista'] and lib == [PL[1]], bool(m1) and m2 == m1,
+        # до исправления — xfail(…, AUD4, …) (коммит с проверками XFAIL)
+        check(c1 == ['Pielilista', 'Nurkkalista'] and m1 and c2 == ['Nurkkalista'] and not m2 and not m3 and not bar
+              and stored == [PL[1]] and c3 == ['Nurkkalista'] and lib == [PL[1]],
               f'шаблоны {L}: «×» — сбой записи, затем удачно в той же панели: сообщение об ошибке было и убрано, удалён'
-              f' выбранный, хранилище и перезагрузка — одна запись', AUD4,
+              f' выбранный, хранилище и перезагрузка — одна запись',
               f'{c1} {m1!r} → {c2} {m2!r} / {m3!r}, полоса {bar}, после перезагрузки {c3}')
 
     check(not errors, 'шаблоны: нет ошибок в консоли', '; '.join(errors)[:300])

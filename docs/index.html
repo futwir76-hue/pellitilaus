@@ -7490,6 +7490,7 @@ const A = {
     const lib = S.lib.filter((p, k) => k !== i);
     if (!persist({ lib })) return toast(t('delNoSave'));
     S.lib = lib;
+    if (BS.el) bsMsgOff(BS.el); // прежнее сообщение о сбое в открытой панели устарело
     renderChips();
   },
   // своё название без совпадений — сразу одной записью, без панели (решение 46); иначе — панель
