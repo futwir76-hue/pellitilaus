@@ -57,6 +57,8 @@
 - Новые модули без DOM: `sheetlay.js` (раскладка листа), `tpl.js` (правила шаблонов).
 - Новые смоуки в общем прогоне: `smoke_cut.py`, `smoke_pdf.py`, `smoke_names.py`, `smoke_tpl.py`, `smoke_num.py`,
   `smoke_thk.py`.
+- Шаг 6, блок 1 (решение 51): `ui/actions.js` разделён на `ui/fields.js`, `ui/panels.js`, `ui/tplsave.js` и остаток — переносом, код и
+  поведение прежние.
 
 ## 2.1.5 — 2026-12-17
 

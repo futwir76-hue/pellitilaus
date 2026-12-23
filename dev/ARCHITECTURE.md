@@ -4,7 +4,7 @@
 
 - `src/index.html` — только разметка (`<head>`, вкладки) и три метки: `/*FONTS*/`, `/*CSS*/`, `/*JS*/`;
 - `src/css/app.css` — все стили;
-- `src/js/**` — скрипт, 29 модулей.
+- `src/js/**` — скрипт, 32 модуля.
 
 `build.py` подставляет шрифты, стили и модули по списку `JS` (порядок задан там явно), вставляет jsPDF перед скриптом,
 ставит `__VERSION__` и `__PREV__`. Все модули идут подряд в **одном** блоке `{ … }` — это одна область видимости:
@@ -15,6 +15,8 @@
 - `const` / `let` верхнего уровня должны быть объявлены раньше, чем их используют **при загрузке** (порядок в `JS`).
   Внутри функций порядок не важен: к моменту вызова всё уже объявлено. `function` видны во всём блоке.
 - Имена общие для всех модулей — новое имя проверить поиском, чтобы не совпало.
+- `ui/fields.js`, `ui/panels.js`, `ui/tplsave.js`, `ui/actions.js` — последовательные куски одного прежнего файла и стоят в `JS` подряд
+  в этом порядке: от него зависит порядок обработчиков на `document`. `A` дополняют `ui/groups.js`, `files.js`, `ui/sketch.js` — они позже.
 - Новый модуль — файл в `src/js/` и строка в `JS` в `build.py` (иначе сборка остановится с ошибкой).
 - Модули без DOM (до `tpl.js` включительно) не трогают `document` / `window` при загрузке и в своих функциях
   (кроме `$` в `util.js`, `Store` — `localStorage`) — их загружает `dev/test_calc.js` в Node.
@@ -44,7 +46,10 @@
 | `ui/editor.js` | вкладка «Профиль»: `PS` (панель, выбранная сторона или край), `mainRange`, `edgeAt`, `drawMain`, `renderRead`, `renderChips`, цепочка `renderChain` и карточка `renderCard`, `renderEditor`, `renderItem`, размеры `renderDims`, заглушка торцов `renderEnds`, отмена `push` |
 | `ui/order.js` | вкладка «Заказ»: `HEAD`, `OS` (раскрытая позиция), строка `rowHtml`, причина вне раскроя и округление `rowSub` / `rowSubSync`, `renderOrder`, `renderTotals` (и предупреждение `#cutWarn`), «⋯» (`oMoreHtml`, `opPickHtml`), поля заказа и цены, `barOrderHtml` |
 | `ui/sheet.js` | вкладка «Лист заказа»: `LS` (число страниц), `renderLsTop`, превью `renderSheet` (при недопустимых значениях — причины вместо страниц), страница во весь экран (`pgOpen`), `barSheetHtml` |
-| `ui/actions.js` | действия `A.*` (по `data-act`, один обработчик кликов), нижние панели `BS` / `openBs` / `closeBs` / `menuHtml`, края `edgeKind` / `edgeAdd` / `edgeDel`, `docGate` / `docBlock` (запрет документа), `warnFirst` (предупреждение перед файлом), сохранение в шаблоны `tsOpen` / `tsCheck` / `tsCommit`, удаление `A.libDel`, `newOrder` / `realOrder` (пример → настоящий заказ), `storeBar` / `storeReset` (полоса хранилища, «Начать заново»), `toast` (при открытой панели — строка `.bsmsg` под её заголовком, `bsKeep` держит поля на месте), `status`, `fieldErr`; поля с автосохранением `liveIn` / `liveOut` (2.1.5) и `liveStop` — отказ «Добавить», если неверное значение вернуло к прежнему это же нажатие |
+| `ui/fields.js` | поля ввода (шаг 6, решение 51): ошибка у поля `fieldErr`; автосохранение `F0`, `liveIn` / `liveOut` / `liveReset` (2.1.5) и `liveRev` / `liveStop` — отказ «Добавить», если неверное значение вернуло к прежнему это же нажатие; `profWorse` |
+| `ui/panels.js` | `toast` (при открытой панели — строка `.bsmsg` под её заголовком, `bsKeep` держит поля на месте), нижние панели `BS` / `openBs` / `closeBs` / `menuHtml`, Esc, `warnFirst` (предупреждение перед файлом), `docGate` / `docBlock` (запрет документа). Здесь же объявлены `clearArm`, `clearT`, `pdfArm`, `pdfT` — нужны `A.clear` и `A.pdfImport`, оставлены на прежнем месте кода |
+| `ui/tplsave.js` | сохранение в шаблоны: `TS`, `tsPrep`, `tsOpen`, `tsRender`, `tsCheck`, `tsCommit`, ввод и Enter в поле названия (кнопки — `A.tsSave`, `A.tsRep`, `A.saveLib`) |
+| `ui/actions.js` | действия `A.*` (по `data-act`, один обработчик кликов), края `edgeKind` / `edgeAdd` / `edgeDel`, удаление шаблона `A.libDel`, `newOrder` / `realOrder` (пример → настоящий заказ), `status`, `storeBar` / `storeReset` (полоса хранилища, «Начать заново») |
 | `ui/groups.js` | «Куда» в панели «В заказ» (`renderTarget`, стороны V/O/Y/A `pickSide`, кнопка `renderAddBtn`), форма группы (`S.gf`, `renderGForm`: в «Профиле» — в панели «В заказ», в «Заказе» — своя нижняя панель), действия `A.gSave`, `gDel`, `gAdd`, `opCopy`; `edTgt` / `tgtKept` — «Добавить в» правленой позиции не меняли → её `g`, `o`, `side` как были |
 | `pdf.js` | `orderText`, данные для раскладки `sheetDoc` (`shapeTile`, `sumDoc`, `cutDoc`), рисование страниц A4 `renderPages`, `buildFile` (PDF/PNG), данные в PDF (`orderPayload`, base64url), «Открыть из PDF» |
 | `files.js` | имя файла, сохранить / поделиться (`saveBlob`, `shareBlob`), `exportFile`, экспорт `tplExport` и импорт шаблонов (перечень замен `TI`, `tiHtml`, `tiCommit`) |
@@ -290,7 +295,7 @@
 | `svc` — служебные | `id`, даты, неизвестные поля, разметка профиля и группы | предупреждение, создать можно (решение 44) | создаются |
 | неполный раскрой (не ошибка данных) | не помещается, сверх 5000, нельзя разделить | создаётся с «≥» и перечнем | создаётся так же |
 
-- Вывод идёт через `docGate()` (`ui/actions.js`): на `fix` — панель `docBlock()` с «К заказу», без «создать всё равно».
+- Вывод идёт через `docGate()` (`ui/panels.js`): на `fix` — панель `docBlock()` с «К заказу», без «создать всё равно».
   `renderSheet()` проверяет до рисования, `renderPages()` на `fix` бросает исключение (защита). Заказ не меняется.
 - У причины — подпись позиции как во вкладке «Заказ» и номер формы (`lb`, `sh`), значение — фрагментом (`valShort`).
 
