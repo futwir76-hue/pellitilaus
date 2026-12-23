@@ -8841,6 +8841,8 @@ async function renderPages() {
   });
   return out;
 }
+// ==== js/pdffile.js ====
+/* Файл PDF / PNG: данные заказа внутри PDF, «Открыть из PDF», сборка файла (buildFile). */
 /* the order travels inside every PDF (document keywords), so a PDF can be opened again here or imported into a database later */
 function b64urlEncode(str) {
   const bytes = new TextEncoder().encode(str);
