@@ -252,6 +252,24 @@ function selEdge(e) {
   renderChain();
   renderCard();
 }
+/* «Толщина» (решение 49): поле показывает толщину, с которой позиция сохранится. Допустимая не из списка (0,45 из
+   старого PDF) — один временный вариант на своём месте по порядку; стала другой — он убирается. S.item не меняется.
+   Вне пределов, а при правке и не число («0.45abc» — останется как есть) — вариантом не становится, поле пустое */
+function renderThk() {
+  const el = $('#ithk'),
+    raw = S.item.t,
+    v = num(raw, T_DEF),
+    ok = v >= LIM.t0 && v <= LIM.t1 && !(S.editId && typeof raw === 'string' && isNaN(strictNum(raw)));
+  [...el.options].forEach(o => o.dataset.tmp && !(ok && num(o.value) === v) && o.remove());
+  if (ok && ![...el.options].some(o => num(o.value) === v)) {
+    const o = document.createElement('option');
+    o.value = String(v);
+    o.dataset.tmp = '1';
+    el.insertBefore(o, [...el.options].find(x => num(x.value) > v) || null);
+  }
+  [...el.options].forEach(o => (o.textContent = `${fmtD(num(o.value))} ${t('mm')}`));
+  el.value = String(v); // нет такого варианта — ничего не выбрано: браузер не подставит первый
+}
 function renderItem() {
   const it = S.item;
   $('#shW').value = S.sheet.w;
@@ -262,7 +280,7 @@ function renderItem() {
   $('#iqty').value = it.qty;
   $('#icol').value = it.color;
   if (document.activeElement !== $('#imat')) $('#imat').value = matName(it.mat);
-  $('#ithk').value = String(num(it.t, 0.5));
+  renderThk();
   $('#inote').value = it.note || '';
   $('#iparts').value = String(num(it.parts) >= 2 ? num(it.parts) : '');
 }
@@ -659,6 +677,7 @@ for (const id in itemKeys) {
     const o = o0();
     S.item[k] = liveIn(el, S.item[k], ok(el.value, o)) ? itemVal(id, el.value) : o;
     el.closest('label').classList.remove('err');
+    if (id === 'ithk') renderThk(); // выбрана другая — временный вариант убрать
     renderRead();
     persist();
   });

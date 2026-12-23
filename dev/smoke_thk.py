@@ -41,12 +41,9 @@ def blank(s):
 
 
 async def thk(browser, url, check, xfail):
-    # до исправления проверки известной ошибки — XFAIL (провал ровно такой: поле пустое, обычные 8 вариантов)
-    BUG = 'поле «Толщина» пусто при значении не из списка'
-
+    # до исправления эти проверки были XFAIL (коммит с проверками)
     def fx(cond, st, name, detail=''):
-        sts = st if isinstance(st, list) else [st]
-        xfail(cond, any(blank(s) for s in sts), name, BUG, detail or st)
+        check(cond, name, detail or st)
 
     errors = []
     tmp = tempfile.mkdtemp()
@@ -324,7 +321,10 @@ async def thk(browser, url, check, xfail):
         check([x['t'] for x in await items(page)] == T, 'другая запись числа: правка примечания её не меняет')
         await ctx.close()
         # мусор в старых данных: при правке не вариант; данные прежние
-        ctx, page = await page_with(data([item('x', 1000, t='0.45abc'), item('y', 1000)]))
+        ctx, page = await page_with(data([item('x', 1000, t='0.45abc'), item('y', 1000), item('z', 1000, t=0.45)]))
+        await edit(page, 2)  # сначала правильная 0,45: её вариант не должен остаться при правке неверной
+        await panel(page)
+        await close(page)
         await edit(page, 0)
         s = await panel(page)
         check(blank(s), 'недопустимая запись «0.45abc» при правке не становится вариантом', s)
@@ -337,7 +337,7 @@ async def thk(browser, url, check, xfail):
         await page.fill('#ilen', '700')
         await save(page)
         o = await items(page)
-        fx(good(s, '0.45') and o[2]['t'] == 0.45, s, 'недопустимая запись, отмена правки: новая позиция — 0,45, и это видно', [s, o[2]['t']])
+        fx(good(s, '0.45') and o[3]['t'] == 0.45, s, 'недопустимая запись, отмена правки: новая позиция — 0,45, и это видно', [s, o[3]['t']])
         await ctx.close()
 
     # ---------- 9. повторные открытия, вкладки, язык, тема ----------
