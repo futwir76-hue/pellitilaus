@@ -6935,8 +6935,8 @@ function barSheetHtml() {
   $('#bShare').textContent = t(canShareFiles() ? 'sharePdf' : 'dlPdf');
   return `<b>${esc(t('sheetTitle'))}</b>` + (LS.pages ? ` · ${esc(t('pagesN', { n: LS.pages }))}` : '');
 }
-// ==== js/ui/actions.js ====
-/* Действия A.* по data-act (один обработчик кликов), сообщения toast / status. */
+// ==== js/ui/fields.js ====
+/* Поля ввода: ошибка у поля, живая правка (в состояние — только допустимое), возврат прежнего значения. */
 function fieldErr(id) {
   const el = $('#' + id);
   el.closest('label').classList.add('err');
@@ -7005,6 +7005,8 @@ function profWorse(q, before, msg) {
   toast(msg ? t(msg, { r: issuesText(l) }) : issuesText(l));
   return true;
 }
+// ==== js/ui/actions.js ====
+/* Сообщения toast / status, нижние панели, сохранение в шаблоны, действия A.* по data-act (один обработчик кликов). */
 let toastT = 0,
   bsFresh = null;
 /* сообщение. Открыта нижняя панель — в строке под её заголовком (2.1.5, аудит: плавающее закрывала панель): красным,

@@ -50,6 +50,7 @@ JS = [
     'js/ui/editor.js',                 # вкладка «Профиль»
     'js/ui/order.js',                  # вкладка «Заказ»
     'js/ui/sheet.js',                  # вкладка «Лист заказа»
+    'js/ui/fields.js',                 # поля ввода: ошибки, живая правка, возврат прежнего
     'js/ui/actions.js',                # кнопки data-act, toast / status
     'js/ui/groups.js',                 # группы: «Добавить в», окно группы, проёмы
     'js/pdf.js',                       # лист заказа, PDF / PNG, данные в PDF, импорт
