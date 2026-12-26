@@ -9680,7 +9680,6 @@ const skHl = () => {
 };
 // сколько сторон краёв стоит в начале (загиб или подгиб, который поместился)
 const skShiftS = () => (SK.base && (SK.hs || (SK.ns && skNekFits(SK.base, 's'))) ? 1 : 0);
-const skNekE = () => !!(SK.base && !SK.he && SK.ne && skNekFits(SK.base, 'e'));
 // привязка: направление от прошлой точки шагом 15°
 const skSnap = (q, p) => {
   const dx = p[0] - q[0],
@@ -10022,7 +10021,7 @@ function skCard() {
     bd = i < b ? p.bends[i] : null;
   SK.sel = i;
   let h = `<div class="ctop"><h3>${esc(t('side', { i: i + 1 }))}</h3><div class="nav"><button class="btn" data-act="skCPrev" aria-label="${esc(t('sPrev'))}"${i > a ? '' : ' disabled'}>‹</button><button class="btn" data-act="skCNext" aria-label="${esc(t('sNext'))}"${i < b ? '' : ' disabled'}>›</button></div></div>
-  <div class="f"><label for="skL">${esc(t('cLen'))}</label><div class="in"><input id="skL" data-sk="L" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[i])}"><span>${esc(t('mm'))}</span></div></div>`;
+  <div class="f"><label for="skL">${esc(t('cLen'))}</label><div class="in"><input id="skL" data-sk="L" data-i="${i - skShiftS()}" inputmode="decimal" autocomplete="off" value="${esc(p.segs[i])}"><span>${esc(t('mm'))}</span></div></div>`;
   if (bd) {
     const A = num(bd.a);
     h += `<div class="f"><label for="skA">${esc(t('cBend', { i: i + 1, j: i + 2 }))}</label><div class="in"><input id="skA" data-sk="A" data-i="${i}" inputmode="decimal" list="angs" autocomplete="off" value="${esc(bd.a)}" aria-label="${esc(t('angleAria', { i: i + 1, j: i + 2 }))}"><span>°</span></div></div>
@@ -10038,13 +10037,18 @@ function skPrev() {
   if (!SK.prof || !W) return;
   f.innerHTML = svgProfile(SK.prof, W, H, { ...scrSvg, fs: 12 });
 }
-// поправка из карточки по номеру стороны профиля i (с краями) → номер в основе; подгиб на краю берёт 10 мм из стороны
-function skSetLen(i, v) {
-  const bi = i - skShiftS(),
-    n = SK.base.segs.length - 1,
-    add = (bi === 0 && skShiftS() && !SK.hs ? 10 : 0) + (bi === n && skNekE() ? 10 : 0);
+// полоса подгиба, заданного на краю e (и когда он временно не помещается); нет подгиба — 0
+const skNekW = e => (!SK['h' + e] && SK['n' + e] ? (SK.el[e] != null ? SK.el[e] : EDGE.w) : 0);
+// длина из карточки: bi — номер стороны основы (без краёв: пока набирают «8» из «80», подгиб пропадает и номера сдвигаются).
+// Подгиб берёт свою полосу из крайней стороны — прибавить её, чтобы в профиле стояло введённое; короче EDGE.rest — без подгиба
+function skSetLen(bi, v) {
+  const L = rndMm(v),
+    nek = L >= EDGE.rest,
+    was = skShiftS(),
+    add = (bi === 0 ? skNekW('s') : 0) + (bi === SK.base.segs.length - 1 ? skNekW('e') : 0);
   skEdit(() => {
-    SK.ed.s[bi] = rndMm(v) + add;
+    SK.ed.s[bi] = L + (nek ? add : 0);
+    if (bi === 0 && SK.ns && !SK.hs) SK.sel += (nek ? 1 : 0) - was; // выбранной остаётся та же сторона
   });
 }
 function skSetAng(i, v) {
@@ -10253,7 +10257,7 @@ $('#skCard').addEventListener('focusout', e => {
 // (снимок SKF), поле красное; при уходе из поля — подсказка, и следующее «В профиль» / «В шаблоны» отказывает с ней
 const SKF = new WeakMap();
 // снимок всего эскиза (как для «Отменить»): по точкам правка стороны двигает и сами точки
-const skEdSnap = () => JSON.stringify(skSnap0());
+const skEdSnap = () => JSON.stringify({ ...skSnap0(), sel: SK.sel });
 function skApply(k, i, n) {
   if (k === 'EL' || k === 'EA') {
     if (k === 'EL') SK.el[SK.edge] = rndMm(n);
@@ -10303,7 +10307,7 @@ $('#skCard').addEventListener('change', e => {
   // сторона и угол — в поле значение эскиза (как в карточке «Профиля»); края — покажутся при уходе из карточки
   const i = +e.target.dataset.i;
   if (SK.prof && (k === 'L' || k === 'A')) {
-    e.target.value = k === 'L' ? SK.prof.segs[i] : SK.prof.bends[i].a;
+    e.target.value = k === 'L' ? SK.prof.segs[i + skShiftS()] : SK.prof.bends[i].a;
     e.target.classList.remove('bad');
   }
 });

@@ -4,13 +4,15 @@
 Вызывается из dev/smoke_test.py (общий итог PASS · XFAIL · FAIL); отдельно — для быстрой проверки:
 python3 build.py && python3 dev/smoke_int.py
 
-Ввод во всех полях (мм и градусы — целые, толщина — дробная), габариты с сообщением о фактических размерах, эскиз;
-старые данные: округление с уведомлением, копия исходной строки до первой записи, запрет записи без копии, повторный
-запуск, повреждённые и более новые данные не тронуты; импорт шаблонов. PDF туда и обратно — dev/smoke_num.py.
+Ввод во всех полях (мм и градусы — целые, толщина — дробная), габариты с сообщением о фактических размерах, эскиз
+(подгибы разной ширины — от набора до PDF); старые данные: округление с уведомлением, копия исходной строки до первой
+записи, запрет записи без копии, повторный запуск, повреждённые и более новые данные не тронуты; импорт шаблонов. PDF туда и обратно — dev/smoke_num.py.
 Ожидаемое задано вручную. Данные вымышленные.
 """
 import asyncio, json, os, re, sys, tempfile
 
+from smoke_num import SVGHOOK
+from smoke_pdf import HOOK, menu
 from smoke_safety import INIT, KEY, MSG, data, item, prof
 
 KEYS = "Object.keys(localStorage).filter(k=>k.startsWith('pellitilaus.v1.backup-'))"
@@ -40,9 +42,10 @@ async def whole_numbers(browser, url, check):
     errors = []
     tmp = tempfile.mkdtemp()
 
-    async def page_with(raw, flags=None, w=390):
+    async def page_with(raw, flags=None, w=390, init=(INIT,)):
         ctx = await browser.new_context(viewport={'width': w, 'height': 844}, locale='ru-RU', is_mobile=w < 600, has_touch=w < 600)
-        await ctx.add_init_script(INIT)
+        for js in init:
+            await ctx.add_init_script(js)
         page = await ctx.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
         await page.goto(url)
@@ -162,6 +165,98 @@ async def whole_numbers(browser, url, check):
         check(a == ['71', '135'] and o[0][0] == 71 and o[1] == [135], 'эскиз: 70,6 → 71 и 134,6° → 135°', [a, o])
         await ctx.close()
 
+    # ---------- эскиз: сторона рядом с подгибом любой ширины — ровно введённая ----------
+    async def sketch_nek():
+        ctx, page = await page_with(data([]), w=1280, init=(INIT.replace('window.__dl++;return', 'window.__dl++'), HOOK, SVGHOOK))  # скачивание настоящее
+
+        async def start(ends, w):
+            # две стороны под прямым углом 70 / 100, подгибы полосой w на краях ends
+            await page.evaluate("location.hash='draw'")
+            await page.wait_for_timeout(150)
+            await page.evaluate("document.querySelector('[data-act=skHelpOk]')?.click()")
+            await page.click('#skMP')
+            if await page.evaluate("document.querySelector('#skPh').hidden"):
+                await page.click('#skClr')
+            await page.evaluate("scrollTo(0,0)")
+            bx = await page.locator('#skc').bounding_box()
+            for x, y in ((60, 60), (60, 200), (220, 200)):
+                await page.mouse.click(bx['x'] + x, bx['y'] + y)
+            await side(0, '70')
+            await side(1, '100')
+            for e in ends:
+                await page.click(f'#skChain [data-act=skEdgeSel][data-e={e}]')
+                await page.click('#skCard [data-act=skEdgeSet][data-k=nek]')
+                await page.fill('#skEL', str(w))
+                await page.keyboard.press('Tab')
+
+        async def side(i, *keys):
+            # набор клавишами, как на телефоне: «8», потом «80»
+            if not await page.locator(f'#skChain [data-act=skSel][data-i="{i}"]').count():
+                return  # подгиб пропал — проверка профиля ниже это покажет
+            await page.click(f'#skChain [data-act=skSel][data-i="{i}"]')
+            await page.click('#skL')
+            await page.keyboard.press('Control+A')
+            for k in keys:
+                await (page.keyboard.press(k) if k == 'Backspace' else page.keyboard.type(k))
+            await page.keyboard.press('Tab')
+            await page.wait_for_timeout(20)
+
+        out = "(()=>{const o=skOut();return [o.segs,o.bends.map(b=>b.a),o.segs.reduce((a,b)=>a+b)]})()"
+        for w in (10, 15, 8, 25):
+            for ends in ('e', 's', 'se'):
+                await start(ends, w)
+                a, z = ([w] if 's' in ends else []), ([w] if 'e' in ends else [])
+                # полоса шире 20 мм показана в цепочке обычной стороной, номер стороны тот же
+                n = len(a)
+                if a:
+                    await side(n, '70')
+                await side(n + 1, '80')
+                got = await page.evaluate(out)
+                want = [a + [70, 80] + z, [165] * len(a) + [90] + [165] * len(z), 150 + w * len(ends)]
+                sel = await page.evaluate("document.querySelector('#skL').value")
+                check(got == want and sel == '80', f'эскиз, подгиб {w} мм ({ends}): сторона набрана 80 — в профиле 80', [got, want, sel])
+        # короче 10 мм с подгибом нельзя: подгиба нет, сторона — введённая, соседняя цела; длиннее — подгиб возвращается
+        await start('s', 15)
+        await side(1, '8')
+        a = await page.evaluate(out)
+        c = await page.evaluate("document.querySelector('#skL').value")
+        await side(0, '9', 'Backspace', '60')
+        b = await page.evaluate(out)
+        await side(1, '3', 'Backspace')
+        check(a[0] == [8, 100] and c == '8' and b[0] == [15, 60, 100] and (await page.evaluate(out))[0] == [15, 60, 100],
+              'эскиз: сторона 8 мм — без подгиба, 60 — с подгибом; стёртое поле ничего не меняет, соседняя сторона цела', [a, c, b])
+
+        # контрольный пример: эскиз → профиль → заказ → лист и PDF
+        await start('e', 15)
+        await side(1, '80')
+        await click(page, '#bTake')
+        p = (await stored(page))['prof']
+        await click(page, '#bToOrder')
+        await put(page, '#ilen', '1000')
+        await page.click('#bAdd')
+        await page.wait_for_timeout(150)
+        x = (await stored(page))['order']['items'][-1]['prof']
+        check(p['segs'] == x['segs'] == [70, 80, 15] and [b['a'] for b in x['bends']] == [90, 165], 'эскиз → профиль → заказ: 70 / 80 / 15', [p, x])
+        await page.evaluate("window.__ftReset();window.__svg=[];location.hash='sheet'")
+        await page.wait_for_function("document.querySelectorAll('#pages img').length>0", timeout=20000)
+        ft = [ns(q['s']) for q in await page.evaluate("window.__ft")]
+        sv = [[ns(q) for q in d] for d in await page.evaluate("window.__svg")]
+        tx = ns(await page.evaluate("orderText()"))
+        check('70/80/15' in tx and '165×1000' in ''.join(ft).replace('1000×165', '165×1000') and any({'70', '80', '15'} <= set(d) for d in sv),
+              'эскиз → лист заказа: чертёж 70, 80, 15, развёртка 165', [tx[:400], ft[:60], sv])
+        async with page.expect_download() as dl:
+            await menu(page, 'pdf')
+        f = os.path.join(tmp, 'nek.pdf')
+        await (await dl.value).save_as(f)
+        await ctx.close()
+        ctx, page = await page_with(data([]))
+        await page.set_input_files('#pdfFile', f)
+        await page.wait_for_timeout(900)
+        o = (await stored(page))['order']['items']
+        check(len(o) == 1 and o[0]['prof']['segs'] == [70, 80, 15] and ns(await page.evaluate("orderText()")) == tx,
+              'эскиз → PDF → «Открыть из PDF»: 70 / 80 / 15, текст заказа тот же', o)
+        await ctx.close()
+
     # ---------- старые данные ----------
     async def migrate():
         raw = old_data()
@@ -264,7 +359,7 @@ async def whole_numbers(browser, url, check):
         async with gate:
             await f()
 
-    await asyncio.gather(*(one(f) for f in (fields, nek, dims, sketch, migrate, nocopy, guarded, tpl, langs)))
+    await asyncio.gather(*(one(f) for f in (fields, nek, dims, sketch, sketch_nek, migrate, nocopy, guarded, tpl, langs)))
     check(not errors, 'целые: без ошибок страницы', errors[:3])
 
 
