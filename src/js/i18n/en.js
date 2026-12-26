@@ -133,7 +133,8 @@ const UI_EN = {
     'You can type a new value: «Adjusts» — a side (length) or an angle. With both ↔ and ↕ on the same points, both are kept — length and angle change.',
   dimPairTag: '↔ + ↕: length and angle change',
   dimSetA: 'Angle {i}–{j} → {v}°',
-  dimSetR: 'View rotation → {v}°',
+  dimSetR: 'View rotation changed',
+  dimGot: 'result {l}',
   dimFail: 'Not possible: with these angles the dimension cannot be {v} mm',
   dimSet: 'Side {i} → {v} mm',
   oldVer: 'previous version {v}',
@@ -281,6 +282,10 @@ const UI_EN = {
   storeBad: 'The saved data is damaged: the app could not open it and saves nothing so as not to erase it.',
   storeNoread: 'Could not read the saved data. So as not to erase it, changes are not saved. Close and reopen the app.',
   storeCrash: 'Error on start-up. To protect the saved data, changes are not saved. Close and reopen the app.',
+  storeNobk:
+    'Old fractional sizes are shown as whole numbers, but a copy of the previous data could not be saved — there may be no space. The previous data is intact; changes are not saved. Free up space and reopen the app.',
+  rndNote: 'Fractional sizes and angles rounded to whole mm and degrees: {n}',
+  rndBk: 'The previous data is kept as a copy on this device',
   storeStale:
     'The saved data changed while the app was open (for example, in another tab). So as not to erase it, changes are not saved. Close and reopen the app.',
   storeReset: 'Start over',

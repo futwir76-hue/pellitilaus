@@ -51,13 +51,14 @@ $('#pdfFile').addEventListener('change', async e => {
     return;
   }
   // проверка и чистка повреждённого файла не должны бросить исключение мимо отказа: любая ошибка — «PDF не открыт»
-  let order, sheet, sheetLang, item, n;
+  let order, sheet, sheetLang, item, n, rnd;
   try {
     const bad = orderFileIssues(d, m[1]);
     if (bad.length) {
       toast(bad[0].f === 'file' ? t('pdfBad') : t('pdfNo', { r: issuesText(bad) }));
       return;
     }
+    rnd = intData({ order: d.order, sheet: d.sheet }); // дробные мм и градусы — целые; сам файл не меняется
     const items = d.order.items.map(sanitizeItem),
       h = d.order.head || {},
       head = {};
@@ -98,7 +99,7 @@ $('#pdfFile').addEventListener('change', async e => {
   S.editId = null;
   renderAll();
   if (location.hash !== '#order') location.hash = 'order';
-  toast(t('pdfLoaded', { n }));
+  toast(t('pdfLoaded', { n }) + (rnd ? '. ' + t('rndNote', { n: rnd }) : ''), true, rnd ? 9000 : undefined);
 });
 async function buildFile(kind) {
   const pages = await renderPages();

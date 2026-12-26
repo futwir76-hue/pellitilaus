@@ -133,7 +133,8 @@ const UI_FI = {
     'Mitan voi kirjoittaa uudelleen: «Muuttuu» — sivu (pituus) tai kulma. Jos samoilla pisteillä on ↔ ja ↕, molemmat pysyvät — pituus ja kulma muuttuvat.',
   dimPairTag: '↔ + ↕: pituus ja kulma muuttuvat',
   dimSetA: 'Kulma {i}–{j} → {v}°',
-  dimSetR: 'Näkymän kierto → {v}°',
+  dimSetR: 'Näkymän kierto muuttui',
+  dimGot: 'tulos {l}',
   dimFail: 'Ei onnistu: näillä kulmilla mitta {v} mm ei ole mahdollinen',
   dimSet: 'Sivu {i} → {v} mm',
   oldVer: 'edellinen versio {v}',
@@ -284,6 +285,10 @@ const UI_FI = {
     'Tallennettuja tietoja ei voitu lukea. Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
   storeCrash:
     'Virhe käynnistyksessä. Tallennettujen tietojen suojaamiseksi muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
+  storeNobk:
+    'Vanhat desimaalimitat näytetään kokonaislukuina, mutta aiemmista tiedoista ei saatu kopiota — tila voi olla lopussa. Aiemmat tiedot ovat tallessa, muutoksia ei tallenneta. Vapauta tilaa ja avaa sovellus uudelleen.',
+  rndNote: 'Desimaalimitat ja -kulmat pyöristetty kokonaisiin (mm ja asteet): {n}',
+  rndBk: 'Aiemmat tiedot on kopioitu tälle laitteelle',
   storeStale:
     'Tallennetut tiedot muuttuivat sovelluksen ollessa auki (esimerkiksi toisessa välilehdessä). Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
   storeReset: 'Aloita alusta',

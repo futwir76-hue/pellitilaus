@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Смоук-тест: числа на экране и в документах — те же, что в расчёте (итоговый аудит шага 5, будущая 2.1.6; решение 48).
+"""Смоук-тест: числа на экране и в документах — те же, что в расчёте (будущая 2.1.6; решения 48 и 53).
 
 Вызывается из dev/smoke_test.py (общий итог PASS · XFAIL · FAIL); отдельно — для быстрой проверки:
 python3 build.py && python3 dev/smoke_num.py
 
-Три расхождения, найденные аудитом (были и в 2.1.5): A — длина 416,6 печаталась «417» (шесть деталей по 417 не
-помещаются в полосу 2500); B — толщина 0,45 печаталась «0,5»; C — стороны 416,66 печатались «416,7», а гибы — «833,3».
+Три расхождения, найденные аудитом шага 5 (были и в 2.1.5): A — длина 416,6 печаталась «417», а считалась дробной;
+B — толщина 0,45 печаталась «0,5»; C — стороны 416,66 печатались «416,7», а гибы — «833,3». С решения 53 мм и градусы
+целые: те же дробные данные округляются при вводе и открытии (416,6 → 417), и 417 — уже и в расчёте, и в документах
+(шесть деталей по 417 в полосу 2500 не помещаются — в ней пять). Толщина остаётся дробной.
 Проверяется отдельно: сохранённые данные, расчёт, фактически выводимый текст (перехват fillText на страницах A4 и
 текста чертежей SVG), все способы вывода (предпросмотр, PDF, отправка, PNG, текст), данные после «Открыть из PDF»,
 настоящая 2.1.5 (тег v2.1.5) и «Старый вид» 1.19.1. Ожидаемые строки заданы вручную, а не функциями приложения.
 Все данные вымышленные.
 """
-import asyncio, json, os, re, sys, tempfile
-from decimal import Decimal
+import asyncio, json, math, os, re, sys, tempfile
 
 from smoke_pdf import DL, HOOK, LS, ellipsis, geometry, grp, limit_order, menu, nan, order, prof, render, sec
 from smoke_safety import KEY, data, item
@@ -31,8 +32,18 @@ L_STRIP = {'fi': 'kaista', 'en': 'strip', 'ru': 'полоса'}
 MIX = [item('m1', 416.6, qty=6, prof=prof(**P220), g='ga', o=1, side='V'), item('m2', 2500, prof=prof(**C3), t=0.45),
        item('m3', 416.6, prof=prof([2800.5], [])), item('m4', 3400.5, qty=2, prof=prof([50, 100], [90]), g='ga', o=1, side='O'),
        item('m5', 2000, prof=prof([100, 100], [92.5]), mat='galv', color=''), item('m6', 1999.95, qty=4, prof=prof([50, 50], [90]))]
-TAIL = re.compile(r'\d[.,]\d*(?:0000000|9999999)\d*')  # хвост двоичной арифметики
 ZERO = re.compile(r'\d[.,]\d*0(?!\d)')  # лишний конечный ноль
+
+
+def up(v):
+    # обычное математическое округление: 106,5 → 107
+    return math.floor(float(str(v).replace(',', '.')) + 0.5)
+
+
+def whole(it):
+    # позиция после округления мм и градусов; остальное — как было
+    p = it['prof']
+    return {**it, 'len': up(it['len']), 'prof': {**p, 'segs': [up(x) for x in p['segs']], 'bends': [{**b, 'a': up(b['a'])} for b in p['bends']]}}
 
 
 def ns(s):
@@ -59,9 +70,6 @@ def dims(pages, L):
                 out.append((k, f['x'], f['y'], m.group(1), m.group(2)))
     return out
 
-
-def dec(s):
-    return Decimal(s.replace(',', '.'))
 
 
 def sect(tx, title):
@@ -142,35 +150,33 @@ async def num_docs(browser, url, check, xfail):
         await typing(page, '#ilen', '416,6')
         await typing(page, '#iqty', '6')
         bar = ns(await page.evaluate("document.querySelector('#barSum').textContent"))
-        check('416,6мм×6' in bar, 'A: нижняя полоса редактора — 416,6 мм × 6', bar)
+        check('417мм×6' in bar, 'A: введено 416,6 — нижняя полоса редактора 417 мм × 6', bar)
         await tap(page, '#bAdd')
         o = (await stored(page))['order']['items']
-        check(len(o) == 1 and o[0]['len'] == 416.6 and o[0]['qty'] == 6, 'A: в заказе сохранено 416,6 мм × 6', o)
+        check(len(o) == 1 and o[0]['len'] == 417 and o[0]['qty'] == 6, 'A: в заказе сохранено 417 мм × 6', o)
         r = await rows(page)
-        check('416,6мм' in r[0] and '417' not in r[0], 'A: строка вкладки «Заказ» — 416,6 мм', r)
+        check('417мм' in r[0] and '416' not in r[0], 'A: строка вкладки «Заказ» — 417 мм', r)
         await ctx.close()
         for lang in ('fi', 'en', 'ru'):
             L = LS[lang]
-            v = loc('416,6', lang)
             raw = order([item('a', 416.6, prof=prof(**P220), qty=6)], lang=lang)
             ctx, page, pages, ms, tx, er = await render(browser, url, raw)
             d = dims(pages, L)
-            s = sum((dec(x[3]) for x in d if '…' not in x[3]), Decimal(0))
-            check(len(d) == 6 and all(x[3:] == (v, '220') for x in d) and s == Decimal('2499.6'),
-               f'A {lang}: на схеме раскроя шесть подписей {v}×220, вместе 2499,6 ≤ 2500', [x[3:] for x in d])
+            check(len(d) == 6 and all(x[3:] == ('417', '220') for x in d), f'A {lang}: на схеме раскроя шесть подписей 417×220', [x[3:] for x in d])
             st = [l for l in tx.split('\n') if l.strip().startswith(L_STRIP[lang])]
-            check(len(st) == 1 and st[0].count(' ' + v) == 6 and '417' not in tx, f'A {lang}: в тексте шесть деталей по {v}', st)
+            n = [l.count(' 417') for l in st]
+            check(sum(n) == 6 and max(n) == 5 and '416' not in tx, f'A {lang}: в полосе 2500 пять деталей по 417 (2085), шестая — в другой', st)
             ss = strings(pages)
-            check(v in ss and any(x.startswith('#1:' + v + L['mm']) for x in ss) and '417' not in ''.join(ss),
-               f'A {lang}: сводка и плитка формы — {v}', [x for x in ss if '417' in x or v in x][:8])
+            check('417' in ss and any(x.startswith('#1:417' + L['mm']) for x in ss) and '416' not in ''.join(ss),
+               f'A {lang}: сводка и плитка формы — 417', [x for x in ss if '417' in x or '416' in x][:8])
             check(not er and not geometry(pages, L) and not ellipsis(pages, L), f'A {lang}: лист без ошибок, поля и подвал целы', er)
             await ctx.close()
 
         # невлезающая деталь: перечень исключённых
         ctx, page, pages, ms, tx, er = await render(browser, url, order([item('w', 416.6, prof=prof([2800], []))]))
         ex = ns(sect(tx, LS['fi']['ex']))
-        check('2800×416,6mm' in ex, 'A: перечень исключённых в тексте — 2800 × 416,6 мм', ex)
-        check('2800×416,6mm' in ''.join(strings(pages)), 'A: перечень исключённых в PDF — 2800 × 416,6 мм')
+        check('2800×417mm' in ex, 'A: перечень исключённых в тексте — 2800 × 417 мм', ex)
+        check('2800×417mm' in ''.join(strings(pages)), 'A: перечень исключённых в PDF — 2800 × 417 мм')
         await ctx.close()
 
     # ---------- B. толщина 0,45 и 0,5 ----------
@@ -207,31 +213,30 @@ async def num_docs(browser, url, check, xfail):
         check(op == ['0,5мм', '0,6мм', '0,7мм', '1мм', '1,2мм', '1,5мм', '2мм', '3мм'], 'B: список толщин в редакторе — те же 8 значений, «1 мм», «2 мм»', op)
         await ctx.close()
 
-    # ---------- C. стороны 416,66 × 3 ----------
+    # ---------- C. стороны 416,66 × 3 → 417 × 3 ----------
     async def part3():
         for lang in ('fi', 'en', 'ru'):
             L = LS[lang]
             ctx, page, pages, ms, tx, er = await render(browser, url, order([item('c', 2500, prof=prof(**C3))], lang=lang))
-            w = [loc(x, lang) for x in ('416,66/416,66/416,66', '1,249.98' if lang == 'en' else '1249,98', '833,32')]
-            w[1] = '1,249.98' if lang == 'en' else '1249,98'
+            w = ['417/417/417', '1,251' if lang == 'en' else '1251', '834']
             t, al = ns(tx), ''.join(strings(pages))
-            check(all(w[0] in x and w[1] + L['mm'] in x and loc('416,66', lang) + '↑' in x.replace('↓', '↑') and
+            check(all(w[0] in x and w[1] + L['mm'] in x and '417↑' in x.replace('↓', '↑') and
                    w[2] + '↑' in x.replace('↓', '↑') for x in (t, al)),
-               f'C {lang}: стороны {w[0]}, развёртка {w[1]}, гибы 416,66 и 833,32 — в тексте и на страницах', t[60:330])
+               f'C {lang}: стороны {w[0]}, развёртка {w[1]}, гибы 417 и 834 — в тексте и на страницах', t[60:330])
             await ctx.close()
         ctx, page = await page_with(data([item('c', 2500, prof={**prof(**C3), 'dims': [{'a': 0, 'b': 1, 'ax': 'd'}]})],
                                          prof=prof(**C3)), 1280, 900)
         e = await page.evaluate("""({chain:document.querySelector('#chain').innerText,blank:document.querySelector('#rBlank').textContent,
           marks:document.querySelector('#rMarks').textContent,fig:[...document.querySelectorAll('#fig text')].map(x=>x.textContent)})""")
-        check(ns(e['chain']).count('416,66') == 3 and ns(e['blank']) == '1249,98' and '416,66' in e['marks'] and '833,32' in e['marks'] and
-           e['fig'].count('416,66') == 3, 'C: редактор — цепочка, развёртка, гибы и чертёж', e)
+        check(ns(e['chain']).count('417') == 3 and ns(e['blank']) == '1251' and '417' in e['marks'] and '834' in e['marks'] and
+           e['fig'].count('417') == 3, 'C: редактор — цепочка, развёртка, гибы и чертёж', e)
         await page.evaluate("window.__svg=[]")
         await page.evaluate("location.hash='sheet'")
         await page.wait_for_timeout(2500)
         sv = await page.evaluate("window.__svg")
-        check(sv and sv[-1].count('416,66') == 4, 'C: чертёж на листе заказа — три стороны и габарит по 416,66', sv)
+        check(sv and sv[-1].count('417') == 4, 'C: чертёж на листе заказа — три стороны и габарит по 417', sv)
         r = await rows(page)
-        check('416,66/416,66/416,66' in r[0] and '1249,98' in r[0], 'C: вкладка «Заказ» — стороны и развёртка', r)
+        check('417/417/417' in r[0] and '1251' in r[0], 'C: вкладка «Заказ» — стороны и развёртка', r)
         await ctx.close()
 
     # ---------- обычные целые: без десятичных знаков и лишних нулей ----------
@@ -246,20 +251,22 @@ async def num_docs(browser, url, check, xfail):
         check('2 × 1800' in tx and 'limitys 200 mm' in tx, 'целые: части 3400 → 2 × 1800, нахлёст 200 — как раньше')
         await ctx.close()
 
-    # ---------- размеры листа и нахлёст: дробные, разделитель языка ----------
+    # ---------- размеры листа и нахлёст: старые дробные — целые ----------
     async def part5():
         raw = json.loads(order([item('s', 3400.5, prof=prof(**P220))], lang='ru'))
         raw['sheet'] = {'w': 1250.5, 'l': 2500.25, 'ov': 100.5}
         ctx, page, pages, ms, tx, er = await render(browser, url, json.dumps(raw))
         al = ns(tx) + ''.join(strings(pages))
-        check('1250,5×2500,25' in al and '1250.5' not in al and '100,5' in al and '3400,5' in al,
-           'лист 1250,5×2500,25 и нахлёст 100,5 — с запятой и без округления', re.findall(r'1250.{0,10}|нахл.{0,12}', al)[:4])
+        sh = json.loads(await page.evaluate("k=>localStorage.getItem(k)", KEY))['sheet']
+        check('1251×2500' in al and '1250' not in al and 'нахлёст101' in al and '3401' in al and '3400' not in al and
+              [sh[k] for k in ('w', 'l', 'ov')] == [1251, 2500, 101],
+           'лист 1250,5×2500,25 → 1251×2500, нахлёст 100,5 → 101: в данных, тексте и на страницах', re.findall(r'1250.{0,10}|нахл.{0,12}', al)[:4])
         await ctx.close()
 
-    # ---------- старые дробные размеры: правка другого поля, перезагрузка, PDF туда и обратно ----------
+    # ---------- старые дробные размеры: округление, правка другого поля, перезагрузка, PDF туда и обратно ----------
     async def part6():
         old = [item('o1', 416.6, t=0.45, prof=prof([416.66, '50.25', 33.333], [92.55, '87,5'], name='Vanha'), note='n'),
-               item('o2', 1234.567, prof=prof([10.125, 0.1, 0.2], [90.05, 165]))]
+               item('o2', 1234.567, prof=prof([10.125, 20.1, 29.5], [90.05, 165]))]
         ctx, page = await page_with(data(old, prof=prof([50, 50], [90])))
         await act(page, 'edit', {'i': '0'})
         await tap(page, '#bToOrder')
@@ -269,26 +276,25 @@ async def num_docs(browser, url, check, xfail):
         await page.reload()
         await page.wait_for_timeout(700)
         x = (await stored(page))['order']['items']
-        same = lambda a, b: all(a[k] == b[k] for k in ('len', 't', 'qty', 'id', 'createdAt')) and a['prof'] == b['prof']
-        check(x[0]['note'] == 'muutettu' and same(x[0], old[0]) and same(x[1], old[1]),
-              'старые дробные: правка примечания и перезагрузка — размеры, углы, толщина, id прежние', x)
+        w = [whole(o) for o in old]
+        w[0]['note'] = 'muutettu'
+        x[0].pop('updatedAt', None)  # правка ставит дату изменения
+        check(x == w, 'старые дробные: мм и градусы целые, остальное (толщина, id, даты, материал, виды) прежнее', x)
         await page.evaluate("location.hash='sheet'")
         await page.wait_for_timeout(2500)
         f = await save_pdf(page, 'old.pdf')
         tx0 = await page.evaluate("orderText()")
-        check(all(w in ns(tx0) for w in ('416,66/50,25/33,333', '92,55°/87,5°', '1234,567mm', '10,125/0,1/0,2', '90,05°/165°')) and
-           not TAIL.search(ns(tx0)), 'старые дробные: в тексте как сохранены, без двоичных хвостов', tx0[:700])
+        check(all(w in ns(tx0) for w in ('417/50/33', '93°/88°', '1235mm', '10/20/30', '90°/165°', '0,45mm')),
+              'старые дробные: в тексте — те же целые', tx0[:700])
         await ctx.close()
         ctx, page = await page_with(data([]))
         o = await reopen(page, f)
-        nseg = [416.66, 50.25, 33.333]
-        check(len(o['items']) == 2 and [float(str(v).replace(',', '.')) for v in o['items'][0]['prof']['segs']] == nseg and
-              o['items'][0]['len'] == 416.6 and o['items'][0]['t'] == 0.45 and o['items'][1]['len'] == 1234.567,
-              'старые дробные: после «Открыть из PDF» значения прежние', o['items'])
+        o['items'][0].pop('updatedAt', None)
+        check(o['items'] == w, 'старые дробные: после «Открыть из PDF» — те же целые', o['items'])
         check(await page.evaluate("orderText()") == tx0, 'старые дробные: текст после «Открыть из PDF» тот же')
         await ctx.close()
 
-    # ---------- габарит подгоняет сторону (автоматически рассчитанная дробная) ----------
+    # ---------- габарит подгоняет сторону (автоматически рассчитанная — целая) ----------
     async def part7():
         ctx, page = await page_with(data([], prof={**prof([50, 50, 40], [135, 90]), 'dims': [{'a': 0, 'b': 2, 'ax': 'h'}]}), 1280, 900)
         await tap(page, '.seg3 [data-p=dims]')
@@ -296,9 +302,9 @@ async def num_docs(browser, url, check, xfail):
         p1 = (await stored(page))['prof']
         await typing(page, '#dims input[data-dv="0"]', await page.evaluate("document.querySelector('#dims input[data-dv]').value"))
         p2 = (await stored(page))['prof']
-        check(p1 == p2 and p1['segs'][1] != 50 and round(p1['segs'][1], 1) == p1['segs'][1],
-              'габарит: сторона подогнана по действующему правилу (0,1 мм), повторный ввод показанного числа её не меняет', [p1, p2])
-        sh = str(p1['segs'][1]).replace('.', ',')
+        check(p1 == p2 and p1['segs'] == [50, 71, 40],
+              'габарит 100: сторона подогнана до целого мм (70,7 → 71), повторный ввод показанного числа её не меняет', [p1, p2])
+        sh = str(p1['segs'][1])
         check(sh in ns(await page.evaluate("document.querySelector('#chain').innerText")), f'габарит: подогнанная сторона показана как сохранена ({sh})')
         await ctx.close()
 
@@ -317,10 +323,10 @@ async def num_docs(browser, url, check, xfail):
             await page.evaluate("window.__ftReset()")
             return [last[k] for k in sorted(last)]
 
-        want = ('416,6×220', '0,45', '2800,5×416,6', '416,66/416,66/416,66', '1249,98', '833,32', '1999,95', '92,5°')
+        want = ('417×220', '0,45', '2801×417', '417/417/417', '1251', '834', '2000', '93°')
         pv = await drawn()
         miss = [w for w in want if w not in ns(''.join(s + '\n' for p in pv for s in p))]
-        check(not miss, 'смешанный: предпросмотр — все дробные как в расчёте', miss)
+        check(not miss, 'смешанный: предпросмотр — мм и градусы целые, толщина 0,45', miss)
         f = await save_pdf(page, 'mix.pdf')
         pd = await drawn()
         check(pd == pv, 'смешанный: страницы скачанного PDF — те же строки, что в предпросмотре', [len(pd), len(pv)])
@@ -335,11 +341,11 @@ async def num_docs(browser, url, check, xfail):
         await page.evaluate("window.__clip=[]")
         await menu(page, 'copy')
         cp = await page.evaluate("window.__clip")
-        miss = [w for w in ('416,6', '0,45', '2800,5×416,6', '1249,98', '833,32', '1999,95', '92,5°', '3400,5', '2×1801') if not cp or w not in ns(cp[0])]
-        check(not miss, 'смешанный: скопированный текст — все дробные как в расчёте', miss)
-        b0 = json.loads(raw)['order']
+        miss = [w for w in ('417', '0,45', '2801×417', '1251', '834', '2000', '93°', '3401', '2×1801') if not cp or w not in ns(cp[0])]
+        check(not miss, 'смешанный: скопированный текст — те же целые', miss)
+        b0 = {**json.loads(raw)['order'], 'items': [whole(x) for x in MIX]}
         o = await reopen(page, f)
-        check(o['items'] == b0['items'] and o['id'] == b0['id'], 'смешанный: «Открыть из PDF» — позиции побайтно прежние')
+        check(o['items'] == b0['items'] and o['id'] == b0['id'], 'смешанный: «Открыть из PDF» — позиции те же')
         await ctx.close()
 
         # настоящая 2.1.5 и «Старый вид»
@@ -349,7 +355,9 @@ async def num_docs(browser, url, check, xfail):
             ctx, page = await page_with(data([]), 1280, 900, u='file://' + b215)
             ver = await page.evaluate("document.querySelector('#ver').textContent")
             o = await reopen(page, f)
-            check(ver == '2.1.5' and o['items'] == b0['items'], 'новый PDF с дробными открывается в настоящей 2.1.5, данные те же', ver)
+            check(ver == '2.1.5' and o['items'] == b0['items'], 'новый PDF открывается в настоящей 2.1.5, данные те же', ver)
+            await ctx.close()
+            ctx, page = await page_with(raw, 1280, 900, u='file://' + b215)
             await page.evaluate("location.hash='sheet'")
             await page.wait_for_timeout(3000)
             f215 = await save_pdf(page, 'from215.pdf')
@@ -359,18 +367,19 @@ async def num_docs(browser, url, check, xfail):
             ctx, page = await page_with(data([]), 1280, 900)
             o = await reopen(page, f215)
             tx = ns(await page.evaluate("orderText()"))
-            check(o['items'] == b0['items'], 'PDF из настоящей 2.1.5 с дробными открывается, данные те же')
-            check(all(w in tx for w in ('416,6mm', '0,45mm', '416,66/416,66/416,66', '1249,98')), 'PDF из 2.1.5: показаны настоящие числа')
+            check(o['items'] == b0['items'], 'PDF из настоящей 2.1.5 с дробными: мм и градусы целые, остальное прежнее', o['items'])
+            m = await page.evaluate("document.querySelector('#toast').textContent")
+            check('округлены' in m and all(w in tx for w in ('417mm', '0,45mm', '417/417/417', '1251')), 'PDF из 2.1.5: сказано об округлении, документы — целые', m)
             await ctx.close()
         ctx, page = await page_with(data([]), 1280, 900, u='file://' + os.path.join(ROOT, 'archive', '1.19.1.html'))
         await page.set_input_files('#pdfFile', f)
         await page.wait_for_timeout(900)
         o = (await stored(page))['order']  # сама страница 1.19.1, без полосы «только просмотр»: пишет в хранилище теста
         check([[x['len'], x['t'], x['prof']['segs'], x['prof']['bends']] for x in o['items']] ==
-              [[x['len'], x['t'], x['prof']['segs'], x['prof']['bends']] for x in MIX], 'новый PDF с дробными открывается в 1.19.1, числа те же', o)
+              [[x['len'], x['t'], x['prof']['segs'], x['prof']['bends']] for x in b0['items']], 'новый PDF открывается в 1.19.1, числа те же', o)
         await ctx.close()
 
-    # ---------- пределы ввода с дробными: ничего не обрезано, не наложено, не вышло за поля ----------
+    # ---------- старые дробные у пределов ввода: ничего не обрезано, не наложено, не вышло за поля ----------
     async def part9():
         for lang in ('fi', 'en', 'ru'):
             L = LS[lang]
@@ -386,8 +395,8 @@ async def num_docs(browser, url, check, xfail):
             g, el, nn = geometry(pages, L), ellipsis(pages, L), await nan(page)
             check(len(pages) > 1 and not g and not el and not nn and not er, f'пределы с дробными {lang}: поля, подвал, без «…» и NaN', [g[:3], el[:3], nn, er[:2]])
             cells = {ns(f['s']) for pg in pages if sec(pg, L) == 'sum' for f in pg}
-            w = [loc(str(x).replace('.', ','), lang) for it in d['order']['items'] for x in (it['len'], it['t'])]
-            check(all(x in cells for x in w), f'пределы с дробными {lang}: в сводке длина и толщина — целым числом в своей ячейке',
+            w = [loc(str(x).replace('.', ','), lang) for it in d['order']['items'] for x in (up(it['len']), it['t'])]
+            check(all(x in cells for x in w), f'пределы с дробными {lang}: в сводке длина (целая) и толщина (дробная) — каждая в своей ячейке',
                [x for x in w if x not in cells])
             al = ''.join(re.sub('·', '', s) for s in strings(pages))
             miss = [l.strip()[:40] for l in tx.split('\n') if l.startswith((f"   {L['sides']} ", f"   {L['bends']}: "))
@@ -408,17 +417,15 @@ async def num_docs(browser, url, check, xfail):
             check(not br, f'пределы с дробными {lang}: числа не разорваны переносом', br[:4])
             await ctx.close()
 
-    # ---------- подписи схемы: дробная длина не создаёт новой обрезки там, где целая помещалась
+    # ---------- схема раскроя: старые дробные длины — те же подписи, что у целых
     async def part10():
         small = [item(f'k{n}', n + 0.65, qty=3, prof=prof([60, 40], [90])) for n in (99, 149, 199, 299, 416)]
-        whole = [item(f'k{n}', n + 1, qty=3, prof=prof([60, 40], [90])) for n in (99, 149, 199, 299, 416)]
-        cnt = []
-        for its in (whole, small):
+        got = []
+        for its in ([whole(x) for x in small], small):
             ctx, page, pages, ms, tx, er = await render(browser, url, order(its))
-            cnt.append([f['s'] for k, pg in enumerate(pages) if sec(pg, LS['fi']) == 'cut' for f in pg
-                        if '…' in f['s'] and (f['al'] == 'center' or f['rot'])])
+            got.append([[f['s'] for f in pg] for pg in pages if sec(pg, LS['fi']) == 'cut'])
             await ctx.close()
-        check(len(cnt[1]) <= len(cnt[0]), 'схема раскроя: у дробных обрезанных подписей не больше, чем у целых', cnt)
+        check(got[0] and got[0] == got[1], 'схема раскроя: 99,65 и 100 — одни и те же подписи и места')
 
     # ---------- экран: 390 и 1280 px, светлая и тёмная тема, три языка — без выхода за край ----------
     async def part11():
@@ -434,9 +441,9 @@ async def num_docs(browser, url, check, xfail):
                         if tab == 'order':
                             await page.evaluate("()=>{const b=document.querySelector(`#rows [data-act=oRow][data-i='1']`);if(b.getAttribute('aria-expanded')!=='true')b.click()}")
                         res.append(await page.evaluate("""([l,t])=>{const tx=(t==='order'?document.querySelector('#rows'):document.querySelector('#v-profile')).innerText.replace(/\\s/g,''),
-                          n=l==='en'?'416.66':'416,66',cut=[...document.querySelectorAll('.olen b,#rBlank,#chain .ch')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflow!=='visible').length;
+                          n='417',cut=[...document.querySelectorAll('.olen b,#rBlank,#chain .ch')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflow!=='visible').length;
                           return [l+'/'+t,document.documentElement.scrollWidth<=innerWidth,tx.includes(n),cut]}""", [lang, tab]))
-                check(all(x[1] and x[2] and not x[3] for x in res), f'экран {w}×{h}, {theme}: ru/en/fi — дробные видны, без выхода за край',
+                check(all(x[1] and x[2] and not x[3] for x in res), f'экран {w}×{h}, {theme}: ru/en/fi — целые видны, без выхода за край',
                    [x for x in res if not (x[1] and x[2] and not x[3])])
                 await ctx.close()
 

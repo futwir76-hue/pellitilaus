@@ -21,7 +21,7 @@ function angList() {
 function angUse(v) {
   const a = num(v, -1);
   if (a < 0 || a > 180) return;
-  const k = String(a);
+  const k = String(rndA(a));
   S.angFreq[k] = (S.angFreq[k] || 0) + 1;
   persist();
   angList();

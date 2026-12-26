@@ -37,6 +37,32 @@ const Store = {
       return false;
     }
   }, // сообщает, удалось ли
+  /* исходная строка как есть — в новый ключ KEY.backup-<время> (существующие копии не трогаются), копия перечитана и
+     совпала; иначе '' */
+  copyRaw() {
+    try {
+      const b = KEY + '.backup-' + now().replace(/[:.]/g, '-');
+      let bk = b;
+      for (let i = 2; localStorage.getItem(bk) !== null; i++) bk = b + '-' + i;
+      localStorage.setItem(bk, this.raw);
+      return localStorage.getItem(bk) === this.raw ? bk : '';
+    } catch (e) {
+      return '';
+    }
+  },
+  /* перед первой записью округлённых данных (решение 53): '' — копия есть, можно писать; иначе — причина запрета записи
+     (nobackup — копия не сохранилась, stale — данные изменила другая вкладка). Такая же копия уже есть — вторая не нужна */
+  backup() {
+    try {
+      const has = Object.keys(localStorage).some(
+        k => k.startsWith(KEY + '.backup-') && localStorage.getItem(k) === this.raw
+      );
+      if (!has && !this.copyRaw()) return 'nobackup';
+      return localStorage.getItem(KEY) === this.raw ? '' : 'stale';
+    } catch {
+      return 'nobackup';
+    }
+  },
   /* «Начать заново» — только для повреждённых (bad). Исходная строка как есть — в новый ключ KEY.backup-<время>
      (существующие копии не трогаются), копия перечитана и совпала → записываются данные d. Не вышло на любом шаге —
      основной ключ не тронут (заранее не удаляется), запись снова запрещена. Возвращает имя копии или ''.
@@ -59,17 +85,8 @@ const Store = {
       return true;
     };
     if (!same()) return '';
-    let bk;
-    try {
-      const b = KEY + '.backup-' + now().replace(/[:.]/g, '-');
-      bk = b;
-      for (let i = 2; localStorage.getItem(bk) !== null; i++) bk = b + '-' + i;
-      localStorage.setItem(bk, this.raw);
-      if (localStorage.getItem(bk) !== this.raw) return '';
-    } catch (e) {
-      return '';
-    }
-    if (!same()) return '';
+    const bk = this.copyRaw();
+    if (!bk || !same()) return '';
     this.lock = '';
     if (this.save(d)) {
       this.raw = null;
@@ -164,8 +181,35 @@ function tplIds(p) {
   p.updatedAt = p.updatedAt || p.createdAt;
   return p;
 }
+/* Старые дробные мм и градусы → целые (решение 53) прямо в d: профиль, поля позиции, заказ, шаблоны, лист и нахлёст.
+   Возвращает, сколько значений изменено. Толщина, поворот вида, количество и всё остальное не трогаются; не число
+   («12abc») остаётся как есть — о нём скажет проверка */
+function intData(d) {
+  let n = 0;
+  const go = (o, k, f = rndMm) => {
+      const v = strictNum(o[k]);
+      if (isNaN(v) || Number.isInteger(v)) return;
+      o[k] = f(v);
+      n++;
+    },
+    pf = p => {
+      p.segs.forEach((v, i) => go(p.segs, i));
+      p.bends.forEach(b => go(b, 'a', rndA));
+    };
+  if (d.prof) pf(d.prof);
+  if (d.item) go(d.item, 'len');
+  if (d.order)
+    d.order.items.forEach(it => {
+      go(it, 'len');
+      pf(it.prof);
+    });
+  (d.lib || []).forEach(pf);
+  if (d.sheet) ['w', 'l', 'ov'].forEach(k => go(d.sheet, k));
+  return n;
+}
+// возвращает, сколько дробных мм и градусов округлено (intData)
 function apply(d) {
-  if (!d || !(d.v === 1 || d.v === DATA_V)) return;
+  if (!d || !(d.v === 1 || d.v === DATA_V)) return 0;
   for (const k of ['prof', 'item', 'order', 'lib', 'price']) if (d[k] != null) S[k] = clone(d[k]);
   if (d.sheet && num(d.sheet.w) > 0 && num(d.sheet.l) > 0) S.sheet = sheetOf(d.sheet);
   else if (num(d.coil) > 0) S.sheet.w = num(d.coil);
@@ -177,7 +221,7 @@ function apply(d) {
     for (const k in d.angFreq) {
       const a = num(k, -1),
         c = num(d.angFreq[k]);
-      if (a >= 0 && a <= 180 && c > 0) S.angFreq[String(a)] = c;
+      if (a >= 0 && a <= 180 && c > 0) S.angFreq[String(rndA(a))] = (S.angFreq[String(rndA(a))] || 0) + c;
     }
   if (LANGS.includes(d.sheetLang)) S.sheetLang = d.sheetLang;
   if (S.item && S.item.mat == null) S.item.mat = 'paint';
@@ -185,6 +229,7 @@ function apply(d) {
   withIds(S.order);
   S.lib.forEach(tplIds);
   S.ts = d.ts || 0;
+  return intData(S);
 }
 // размер листа и нахлёст стыка (ov — необязательное поле, с 1.13)
 function sheetOf(r) {

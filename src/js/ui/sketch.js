@@ -620,13 +620,13 @@ function skSetLen(i, v) {
     n = SK.base.segs.length - 1,
     add = (bi === 0 && skShiftS() && !SK.hs ? 10 : 0) + (bi === n && skNekE() ? 10 : 0);
   skEdit(() => {
-    SK.ed.s[bi] = num(v) + add;
+    SK.ed.s[bi] = rndMm(v) + add;
   });
 }
 function skSetAng(i, v) {
   const bi = i - skShiftS();
   skEdit(() => {
-    SK.ed.a[bi] = num(v, 90);
+    SK.ed.a[bi] = rndA(v);
   });
 }
 // неверное значение в поле карточки ещё не показано заново — сказать о нём, а не брать эскиз до правки
@@ -832,8 +832,8 @@ const SKF = new WeakMap();
 const skEdSnap = () => JSON.stringify(skSnap0());
 function skApply(k, i, n) {
   if (k === 'EL' || k === 'EA') {
-    if (k === 'EL') SK.el[SK.edge] = n;
-    else SK.ea[SK.edge] = n;
+    if (k === 'EL') SK.el[SK.edge] = rndMm(n);
+    else SK.ea[SK.edge] = rndA(n);
     skBuild();
   } else if (k === 'L') skSetLen(i, n);
   else skSetAng(i, n);
@@ -869,7 +869,11 @@ $('#skCard').addEventListener('change', e => {
   if (!k) return;
   SKF.delete(e.target);
   const v = e.target.value;
-  if (!v.trim() || skFieldOk(k, v)) return;
+  if (!v.trim()) return;
+  if (skFieldOk(k, v)) {
+    e.target.value = (k === 'L' || k === 'EL' ? rndMm : rndA)(v); // дробное в поле — целым
+    return;
+  }
   SK.bad = skFieldHint(k, v);
   toast(SK.bad);
   // сторона и угол — в поле значение эскиза (как в карточке «Профиля»); края — покажутся при уходе из карточки

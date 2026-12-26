@@ -388,6 +388,8 @@ function renderEnds() {
 const DSYM = { h: '↔', v: '↕', d: '↗' },
   DKEY = { h: 'dimH', v: 'dimV', d: 'dimD' };
 const dimShow = d => String(dimShown(S.prof, d));
+// «↔ 1–3: 250 мм» — для сообщения о фактических габаритах
+const dimText = ({ d, v }) => `${DSYM[d.ax]} ${d.a + 1}–${d.b + 1}: ${fmtD(v)} ${t('mm')}`;
 function renderDims() {
   const ds = S.prof.dims || [];
   $('#dims').innerHTML = ds
@@ -445,13 +447,14 @@ $('#dims').addEventListener('change', e => {
   }
   if (tg.dataset.dv == null) return;
   const d = p.dims[+tg.dataset.dv],
-    T = strictNum(tg.value);
-  if (isNaN(T) || T < 0) {
+    T0 = strictNum(tg.value),
+    T = rndMm(T0);
+  if (isNaN(T0) || T0 < 0) {
     toast(t('numBad', { v: valShort(tg.value) }));
     tg.value = dimShow(d);
     return;
   }
-  if (Math.abs(T - dimVal(p, d)) < 0.05) {
+  if (T === dimShown(p, d)) {
     tg.value = dimShow(d);
     return;
   }
@@ -468,11 +471,12 @@ $('#dims').addEventListener('change', e => {
     return;
   }
   push();
-  const msg = [];
+  const msg = [],
+    off = dimOff(p, d, T, r);
   if (r.k != null) {
     if (r.k < 0) {
       p.rot = r.A;
-      msg.push(t('dimSetR', { v: fmtD(r.A) }));
+      msg.push(t('dimSetR'));
     } else {
       p.bends[r.k].a = r.A;
       msg.push(t('dimSetA', { i: r.k + 1, j: r.k + 2, v: fmtD(r.A) }));
@@ -482,7 +486,9 @@ $('#dims').addEventListener('change', e => {
     p.segs[r.j] = r.L;
     msg.unshift(t('dimSet', { i: r.j + 1, v: fmtD(r.L) }));
   }
-  toast(msg.join(' · '));
+  // целые мм и градусы: какие габариты получились на самом деле, если не те, что просили (решение 53)
+  if (off.length) msg.push(t('dimGot', { l: off.map(dimText).join(', ') }));
+  toast(msg.join(' · '), false, off.length ? 7000 : undefined);
   profChanged(true);
 });
 // касание чертежа: при выборе точек размера — точка; иначе сторона (карточка стороны) или конечная точка / полоса края (карточка края)
@@ -593,24 +599,20 @@ card.addEventListener('focusin', e => {
     PS.keep = { j, d0: dirOf(S.prof, j) };
   }
 });
-// сторона и угол (2.1.5): в профиль — только число в пределах; иначе поле красное, в профиле — значение до правки
+// сторона и угол (2.1.5): в профиль — только число в пределах, сразу целое (решение 53); иначе поле красное, в профиле — значение до правки
 const sideOk = (tg, o) => numOk(tg.value, 0, tg.dataset.k === 'L' ? LIM.seg : 180, false, o);
 card.addEventListener('input', e => {
   const tg = e.target,
     i = +tg.dataset.i;
   if (tg.dataset.k === 'L') {
     const o = F0.has(tg) ? F0.get(tg) : S.prof.segs[i];
-    S.prof.segs[i] = liveIn(tg, S.prof.segs[i], sideOk(tg, o)) ? strictNum(tg.value) : o;
+    S.prof.segs[i] = liveIn(tg, S.prof.segs[i], sideOk(tg, o)) ? rndMm(tg.value) : o;
   } else if (tg.dataset.k === 'A') {
     const o = F0.has(tg) ? F0.get(tg) : S.prof.bends[i].a;
-    S.prof.bends[i].a = liveIn(tg, S.prof.bends[i].a, sideOk(tg, o)) ? strictNum(tg.value) : o;
+    S.prof.bends[i].a = liveIn(tg, S.prof.bends[i].a, sideOk(tg, o)) ? rndA(tg.value) : o;
     keepRot();
-    const v = num(tg.value, -1);
-    card
-      .querySelectorAll('#cAngs .pill')
-      .forEach(b =>
-        b.setAttribute('aria-pressed', String(+b.dataset.a === v || (+b.dataset.a === 0 && v >= 0 && v < 1)))
-      );
+    const v = num(tg.value, -1) < 0 ? -1 : rndA(tg.value);
+    card.querySelectorAll('#cAngs .pill').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.a === v)));
   } else return;
   profChanged(false);
 });
@@ -627,7 +629,8 @@ card.addEventListener('change', e => {
         ? t('maxSeg', { n: LIM.seg })
         : t('maxAng');
   liveOut(tg, good, hint);
-  const v = good ? strictNum(tg.value) : o;
+  const v = good ? (L ? rndMm : rndA)(tg.value) : o;
+  if (good) tg.value = v; // дробное в поле — целым
   if (L) S.prof.segs[i] = v;
   else if (tg.dataset.k === 'A') {
     S.prof.bends[i].a = v;
@@ -678,7 +681,9 @@ const itemHint = (id, v) =>
       : id === 'iqty'
         ? t('qtyInt', { n: LIM.qty })
         : t('maxTxt', { f: t(id === 'icol' ? 'rf_color' : 'rf_note'), n: id === 'icol' ? TXT.color : TXT.note });
-const itemVal = (id, v) => ((id === 'ilen' || id === 'iqty') && v.trim() !== '' ? strictNum(v) : v);
+// длина — целая (решение 53); количество дробным не бывает (itemOk)
+const itemVal = (id, v) =>
+  (id === 'ilen' || id === 'iqty') && v.trim() !== '' ? (id === 'ilen' ? rndMm(v) : strictNum(v)) : v;
 for (const id in itemKeys) {
   const k = itemKeys[id],
     el = $('#' + id),
@@ -695,8 +700,10 @@ for (const id in itemKeys) {
   // неверное остаётся в поле с красной рамкой (в состоянии — значение до правки), «Добавить» о нём скажет
   if (itemOk[id])
     el.addEventListener('change', () => {
-      if (ok(el.value, o0())) liveOut(el, true);
-      else toast(itemHint(id, el.value));
+      if (ok(el.value, o0())) {
+        liveOut(el, true);
+        if (id === 'ilen') el.value = S.item.len;
+      } else toast(itemHint(id, el.value));
     });
 }
 // материал: своё название не длиннее TXT.mat (раньше обрезалось молча); известное — ключом
@@ -715,18 +722,23 @@ for (const [id, k] of [
   ['shW', 'w'],
   ['shL', 'l'],
 ]) {
-  // размер листа (2.1.5): строго число больше 0, верхнего предела нет; иначе прежнее с подсказкой
-  const el = $('#' + id);
+  // размер листа (2.1.5): строго число больше 0, целое (решение 53), верхнего предела нет; иначе прежнее с подсказкой
+  const el = $('#' + id),
+    good = () => strictNum(el.value) > 0 && rndMm(el.value) > 0;
   // неверное — в состоянии и хранилище значение до правки (промежуточное не остаётся)
   el.addEventListener('input', () => {
-    const ok = strictNum(el.value) > 0;
+    const ok = good();
     liveIn(el, S.sheet[k], ok);
-    S.sheet[k] = ok ? strictNum(el.value) : F0.get(el);
+    S.sheet[k] = ok ? rndMm(el.value) : F0.get(el);
     renderRead();
     renderTotals();
     persist();
   });
-  el.addEventListener('change', () => liveOut(el, strictNum(el.value) > 0, t('sheetBad')));
+  el.addEventListener('change', () => {
+    const ok = good();
+    liveOut(el, ok, t('sheetBad'));
+    if (ok) el.value = S.sheet[k];
+  });
 }
 // нахлёст стыка: 0…1000 мм (как раньше), неверное — подсказка (раньше молча не применялось)
 $('#shOv').addEventListener('input', e => {
@@ -734,7 +746,7 @@ $('#shOv').addEventListener('input', e => {
   // в F0 — само поле ov (может не быть: тогда нахлёст по умолчанию и поле не пишется)
   const ok = numOk(el.value, 0, 1000);
   liveIn(el, S.sheet.ov, ok);
-  const v = ok ? strictNum(el.value) : F0.get(el);
+  const v = ok ? rndMm(el.value) : F0.get(el);
   if (v === undefined) delete S.sheet.ov;
   else S.sheet.ov = v;
   renderRead();
@@ -744,5 +756,5 @@ $('#shOv').addEventListener('input', e => {
 $('#shOv').addEventListener('change', e => {
   const ok = numOk(e.target.value, 0, 1000);
   liveOut(e.target, ok, t('ovBad', { n: 1000 }));
-  if (!ok) e.target.value = shOv();
+  e.target.value = shOv();
 });

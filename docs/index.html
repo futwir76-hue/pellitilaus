@@ -979,6 +979,10 @@ const num = (v, d = 0) => {
   const n = parseFloat(String(v ?? '').replace(',', '.'));
   return isFinite(n) ? n : d;
 };
+/* Целые производственные мм и градусы (решение 53): обычное округление, 106,5 → 107. Толщина сюда не входит.
+   Угол меньше 1° — загиб (isHem) и остаётся загибом: 0,6° → 0, а не гиб на 1° */
+const rndMm = v => Math.round(num(v));
+const rndA = v => (num(v) < 1 ? 0 : Math.round(num(v)));
 const clone = o => JSON.parse(JSON.stringify(o));
 /* Правила гибки и значения по умолчанию — ОДНО место для редактора, эскиза, расчёта и подсказок.
    Поменял здесь — поменялось везде (и в текстах подсказок: они берут числа отсюда). */
@@ -1172,7 +1176,8 @@ const UI_RU = {
     'Число размера можно исправить: «Меняется» — сторона (длина) или угол. Если на тех же точках есть ↔ и ↕, задаются оба сразу — меняются и длина, и угол.',
   dimPairTag: '↔ + ↕: меняются длина и угол',
   dimSetA: 'Угол {i}–{j} → {v}°',
-  dimSetR: 'Поворот вида → {v}°',
+  dimSetR: 'Поворот вида изменён',
+  dimGot: 'получилось {l}',
   dimFail: 'Не получается: при этих углах размер {v} мм невозможен',
   dimSet: 'Сторона {i} → {v} мм',
   oldVer: 'предыдущая версия {v}',
@@ -1323,6 +1328,10 @@ const UI_RU = {
     'Не удалось прочитать сохранённые данные. Чтобы их не стереть, изменения не сохраняются. Закрой и снова открой приложение.',
   storeCrash:
     'Ошибка при запуске. Чтобы не испортить сохранённые данные, изменения не сохраняются. Закрой и снова открой приложение.',
+  storeNobk:
+    'Старые дробные размеры показаны целыми, но сохранить копию прежних данных не удалось — возможно, нет места. Прежние данные целы, изменения не сохраняются. Освободи место и открой приложение заново.',
+  rndNote: 'Дробные размеры и углы округлены до целых мм и градусов: {n}',
+  rndBk: 'Прежние данные сохранены в копии на устройстве',
   storeStale:
     'Сохранённые данные изменились, пока приложение было открыто (например, в другой вкладке). Чтобы их не стереть, изменения не сохраняются. Закрой и снова открой приложение.',
   storeReset: 'Начать заново',
@@ -1763,7 +1772,8 @@ const UI_EN = {
     'You can type a new value: «Adjusts» — a side (length) or an angle. With both ↔ and ↕ on the same points, both are kept — length and angle change.',
   dimPairTag: '↔ + ↕: length and angle change',
   dimSetA: 'Angle {i}–{j} → {v}°',
-  dimSetR: 'View rotation → {v}°',
+  dimSetR: 'View rotation changed',
+  dimGot: 'result {l}',
   dimFail: 'Not possible: with these angles the dimension cannot be {v} mm',
   dimSet: 'Side {i} → {v} mm',
   oldVer: 'previous version {v}',
@@ -1911,6 +1921,10 @@ const UI_EN = {
   storeBad: 'The saved data is damaged: the app could not open it and saves nothing so as not to erase it.',
   storeNoread: 'Could not read the saved data. So as not to erase it, changes are not saved. Close and reopen the app.',
   storeCrash: 'Error on start-up. To protect the saved data, changes are not saved. Close and reopen the app.',
+  storeNobk:
+    'Old fractional sizes are shown as whole numbers, but a copy of the previous data could not be saved — there may be no space. The previous data is intact; changes are not saved. Free up space and reopen the app.',
+  rndNote: 'Fractional sizes and angles rounded to whole mm and degrees: {n}',
+  rndBk: 'The previous data is kept as a copy on this device',
   storeStale:
     'The saved data changed while the app was open (for example, in another tab). So as not to erase it, changes are not saved. Close and reopen the app.',
   storeReset: 'Start over',
@@ -2350,7 +2364,8 @@ const UI_FI = {
     'Mitan voi kirjoittaa uudelleen: «Muuttuu» — sivu (pituus) tai kulma. Jos samoilla pisteillä on ↔ ja ↕, molemmat pysyvät — pituus ja kulma muuttuvat.',
   dimPairTag: '↔ + ↕: pituus ja kulma muuttuvat',
   dimSetA: 'Kulma {i}–{j} → {v}°',
-  dimSetR: 'Näkymän kierto → {v}°',
+  dimSetR: 'Näkymän kierto muuttui',
+  dimGot: 'tulos {l}',
   dimFail: 'Ei onnistu: näillä kulmilla mitta {v} mm ei ole mahdollinen',
   dimSet: 'Sivu {i} → {v} mm',
   oldVer: 'edellinen versio {v}',
@@ -2501,6 +2516,10 @@ const UI_FI = {
     'Tallennettuja tietoja ei voitu lukea. Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
   storeCrash:
     'Virhe käynnistyksessä. Tallennettujen tietojen suojaamiseksi muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
+  storeNobk:
+    'Vanhat desimaalimitat näytetään kokonaislukuina, mutta aiemmista tiedoista ei saatu kopiota — tila voi olla lopussa. Aiemmat tiedot ovat tallessa, muutoksia ei tallenneta. Vapauta tilaa ja avaa sovellus uudelleen.',
+  rndNote: 'Desimaalimitat ja -kulmat pyöristetty kokonaisiin (mm ja asteet): {n}',
+  rndBk: 'Aiemmat tiedot on kopioitu tälle laitteelle',
   storeStale:
     'Tallennetut tiedot muuttuivat sovelluksen ollessa auki (esimerkiksi toisessa välilehdessä). Jotta ne eivät katoa, muutoksia ei tallenneta. Sulje sovellus ja avaa se uudelleen.',
   storeReset: 'Aloita alusta',
@@ -3599,16 +3618,8 @@ function dimVal(p, d) {
     B = V[d.b];
   return A && B ? dimVec(d.ax, [B[0] - A[0], B[1] - A[1]]) : 0;
 }
-/* размер для показа (решение 48): складывается из сторон без остатка (вдоль сторон, гибы 90°) — точно, как стороны
-   (416,66, а не 416,7 рядом с «416,66»); наклонный — бесконечная дробь, округляется до 0,1 мм, как и раньше.
-   Допуск — на погрешность синусов и зазор загиба 1e-9 в vtx */
-function dimShown(p, d) {
-  const v = dimVal(p, d),
-    segs = p.segs.slice(d.a, d.b),
-    k = Math.min(6, Math.max(1, ...segs.map(decN))),
-    x = [+v.toFixed(k), sumD(segs)].find(y => Math.abs(y - v) < 5e-8);
-  return x === undefined ? Math.round(v * 10) / 10 : x;
-}
+// размер для показа — фактический, до целого мм (решение 53); 1e-6 — погрешность синусов: 12,5 → 13
+const dimShown = (p, d) => Math.round(dimVal(p, d) + 1e-6);
 // сторона j, при которой размер d станет T (без округления); из двух решений — ближе к текущей длине; null — нельзя
 function sideRaw(p, d, j, T) {
   const G = geom(p, 1e-9).G,
@@ -3695,10 +3706,15 @@ const dimPair = (p, d) =>
   null;
 /* как получить размер d = T. Ответ: {j, L} — длина стороны, {k, A} — угол гиба (k = −1 — вид), или оба; null — невозможно.
    Есть пара ↔/↕ на тех же точках — её число держится: меняются и длина стороны, и угол перед ней.
-   d.k — меняется угол (длина та же); иначе — длина стороны d.s или авто. */
+   d.k — меняется угол (длина та же); иначе — длина стороны d.s или авто.
+   Сторона и угол — целые (решение 53), поэтому габарит может немного отличаться от введённого: x — точное решение
+   (для сравнения, dimOff). Поворот вида (k = −1) — не гиб, остаётся до 0,1°. У пары из соседних целых углов и длин
+   берётся то сочетание, где наибольшее отклонение двух габаритов меньше: у почти вертикальной стороны длина,
+   подогнанная под один габарит при округлённом угле, меняла второй на десятки мм (10 × 500 → 9 × 570). */
 function dimSolve(p, d, T) {
   if (!(T >= 0)) return null;
-  const r1 = x => Math.round(x * 10) / 10;
+  const near = A => [Math.floor(A + 1e-6), Math.ceil(A - 1e-6)].map(a => Math.min(180, Math.max(1, a))),
+    best = l => l.reduce((m, c) => (!m || c.e < m.e - 1e-9 ? c : m), null);
   const pr = dimPair(p, d);
   if (pr) {
     const Ty = dimVal(p, pr),
@@ -3718,9 +3734,23 @@ function dimSolve(p, d, T) {
       };
       const rs = roots(g, lo, hi, 0.5).sort((x, y) => Math.abs(x - cur) - Math.abs(y - cur));
       for (const A of rs) {
-        const q = withAng(p, k, r1(A) % (k < 0 ? 360 : 1e9)),
-          L = sideRaw(q, d, j, T);
-        if (L != null) return { j, L: r1(L), k, A: r1(A) % (k < 0 ? 360 : 1e9) };
+        // перебор находит и скачок между двумя решениями — там второй габарит не держится: это не ответ
+        const Q = withAng(p, k, A),
+          L0 = sideRaw(Q, d, j, T);
+        if (L0 == null) continue;
+        Q.segs[j] = L0;
+        if (Math.abs(dimVal(Q, pr) - Ty) > 0.01) continue;
+        const c = [];
+        for (const a of k < 0 ? [(Math.round(A * 10) / 10) % 360] : near(A)) {
+          const q = withAng(p, k, a);
+          for (const L of [L0, sideRaw(q, d, j, T), sideRaw(q, pr, j, Ty)]) {
+            if (L == null) continue;
+            q.segs[j] = Math.max(1, Math.round(L));
+            c.push({ L: q.segs[j], A: a, e: Math.max(Math.abs(dimVal(q, d) - T), Math.abs(dimVal(q, pr) - Ty)) });
+          }
+        }
+        const b = best(c);
+        return { j, L: b.L, k, A: b.A, x: { L: L0, A } };
       }
     }
     return null;
@@ -3731,13 +3761,27 @@ function dimSolve(p, d, T) {
       rs = roots(A => dimVal(withAng(p, k, A), d) - T, 1, 180, 0.5).sort(
         (x, y) => Math.abs(x - cur) - Math.abs(y - cur)
       );
-    return rs.length ? { k, A: r1(rs[0]) } : null;
+    if (!rs.length) return null;
+    const b = best(near(rs[0]).map(A => ({ A, e: Math.abs(dimVal(withAng(p, k, A), d) - T) })));
+    return { k, A: b.A, x: { A: rs[0] } };
   }
   for (const j of d.s != null ? [d.s] : dimSides(d)) {
     const L = sideRaw(p, d, j, T);
-    if (L != null && r1(L) >= 0.5) return { j, L: r1(L) };
+    if (L != null) return { j, L: Math.max(1, Math.round(L)), x: { L } };
   }
   return null;
+}
+// применить решение r к копии профиля: x — точное (без округления) или r — целое
+function dimApply(p, r, x) {
+  const q = r.k != null ? withAng(p, r.k, x.A) : withAng(p, -1, p.rot);
+  if (r.j != null) q.segs[r.j] = x.L;
+  return q;
+}
+// габариты, которые из-за целых мм и градусов получились не такими, как при точном решении (d — введённый, T — его число)
+function dimOff(p, d, T, r) {
+  const ex = dimApply(p, r, r.x),
+    q = dimApply(p, r, r);
+  return p.dims.filter(e => dimShown(q, e) !== (e === d ? T : dimShown(ex, e))).map(e => ({ d: e, v: dimShown(q, e) }));
 }
 // сдвиг номеров точек и сторон, когда сторону удалили (del) или добавили в начало (hemStart)
 function dimShift(p, f) {
@@ -5398,6 +5442,32 @@ const Store = {
       return false;
     }
   }, // сообщает, удалось ли
+  /* исходная строка как есть — в новый ключ KEY.backup-<время> (существующие копии не трогаются), копия перечитана и
+     совпала; иначе '' */
+  copyRaw() {
+    try {
+      const b = KEY + '.backup-' + now().replace(/[:.]/g, '-');
+      let bk = b;
+      for (let i = 2; localStorage.getItem(bk) !== null; i++) bk = b + '-' + i;
+      localStorage.setItem(bk, this.raw);
+      return localStorage.getItem(bk) === this.raw ? bk : '';
+    } catch (e) {
+      return '';
+    }
+  },
+  /* перед первой записью округлённых данных (решение 53): '' — копия есть, можно писать; иначе — причина запрета записи
+     (nobackup — копия не сохранилась, stale — данные изменила другая вкладка). Такая же копия уже есть — вторая не нужна */
+  backup() {
+    try {
+      const has = Object.keys(localStorage).some(
+        k => k.startsWith(KEY + '.backup-') && localStorage.getItem(k) === this.raw
+      );
+      if (!has && !this.copyRaw()) return 'nobackup';
+      return localStorage.getItem(KEY) === this.raw ? '' : 'stale';
+    } catch {
+      return 'nobackup';
+    }
+  },
   /* «Начать заново» — только для повреждённых (bad). Исходная строка как есть — в новый ключ KEY.backup-<время>
      (существующие копии не трогаются), копия перечитана и совпала → записываются данные d. Не вышло на любом шаге —
      основной ключ не тронут (заранее не удаляется), запись снова запрещена. Возвращает имя копии или ''.
@@ -5420,17 +5490,8 @@ const Store = {
       return true;
     };
     if (!same()) return '';
-    let bk;
-    try {
-      const b = KEY + '.backup-' + now().replace(/[:.]/g, '-');
-      bk = b;
-      for (let i = 2; localStorage.getItem(bk) !== null; i++) bk = b + '-' + i;
-      localStorage.setItem(bk, this.raw);
-      if (localStorage.getItem(bk) !== this.raw) return '';
-    } catch (e) {
-      return '';
-    }
-    if (!same()) return '';
+    const bk = this.copyRaw();
+    if (!bk || !same()) return '';
     this.lock = '';
     if (this.save(d)) {
       this.raw = null;
@@ -5525,8 +5586,35 @@ function tplIds(p) {
   p.updatedAt = p.updatedAt || p.createdAt;
   return p;
 }
+/* Старые дробные мм и градусы → целые (решение 53) прямо в d: профиль, поля позиции, заказ, шаблоны, лист и нахлёст.
+   Возвращает, сколько значений изменено. Толщина, поворот вида, количество и всё остальное не трогаются; не число
+   («12abc») остаётся как есть — о нём скажет проверка */
+function intData(d) {
+  let n = 0;
+  const go = (o, k, f = rndMm) => {
+      const v = strictNum(o[k]);
+      if (isNaN(v) || Number.isInteger(v)) return;
+      o[k] = f(v);
+      n++;
+    },
+    pf = p => {
+      p.segs.forEach((v, i) => go(p.segs, i));
+      p.bends.forEach(b => go(b, 'a', rndA));
+    };
+  if (d.prof) pf(d.prof);
+  if (d.item) go(d.item, 'len');
+  if (d.order)
+    d.order.items.forEach(it => {
+      go(it, 'len');
+      pf(it.prof);
+    });
+  (d.lib || []).forEach(pf);
+  if (d.sheet) ['w', 'l', 'ov'].forEach(k => go(d.sheet, k));
+  return n;
+}
+// возвращает, сколько дробных мм и градусов округлено (intData)
 function apply(d) {
-  if (!d || !(d.v === 1 || d.v === DATA_V)) return;
+  if (!d || !(d.v === 1 || d.v === DATA_V)) return 0;
   for (const k of ['prof', 'item', 'order', 'lib', 'price']) if (d[k] != null) S[k] = clone(d[k]);
   if (d.sheet && num(d.sheet.w) > 0 && num(d.sheet.l) > 0) S.sheet = sheetOf(d.sheet);
   else if (num(d.coil) > 0) S.sheet.w = num(d.coil);
@@ -5538,7 +5626,7 @@ function apply(d) {
     for (const k in d.angFreq) {
       const a = num(k, -1),
         c = num(d.angFreq[k]);
-      if (a >= 0 && a <= 180 && c > 0) S.angFreq[String(a)] = c;
+      if (a >= 0 && a <= 180 && c > 0) S.angFreq[String(rndA(a))] = (S.angFreq[String(rndA(a))] || 0) + c;
     }
   if (LANGS.includes(d.sheetLang)) S.sheetLang = d.sheetLang;
   if (S.item && S.item.mat == null) S.item.mat = 'paint';
@@ -5546,6 +5634,7 @@ function apply(d) {
   withIds(S.order);
   S.lib.forEach(tplIds);
   S.ts = d.ts || 0;
+  return intData(S);
 }
 // размер листа и нахлёст стыка (ov — необязательное поле, с 1.13)
 function sheetOf(r) {
@@ -6244,6 +6333,8 @@ function renderEnds() {
 const DSYM = { h: '↔', v: '↕', d: '↗' },
   DKEY = { h: 'dimH', v: 'dimV', d: 'dimD' };
 const dimShow = d => String(dimShown(S.prof, d));
+// «↔ 1–3: 250 мм» — для сообщения о фактических габаритах
+const dimText = ({ d, v }) => `${DSYM[d.ax]} ${d.a + 1}–${d.b + 1}: ${fmtD(v)} ${t('mm')}`;
 function renderDims() {
   const ds = S.prof.dims || [];
   $('#dims').innerHTML = ds
@@ -6301,13 +6392,14 @@ $('#dims').addEventListener('change', e => {
   }
   if (tg.dataset.dv == null) return;
   const d = p.dims[+tg.dataset.dv],
-    T = strictNum(tg.value);
-  if (isNaN(T) || T < 0) {
+    T0 = strictNum(tg.value),
+    T = rndMm(T0);
+  if (isNaN(T0) || T0 < 0) {
     toast(t('numBad', { v: valShort(tg.value) }));
     tg.value = dimShow(d);
     return;
   }
-  if (Math.abs(T - dimVal(p, d)) < 0.05) {
+  if (T === dimShown(p, d)) {
     tg.value = dimShow(d);
     return;
   }
@@ -6324,11 +6416,12 @@ $('#dims').addEventListener('change', e => {
     return;
   }
   push();
-  const msg = [];
+  const msg = [],
+    off = dimOff(p, d, T, r);
   if (r.k != null) {
     if (r.k < 0) {
       p.rot = r.A;
-      msg.push(t('dimSetR', { v: fmtD(r.A) }));
+      msg.push(t('dimSetR'));
     } else {
       p.bends[r.k].a = r.A;
       msg.push(t('dimSetA', { i: r.k + 1, j: r.k + 2, v: fmtD(r.A) }));
@@ -6338,7 +6431,9 @@ $('#dims').addEventListener('change', e => {
     p.segs[r.j] = r.L;
     msg.unshift(t('dimSet', { i: r.j + 1, v: fmtD(r.L) }));
   }
-  toast(msg.join(' · '));
+  // целые мм и градусы: какие габариты получились на самом деле, если не те, что просили (решение 53)
+  if (off.length) msg.push(t('dimGot', { l: off.map(dimText).join(', ') }));
+  toast(msg.join(' · '), false, off.length ? 7000 : undefined);
   profChanged(true);
 });
 // касание чертежа: при выборе точек размера — точка; иначе сторона (карточка стороны) или конечная точка / полоса края (карточка края)
@@ -6449,24 +6544,20 @@ card.addEventListener('focusin', e => {
     PS.keep = { j, d0: dirOf(S.prof, j) };
   }
 });
-// сторона и угол (2.1.5): в профиль — только число в пределах; иначе поле красное, в профиле — значение до правки
+// сторона и угол (2.1.5): в профиль — только число в пределах, сразу целое (решение 53); иначе поле красное, в профиле — значение до правки
 const sideOk = (tg, o) => numOk(tg.value, 0, tg.dataset.k === 'L' ? LIM.seg : 180, false, o);
 card.addEventListener('input', e => {
   const tg = e.target,
     i = +tg.dataset.i;
   if (tg.dataset.k === 'L') {
     const o = F0.has(tg) ? F0.get(tg) : S.prof.segs[i];
-    S.prof.segs[i] = liveIn(tg, S.prof.segs[i], sideOk(tg, o)) ? strictNum(tg.value) : o;
+    S.prof.segs[i] = liveIn(tg, S.prof.segs[i], sideOk(tg, o)) ? rndMm(tg.value) : o;
   } else if (tg.dataset.k === 'A') {
     const o = F0.has(tg) ? F0.get(tg) : S.prof.bends[i].a;
-    S.prof.bends[i].a = liveIn(tg, S.prof.bends[i].a, sideOk(tg, o)) ? strictNum(tg.value) : o;
+    S.prof.bends[i].a = liveIn(tg, S.prof.bends[i].a, sideOk(tg, o)) ? rndA(tg.value) : o;
     keepRot();
-    const v = num(tg.value, -1);
-    card
-      .querySelectorAll('#cAngs .pill')
-      .forEach(b =>
-        b.setAttribute('aria-pressed', String(+b.dataset.a === v || (+b.dataset.a === 0 && v >= 0 && v < 1)))
-      );
+    const v = num(tg.value, -1) < 0 ? -1 : rndA(tg.value);
+    card.querySelectorAll('#cAngs .pill').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.a === v)));
   } else return;
   profChanged(false);
 });
@@ -6483,7 +6574,8 @@ card.addEventListener('change', e => {
         ? t('maxSeg', { n: LIM.seg })
         : t('maxAng');
   liveOut(tg, good, hint);
-  const v = good ? strictNum(tg.value) : o;
+  const v = good ? (L ? rndMm : rndA)(tg.value) : o;
+  if (good) tg.value = v; // дробное в поле — целым
   if (L) S.prof.segs[i] = v;
   else if (tg.dataset.k === 'A') {
     S.prof.bends[i].a = v;
@@ -6534,7 +6626,9 @@ const itemHint = (id, v) =>
       : id === 'iqty'
         ? t('qtyInt', { n: LIM.qty })
         : t('maxTxt', { f: t(id === 'icol' ? 'rf_color' : 'rf_note'), n: id === 'icol' ? TXT.color : TXT.note });
-const itemVal = (id, v) => ((id === 'ilen' || id === 'iqty') && v.trim() !== '' ? strictNum(v) : v);
+// длина — целая (решение 53); количество дробным не бывает (itemOk)
+const itemVal = (id, v) =>
+  (id === 'ilen' || id === 'iqty') && v.trim() !== '' ? (id === 'ilen' ? rndMm(v) : strictNum(v)) : v;
 for (const id in itemKeys) {
   const k = itemKeys[id],
     el = $('#' + id),
@@ -6551,8 +6645,10 @@ for (const id in itemKeys) {
   // неверное остаётся в поле с красной рамкой (в состоянии — значение до правки), «Добавить» о нём скажет
   if (itemOk[id])
     el.addEventListener('change', () => {
-      if (ok(el.value, o0())) liveOut(el, true);
-      else toast(itemHint(id, el.value));
+      if (ok(el.value, o0())) {
+        liveOut(el, true);
+        if (id === 'ilen') el.value = S.item.len;
+      } else toast(itemHint(id, el.value));
     });
 }
 // материал: своё название не длиннее TXT.mat (раньше обрезалось молча); известное — ключом
@@ -6571,18 +6667,23 @@ for (const [id, k] of [
   ['shW', 'w'],
   ['shL', 'l'],
 ]) {
-  // размер листа (2.1.5): строго число больше 0, верхнего предела нет; иначе прежнее с подсказкой
-  const el = $('#' + id);
+  // размер листа (2.1.5): строго число больше 0, целое (решение 53), верхнего предела нет; иначе прежнее с подсказкой
+  const el = $('#' + id),
+    good = () => strictNum(el.value) > 0 && rndMm(el.value) > 0;
   // неверное — в состоянии и хранилище значение до правки (промежуточное не остаётся)
   el.addEventListener('input', () => {
-    const ok = strictNum(el.value) > 0;
+    const ok = good();
     liveIn(el, S.sheet[k], ok);
-    S.sheet[k] = ok ? strictNum(el.value) : F0.get(el);
+    S.sheet[k] = ok ? rndMm(el.value) : F0.get(el);
     renderRead();
     renderTotals();
     persist();
   });
-  el.addEventListener('change', () => liveOut(el, strictNum(el.value) > 0, t('sheetBad')));
+  el.addEventListener('change', () => {
+    const ok = good();
+    liveOut(el, ok, t('sheetBad'));
+    if (ok) el.value = S.sheet[k];
+  });
 }
 // нахлёст стыка: 0…1000 мм (как раньше), неверное — подсказка (раньше молча не применялось)
 $('#shOv').addEventListener('input', e => {
@@ -6590,7 +6691,7 @@ $('#shOv').addEventListener('input', e => {
   // в F0 — само поле ov (может не быть: тогда нахлёст по умолчанию и поле не пишется)
   const ok = numOk(el.value, 0, 1000);
   liveIn(el, S.sheet.ov, ok);
-  const v = ok ? strictNum(el.value) : F0.get(el);
+  const v = ok ? rndMm(el.value) : F0.get(el);
   if (v === undefined) delete S.sheet.ov;
   else S.sheet.ov = v;
   renderRead();
@@ -6600,7 +6701,7 @@ $('#shOv').addEventListener('input', e => {
 $('#shOv').addEventListener('change', e => {
   const ok = numOk(e.target.value, 0, 1000);
   liveOut(e.target, ok, t('ovBad', { n: 1000 }));
-  if (!ok) e.target.value = shOv();
+  e.target.value = shOv();
 });
 // ==== js/ui/order.js ====
 /* Вкладка «Заказ» (2.0.0): данные заказа и стоимость — свёрнутые блоки, итоги строкой (касание — 6 плиток),
@@ -7041,8 +7142,8 @@ let toastT = 0,
   bsFresh = null;
 /* сообщение. Открыта нижняя панель — в строке под её заголовком (2.1.5, аудит: плавающее закрывала панель): красным,
    ok — обычным цветом (успех, справка); строка остаётся, пока не начали ввод в панели или её не закрыли.
-   Иначе — плавающее внизу, на 2,6 с */
-function toast(m, ok) {
+   Иначе — плавающее внизу, на 2,6 с (важное — дольше, ms) */
+function toast(m, ok, ms = 2600) {
   const pm = BS.el && BS.el.querySelector('.bsmsg');
   if (pm) {
     bsKeep(BS.el, () => {
@@ -7064,8 +7165,10 @@ function toast(m, ok) {
   toastT = setTimeout(() => {
     el.hidden = true;
     toastT = setTimeout(() => (el.textContent = ''), 400);
-  }, 2600);
+  }, ms);
 }
+// долгое сообщение лежит поверх полей — касание его убирает
+$('#toast').addEventListener('click', e => (e.currentTarget.hidden = true));
 let clearArm = 0,
   clearT = 0,
   pdfArm = 0,
@@ -7658,7 +7761,7 @@ const A = {
       // keep: поле правленой позиции не трогали — старое значение остаётся как есть, без преобразований (аудит 2.1.5)
       keep = k => !!old && S.item[k] === old[k],
       unch = k => keep(k) || (!!old && strictNum(S.item[k]) === strictNum(old[k])),
-      Lv = strictNum(S.item.len),
+      Lv = isNaN(strictNum(S.item.len)) ? NaN : rndMm(S.item.len),
       Qv = strictNum(S.item.qty);
     if (!keep('len') && !(Lv > 0)) {
       fieldErr('ilen');
@@ -7685,7 +7788,8 @@ const A = {
       toast(S.editId ? t('editFull', { n: MAXN.items }) : t('maxItems', { n: MAXN.items }));
       return;
     }
-    const sv = v => (isNaN(strictNum(v)) ? v : strictNum(v)); // неверное остаётся как есть — его покажет проверка
+    // неверное остаётся как есть — его покажет проверка
+    const sv = (v, f = Number) => (isNaN(strictNum(v)) ? v : f(strictNum(v)));
     const it = {
       prof: clone(S.prof),
       len: keep('len') ? old.len : Lv,
@@ -7717,8 +7821,8 @@ const A = {
     }
     if (p0 && JSON.stringify(p0) === JSON.stringify(S.prof)) it.prof = clone(old.prof);
     else {
-      it.prof.segs = it.prof.segs.map(sv);
-      it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: sv(b.a), d: b.d }));
+      it.prof.segs = it.prof.segs.map(v => sv(v, rndMm));
+      it.prof.bends = it.prof.bends.slice(0, it.prof.segs.length - 1).map(b => ({ a: sv(b.a, rndA), d: b.d }));
     }
     const g = grpById(S.item.g),
       open = !!g && g.kind === 'open',
@@ -8028,6 +8132,7 @@ const STORE_K = {
   newer: 'storeNewer',
   bad: 'storeBad',
   noread: 'storeNoread',
+  nobackup: 'storeNobk',
   crash: 'storeCrash',
   stale: 'storeStale',
 };
@@ -8961,13 +9066,14 @@ $('#pdfFile').addEventListener('change', async e => {
     return;
   }
   // проверка и чистка повреждённого файла не должны бросить исключение мимо отказа: любая ошибка — «PDF не открыт»
-  let order, sheet, sheetLang, item, n;
+  let order, sheet, sheetLang, item, n, rnd;
   try {
     const bad = orderFileIssues(d, m[1]);
     if (bad.length) {
       toast(bad[0].f === 'file' ? t('pdfBad') : t('pdfNo', { r: issuesText(bad) }));
       return;
     }
+    rnd = intData({ order: d.order, sheet: d.sheet }); // дробные мм и градусы — целые; сам файл не меняется
     const items = d.order.items.map(sanitizeItem),
       h = d.order.head || {},
       head = {};
@@ -9008,7 +9114,7 @@ $('#pdfFile').addEventListener('change', async e => {
   S.editId = null;
   renderAll();
   if (location.hash !== '#order') location.hash = 'order';
-  toast(t('pdfLoaded', { n }));
+  toast(t('pdfLoaded', { n }) + (rnd ? '. ' + t('rndNote', { n: rnd }) : ''), true, rnd ? 9000 : undefined);
 });
 async function buildFile(kind) {
   const pages = await renderPages();
@@ -9148,7 +9254,7 @@ async function tplExport() {
    целей, двойник цели, два входящих на одну цель — отказ с причиной; без совпадений — импорт сразу; замены — только
    после подтверждения перечнем «Новые / Заменят ваши» (при разных подписях — обе). Даты — по решению 42 (tplDates).
    Сначала записывается новая библиотека, показывается после удачной записи; при отмене и ошибке — прежняя */
-const TI = { pl: null, n: 0, was: '', k: 0 };
+const TI = { pl: null, n: 0, was: '', k: 0, rnd: 0 }; // rnd — сколько дробных мм и градусов округлено
 $('#tplFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -9165,7 +9271,7 @@ $('#tplFile').addEventListener('change', async e => {
     return;
   }
   // повреждённый файл не должен бросить исключение мимо отказа: любая ошибка — «файл не подходит», библиотека прежняя
-  let list, pl;
+  let list, pl, rnd;
   try {
     const bad = tplFileIssues(d);
     if (bad.length) {
@@ -9173,6 +9279,7 @@ $('#tplFile').addEventListener('change', async e => {
       return;
     }
     list = Array.isArray(d) ? d : d.templates;
+    rnd = intData({ lib: list });
     pl = tplImportPlan(S.lib, list);
   } catch {
     toast(t('tplBad'));
@@ -9183,10 +9290,10 @@ $('#tplFile').addEventListener('change', async e => {
     return;
   }
   if (!pl.rep.length) {
-    tiCommit(pl, list.length);
+    tiCommit(pl, list.length, rnd);
     return;
   }
-  Object.assign(TI, { pl, n: list.length, was: JSON.stringify(S.lib) });
+  Object.assign(TI, { pl, n: list.length, was: JSON.stringify(S.lib), rnd });
   openBs('bsMenu', t('tplImport'), tiHtml(), 'timp');
   tiArm();
 });
@@ -9234,20 +9341,20 @@ function tiRender() {
   $('#bsMenuB').innerHTML = tiHtml();
   tiArm();
 }
-function tiCommit(pl, n) {
+function tiCommit(pl, n, rnd) {
   if (Store.lock) return toast(t('tplLock'));
   if (!persist({ lib: pl.lib })) return toast(t('tplImpNoSave'));
   S.lib = pl.lib;
   TI.pl = null;
   if (BS.cur === 'timp') closeBs();
   renderChips();
-  toast(t('tplImported', { n }), true);
+  toast(t('tplImported', { n }) + (rnd ? '. ' + t('rndNote', { n: rnd }) : ''), true, rnd ? 9000 : undefined);
 }
 A.tiGo = () => {
   if (BS.cur !== 'timp' || !TI.pl) return;
   // библиотека изменилась после показа перечня — план устарел
   if (JSON.stringify(S.lib) !== TI.was) return toast(t('tiStale'));
-  tiCommit(TI.pl, TI.n);
+  tiCommit(TI.pl, TI.n, TI.rnd);
 };
 // ==== js/ui/tabs.js ====
 /* Вкладки по location.hash и нижняя полоса (2.0.0): итог вкладки и главная кнопка —
@@ -9937,13 +10044,13 @@ function skSetLen(i, v) {
     n = SK.base.segs.length - 1,
     add = (bi === 0 && skShiftS() && !SK.hs ? 10 : 0) + (bi === n && skNekE() ? 10 : 0);
   skEdit(() => {
-    SK.ed.s[bi] = num(v) + add;
+    SK.ed.s[bi] = rndMm(v) + add;
   });
 }
 function skSetAng(i, v) {
   const bi = i - skShiftS();
   skEdit(() => {
-    SK.ed.a[bi] = num(v, 90);
+    SK.ed.a[bi] = rndA(v);
   });
 }
 // неверное значение в поле карточки ещё не показано заново — сказать о нём, а не брать эскиз до правки
@@ -10149,8 +10256,8 @@ const SKF = new WeakMap();
 const skEdSnap = () => JSON.stringify(skSnap0());
 function skApply(k, i, n) {
   if (k === 'EL' || k === 'EA') {
-    if (k === 'EL') SK.el[SK.edge] = n;
-    else SK.ea[SK.edge] = n;
+    if (k === 'EL') SK.el[SK.edge] = rndMm(n);
+    else SK.ea[SK.edge] = rndA(n);
     skBuild();
   } else if (k === 'L') skSetLen(i, n);
   else skSetAng(i, n);
@@ -10186,7 +10293,11 @@ $('#skCard').addEventListener('change', e => {
   if (!k) return;
   SKF.delete(e.target);
   const v = e.target.value;
-  if (!v.trim() || skFieldOk(k, v)) return;
+  if (!v.trim()) return;
+  if (skFieldOk(k, v)) {
+    e.target.value = (k === 'L' || k === 'EL' ? rndMm : rndA)(v); // дробное в поле — целым
+    return;
+  }
   SK.bad = skFieldHint(k, v);
   toast(SK.bad);
   // сторона и угол — в поле значение эскиза (как в карточке «Профиля»); края — покажутся при уходе из карточки
@@ -10433,7 +10544,7 @@ function angList() {
 function angUse(v) {
   const a = num(v, -1);
   if (a < 0 || a > 180) return;
-  const k = String(a);
+  const k = String(rndA(a));
   S.angFreq[k] = (S.angFreq[k] || 0) + 1;
   persist();
   angList();
@@ -10462,10 +10573,13 @@ function renderAll() {
 function start() {
   const S0 = JSON.stringify(S),
     r = Store.read();
+  let rnd = 0;
   $('#ver').textContent = APP_VERSION;
   if (r.st === 'ok')
     try {
-      apply(r.d);
+      rnd = apply(r.d);
+      // округлённое записывается только после копии исходных данных; нет копии — запись запрещена
+      if (rnd) Store.lock = Store.backup();
     } catch (e) {
       Store.lock = 'crash';
       console.error(e);
@@ -10486,6 +10600,7 @@ function start() {
     } catch (e2) {}
   }
   storeBar();
+  if (rnd && !Store.lock && persist()) toast(t('rndNote', { n: rnd }) + '. ' + t('rndBk'), true, 9000);
   try {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (!S.theme) applyTheme();

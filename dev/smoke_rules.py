@@ -112,8 +112,8 @@ async def rules(browser, url, check):
     await tap(page, '#bAdd')
     s = await stored(page)
     it = s['order']['items'][0] if s['order']['items'] else {}
-    check(s12 == 12 and it.get('len') == 12.5 and it.get('qty') == 3,
-          f'{tag}: промежуточный «12,» — 12, затем «12,5» — позиция 12,5 × 3', f'{s12!r}, {it.get("len")!r}')
+    check(s12 == 12 and it.get('len') == 13 and it.get('qty') == 3,
+          f'{tag}: промежуточный «12,» — 12, затем «12,5» — позиция 13 × 3 (целые мм, решение 53)', f'{s12!r}, {it.get("len")!r}')
     # длинный текст: вставка — отказ; поле не обрезается молча
     await inp(page, '#icol', 'R' * 41)
     await inp(page, '#ilen', '900')

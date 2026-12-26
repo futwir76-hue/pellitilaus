@@ -36,6 +36,7 @@ from smoke_tpl import tpl
 from smoke_num import num_docs
 from smoke_thk import thk
 from smoke_order import order7
+from smoke_int import whole_numbers
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -396,10 +397,10 @@ async def run(url):
             const h={a:0,b:2,ax:'h'},v={a:0,b:3,ax:'v'},r1=dimSolve(p,h,150),r2=dimSolve(p,v,100),r3=dimSolve(p,{a:2,b:3,ax:'h'},50),
               r4=dimSolve(p,{a:0,b:2,ax:'h',s:0},150),r5=dimSolve(p,{a:0,b:4,ax:'d'},300);
             const q=JSON.parse(JSON.stringify(p));q.segs[r5.j]=r5.L;
-            return [dimVal(p,h).toFixed(1),r1.j+':'+r1.L,r2.j+':'+r2.L,String(r3),r4.j+':'+r4.L,Math.abs(dimVal(q,{a:0,b:4,ax:'d'})-300)<.1].join('|')})()""")
-        check(r == '143.3|1:106.7|2:125|null|0:57.7|true', 'размеры: расчёт и подгонка стороны', r)
+            return [dimVal(p,h).toFixed(1),r1.j+':'+r1.L,r2.j+':'+r2.L,String(r3),r4.j+':'+r4.L,Math.abs(dimVal(q,{a:0,b:4,ax:'d'})-300)<=.5].join('|')})()""")
+        check(r == '143.3|1:107|2:125|null|0:58|true', 'размеры: расчёт и подгонка стороны', r)
 
-        # пара ↔ + ↕ на одной стороне: 20 × 20 → длина 28,3 и угол 135°; «Kulma»: длина та же, меняется угол
+        # пара ↔ + ↕ на одной стороне: 20 × 20 → длина 28 и угол 135°, целые (решение 53); «Kulma»: длина та же, меняется угол
         r = await ev("""(()=>{const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
             const p={segs:[10,30,200],bends:B([120,120],[1,-1]),paint:1,rot:0},h={a:1,b:2,ax:'h'},v={a:1,b:2,ax:'v'};p.dims=[h,v];
             const ap=(q,r)=>{q=JSON.parse(JSON.stringify(q));if(r.j!=null)q.segs[r.j]=r.L;if(r.k!=null)q.bends[r.k].a=r.A;return q};
@@ -407,7 +408,7 @@ async def run(url):
             const r3=dimSolve({...p,dims:[{a:1,b:2,ax:'h',k:0}]},{a:1,b:2,ax:'h',k:0},20);
             const r4=dimSolve(p,v,40);
             return [r2.j+':'+r2.L+':'+r2.k+':'+r2.A,dimVal(q2,h).toFixed(1)+'x'+dimVal(q2,v).toFixed(1),r3.k+':'+r3.A+':'+(r3.j==null),String(dimSolve({...p,dims:[{a:1,b:2,ax:'h',k:0}]},{a:1,b:2,ax:'h',k:0},40))].join('|')})()""")
-        check(r == '1:28.3:0:135|20.0x20.0|0:131.8:true|null', 'размеры: пара ↔+↕ меняет длину и угол, «Kulma» — угол', r)
+        check(r == '1:28:0:135|19.8x19.8|0:132:true|null', 'размеры: пара ↔+↕ меняет длину и угол, «Kulma» — угол', r)
 
         # подпись стороны не встаёт вплотную к размерной линии (иначе читается как габарит)
         r = await ev("""(()=>{const B=(a,d)=>a.map((x,i)=>({a:x,d:d[i]}));
@@ -433,12 +434,13 @@ async def run(url):
         sv = lambda: ev("JSON.parse(localStorage.getItem('pellitilaus.v1')).prof")
         p1 = await sv()
         val = await ev("document.querySelector('[data-dv=\"0\"]')?.value")
-        check(p1.get('dims') == [{'a': 0, 'b': 2, 'ax': 'h'}] and val == '143.3', 'размер: две точки касанием → ↔ 143,3', f"{p1.get('dims')} {val}")
-        check('143,3' in await ev("document.querySelector('#fig').innerHTML"), 'размер на чертеже')
+        check(p1.get('dims') == [{'a': 0, 'b': 2, 'ax': 'h'}] and val == '143', 'размер: две точки касанием → ↔ 143', f"{p1.get('dims')} {val}")
+        fg = await ev("document.querySelector('#fig').innerHTML")
+        check('143' in fg and '143,3' not in fg, 'размер на чертеже')
         await page.fill('[data-dv="0"]', '150')
         await page.dispatch_event('[data-dv="0"]', 'change')
         p2 = await sv()
-        check(p2['segs'][1] == 106.7, 'размер: ввод 150 меняет сторону 2', str(p2['segs']))
+        check(p2['segs'][1] == 107, 'размер: ввод 150 меняет сторону 2', str(p2['segs']))
         await page.fill('[data-dv="0"]', '10')
         await page.dispatch_event('[data-dv="0"]', 'change')
         check((await sv())['segs'] == p2['segs'] and await ev("document.querySelector('[data-dv=\"0\"]').value") == '150',
@@ -679,6 +681,7 @@ async def run(url):
         await num_docs(browser, url, check, xfail)  # числа — как в расчёте (2.1.6): dev/smoke_num.py
         await thk(browser, url, check, xfail)  # поле «Толщина» (2.1.6): dev/smoke_thk.py
         await order7(browser, url, check)  # правка, обозначения, обновление (2.1.6): dev/smoke_order.py
+        await whole_numbers(browser, url, check)  # целые мм и градусы (2.1.6): dev/smoke_int.py
         await browser.close()
 
 

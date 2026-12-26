@@ -3,8 +3,8 @@ let toastT = 0,
   bsFresh = null;
 /* сообщение. Открыта нижняя панель — в строке под её заголовком (2.1.5, аудит: плавающее закрывала панель): красным,
    ok — обычным цветом (успех, справка); строка остаётся, пока не начали ввод в панели или её не закрыли.
-   Иначе — плавающее внизу, на 2,6 с */
-function toast(m, ok) {
+   Иначе — плавающее внизу, на 2,6 с (важное — дольше, ms) */
+function toast(m, ok, ms = 2600) {
   const pm = BS.el && BS.el.querySelector('.bsmsg');
   if (pm) {
     bsKeep(BS.el, () => {
@@ -26,8 +26,10 @@ function toast(m, ok) {
   toastT = setTimeout(() => {
     el.hidden = true;
     toastT = setTimeout(() => (el.textContent = ''), 400);
-  }, 2600);
+  }, ms);
 }
+// долгое сообщение лежит поверх полей — касание его убирает
+$('#toast').addEventListener('click', e => (e.currentTarget.hidden = true));
 let clearArm = 0,
   clearT = 0,
   pdfArm = 0,

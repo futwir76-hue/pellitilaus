@@ -112,7 +112,7 @@ async function tplExport() {
    целей, двойник цели, два входящих на одну цель — отказ с причиной; без совпадений — импорт сразу; замены — только
    после подтверждения перечнем «Новые / Заменят ваши» (при разных подписях — обе). Даты — по решению 42 (tplDates).
    Сначала записывается новая библиотека, показывается после удачной записи; при отмене и ошибке — прежняя */
-const TI = { pl: null, n: 0, was: '', k: 0 };
+const TI = { pl: null, n: 0, was: '', k: 0, rnd: 0 }; // rnd — сколько дробных мм и градусов округлено
 $('#tplFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -129,7 +129,7 @@ $('#tplFile').addEventListener('change', async e => {
     return;
   }
   // повреждённый файл не должен бросить исключение мимо отказа: любая ошибка — «файл не подходит», библиотека прежняя
-  let list, pl;
+  let list, pl, rnd;
   try {
     const bad = tplFileIssues(d);
     if (bad.length) {
@@ -137,6 +137,7 @@ $('#tplFile').addEventListener('change', async e => {
       return;
     }
     list = Array.isArray(d) ? d : d.templates;
+    rnd = intData({ lib: list });
     pl = tplImportPlan(S.lib, list);
   } catch {
     toast(t('tplBad'));
@@ -147,10 +148,10 @@ $('#tplFile').addEventListener('change', async e => {
     return;
   }
   if (!pl.rep.length) {
-    tiCommit(pl, list.length);
+    tiCommit(pl, list.length, rnd);
     return;
   }
-  Object.assign(TI, { pl, n: list.length, was: JSON.stringify(S.lib) });
+  Object.assign(TI, { pl, n: list.length, was: JSON.stringify(S.lib), rnd });
   openBs('bsMenu', t('tplImport'), tiHtml(), 'timp');
   tiArm();
 });
@@ -198,18 +199,18 @@ function tiRender() {
   $('#bsMenuB').innerHTML = tiHtml();
   tiArm();
 }
-function tiCommit(pl, n) {
+function tiCommit(pl, n, rnd) {
   if (Store.lock) return toast(t('tplLock'));
   if (!persist({ lib: pl.lib })) return toast(t('tplImpNoSave'));
   S.lib = pl.lib;
   TI.pl = null;
   if (BS.cur === 'timp') closeBs();
   renderChips();
-  toast(t('tplImported', { n }), true);
+  toast(t('tplImported', { n }) + (rnd ? '. ' + t('rndNote', { n: rnd }) : ''), true, rnd ? 9000 : undefined);
 }
 A.tiGo = () => {
   if (BS.cur !== 'timp' || !TI.pl) return;
   // библиотека изменилась после показа перечня — план устарел
   if (JSON.stringify(S.lib) !== TI.was) return toast(t('tiStale'));
-  tiCommit(TI.pl, TI.n);
+  tiCommit(TI.pl, TI.n, TI.rnd);
 };

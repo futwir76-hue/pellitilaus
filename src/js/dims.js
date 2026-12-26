@@ -37,16 +37,8 @@ function dimVal(p, d) {
     B = V[d.b];
   return A && B ? dimVec(d.ax, [B[0] - A[0], B[1] - A[1]]) : 0;
 }
-/* размер для показа (решение 48): складывается из сторон без остатка (вдоль сторон, гибы 90°) — точно, как стороны
-   (416,66, а не 416,7 рядом с «416,66»); наклонный — бесконечная дробь, округляется до 0,1 мм, как и раньше.
-   Допуск — на погрешность синусов и зазор загиба 1e-9 в vtx */
-function dimShown(p, d) {
-  const v = dimVal(p, d),
-    segs = p.segs.slice(d.a, d.b),
-    k = Math.min(6, Math.max(1, ...segs.map(decN))),
-    x = [+v.toFixed(k), sumD(segs)].find(y => Math.abs(y - v) < 5e-8);
-  return x === undefined ? Math.round(v * 10) / 10 : x;
-}
+// размер для показа — фактический, до целого мм (решение 53); 1e-6 — погрешность синусов: 12,5 → 13
+const dimShown = (p, d) => Math.round(dimVal(p, d) + 1e-6);
 // сторона j, при которой размер d станет T (без округления); из двух решений — ближе к текущей длине; null — нельзя
 function sideRaw(p, d, j, T) {
   const G = geom(p, 1e-9).G,
@@ -133,10 +125,15 @@ const dimPair = (p, d) =>
   null;
 /* как получить размер d = T. Ответ: {j, L} — длина стороны, {k, A} — угол гиба (k = −1 — вид), или оба; null — невозможно.
    Есть пара ↔/↕ на тех же точках — её число держится: меняются и длина стороны, и угол перед ней.
-   d.k — меняется угол (длина та же); иначе — длина стороны d.s или авто. */
+   d.k — меняется угол (длина та же); иначе — длина стороны d.s или авто.
+   Сторона и угол — целые (решение 53), поэтому габарит может немного отличаться от введённого: x — точное решение
+   (для сравнения, dimOff). Поворот вида (k = −1) — не гиб, остаётся до 0,1°. У пары из соседних целых углов и длин
+   берётся то сочетание, где наибольшее отклонение двух габаритов меньше: у почти вертикальной стороны длина,
+   подогнанная под один габарит при округлённом угле, меняла второй на десятки мм (10 × 500 → 9 × 570). */
 function dimSolve(p, d, T) {
   if (!(T >= 0)) return null;
-  const r1 = x => Math.round(x * 10) / 10;
+  const near = A => [Math.floor(A + 1e-6), Math.ceil(A - 1e-6)].map(a => Math.min(180, Math.max(1, a))),
+    best = l => l.reduce((m, c) => (!m || c.e < m.e - 1e-9 ? c : m), null);
   const pr = dimPair(p, d);
   if (pr) {
     const Ty = dimVal(p, pr),
@@ -156,9 +153,23 @@ function dimSolve(p, d, T) {
       };
       const rs = roots(g, lo, hi, 0.5).sort((x, y) => Math.abs(x - cur) - Math.abs(y - cur));
       for (const A of rs) {
-        const q = withAng(p, k, r1(A) % (k < 0 ? 360 : 1e9)),
-          L = sideRaw(q, d, j, T);
-        if (L != null) return { j, L: r1(L), k, A: r1(A) % (k < 0 ? 360 : 1e9) };
+        // перебор находит и скачок между двумя решениями — там второй габарит не держится: это не ответ
+        const Q = withAng(p, k, A),
+          L0 = sideRaw(Q, d, j, T);
+        if (L0 == null) continue;
+        Q.segs[j] = L0;
+        if (Math.abs(dimVal(Q, pr) - Ty) > 0.01) continue;
+        const c = [];
+        for (const a of k < 0 ? [(Math.round(A * 10) / 10) % 360] : near(A)) {
+          const q = withAng(p, k, a);
+          for (const L of [L0, sideRaw(q, d, j, T), sideRaw(q, pr, j, Ty)]) {
+            if (L == null) continue;
+            q.segs[j] = Math.max(1, Math.round(L));
+            c.push({ L: q.segs[j], A: a, e: Math.max(Math.abs(dimVal(q, d) - T), Math.abs(dimVal(q, pr) - Ty)) });
+          }
+        }
+        const b = best(c);
+        return { j, L: b.L, k, A: b.A, x: { L: L0, A } };
       }
     }
     return null;
@@ -169,13 +180,27 @@ function dimSolve(p, d, T) {
       rs = roots(A => dimVal(withAng(p, k, A), d) - T, 1, 180, 0.5).sort(
         (x, y) => Math.abs(x - cur) - Math.abs(y - cur)
       );
-    return rs.length ? { k, A: r1(rs[0]) } : null;
+    if (!rs.length) return null;
+    const b = best(near(rs[0]).map(A => ({ A, e: Math.abs(dimVal(withAng(p, k, A), d) - T) })));
+    return { k, A: b.A, x: { A: rs[0] } };
   }
   for (const j of d.s != null ? [d.s] : dimSides(d)) {
     const L = sideRaw(p, d, j, T);
-    if (L != null && r1(L) >= 0.5) return { j, L: r1(L) };
+    if (L != null) return { j, L: Math.max(1, Math.round(L)), x: { L } };
   }
   return null;
+}
+// применить решение r к копии профиля: x — точное (без округления) или r — целое
+function dimApply(p, r, x) {
+  const q = r.k != null ? withAng(p, r.k, x.A) : withAng(p, -1, p.rot);
+  if (r.j != null) q.segs[r.j] = x.L;
+  return q;
+}
+// габариты, которые из-за целых мм и градусов получились не такими, как при точном решении (d — введённый, T — его число)
+function dimOff(p, d, T, r) {
+  const ex = dimApply(p, r, r.x),
+    q = dimApply(p, r, r);
+  return p.dims.filter(e => dimShown(q, e) !== (e === d ? T : dimShown(ex, e))).map(e => ({ d: e, v: dimShown(q, e) }));
 }
 // сдвиг номеров точек и сторон, когда сторону удалили (del) или добавили в начало (hemStart)
 function dimShift(p, f) {

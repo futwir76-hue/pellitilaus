@@ -16,10 +16,13 @@ function renderAll() {
 function start() {
   const S0 = JSON.stringify(S),
     r = Store.read();
+  let rnd = 0;
   $('#ver').textContent = APP_VERSION;
   if (r.st === 'ok')
     try {
-      apply(r.d);
+      rnd = apply(r.d);
+      // округлённое записывается только после копии исходных данных; нет копии — запись запрещена
+      if (rnd) Store.lock = Store.backup();
     } catch (e) {
       Store.lock = 'crash';
       console.error(e);
@@ -40,6 +43,7 @@ function start() {
     } catch (e2) {}
   }
   storeBar();
+  if (rnd && !Store.lock && persist()) toast(t('rndNote', { n: rnd }) + '. ' + t('rndBk'), true, 9000);
   try {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       if (!S.theme) applyTheme();
