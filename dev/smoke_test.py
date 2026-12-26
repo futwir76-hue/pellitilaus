@@ -18,6 +18,7 @@ PDF с зашитым заказом и обратную загрузку, ра�
 защита своих шаблонов (dev/smoke_tpl.py): без тихой замены при сохранении и импорте, сбой записи, подписи, экспорт и 2.1.5.
 числа на экране и в документах (dev/smoke_num.py): дробные длина, толщина, стороны, гибы — те же, что в расчёте.
 поле «Толщина» (dev/smoke_thk.py): показывает толщину, с которой позиция сохранится, в том числе не из списка.
+правка позиции, обозначения и обновление (dev/smoke_order.py): завершение правки, «#N» на экране и в документах, кэш новой версии.
 
 Нужно: pip install playwright, браузер Chrome/Chromium
 (путь можно задать переменной CHROME_PATH, иначе используется браузер Playwright).
@@ -34,6 +35,7 @@ from smoke_names import names
 from smoke_tpl import tpl
 from smoke_num import num_docs
 from smoke_thk import thk
+from smoke_order import order7
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -676,6 +678,7 @@ async def run(url):
         await tpl(browser, url, check, xfail)  # защита своих шаблонов (2.1.6): dev/smoke_tpl.py
         await num_docs(browser, url, check, xfail)  # числа — как в расчёте (2.1.6): dev/smoke_num.py
         await thk(browser, url, check, xfail)  # поле «Толщина» (2.1.6): dev/smoke_thk.py
+        await order7(browser, url, check)  # правка, обозначения, обновление (2.1.6): dev/smoke_order.py
         await browser.close()
 
 

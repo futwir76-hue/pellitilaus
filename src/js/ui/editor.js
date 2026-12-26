@@ -91,13 +91,19 @@ function renderRead() {
       wt.textContent = '';
     } else {
       const pp = perSheet(b, sp.pl);
-      st.className = '';
+      st.className = pp > 0 ? '' : 'warn';
       st.textContent = t('splitV', { n: sp.n, l: mmL(sp.pl) });
       wt.textContent =
         t('jointV', { o: mmL(sp.ov) }) +
         ' · ' +
-        t('sheetsFor', { q: qtyT(qSum([q * sp.n])), s: pp > 0 ? sheetsWord(Math.ceil((q * sp.n) / pp), S.lang) : '—' });
+        (pp > 0
+          ? t('sheetsFor', { q: qtyT(qSum([q * sp.n])), s: sheetsWord(Math.ceil((q * sp.n) / pp), S.lang) })
+          : t('xNoFit'));
     }
+  } else if (!per) {
+    st.className = 'warn';
+    st.textContent = t('xNoFit');
+    wt.textContent = '';
   } else {
     st.className = '';
     st.textContent = t('perSheetV', { n: per });
@@ -108,7 +114,7 @@ function renderRead() {
     .map(m => m.replace(/ /g, '\u00a0'))
     .join('  ·  '); // гиб не рвётся при переносе
   $('#rPiece').textContent =
-    L > 0 ? `${fmt(m2, 2)} ${t('m2')} · ${fmt(m2 * num(S.item.t, T_DEF) * 7.85, 1)} ${t('kg')}` : '—';
+    L > 0 ? `${fmt(m2, 2)} ${t('m2')} · ${fmt(m2 * num(S.item.t, T_DEF) * matDens(S.item.mat), 1)} ${t('kg')}` : '—';
   renderBar();
 }
 /* шаблоны — в нижней панели: встроенные, свои (× удалить; подписи различимы — tplLabels), импорт / экспорт файлом */
@@ -200,6 +206,11 @@ function renderCard() {
   } else h += `<p class="hint">${esc(t(b < n ? 'lastSideE' : 'lastSide'))}</p>`;
   c.innerHTML = h;
 }
+// номер правленой позиции в сообщениях: метка группы или место в заказе
+const editNo = () => {
+  const i = editPos();
+  return i < 0 ? '?' : itemLabel(S.order.items[i]) || i + 1;
+};
 function renderEditor() {
   fixProf(S.prof);
   const p = S.prof,
@@ -217,7 +228,7 @@ function renderEditor() {
   renderEnds();
   const e = !!S.editId;
   $('#editing').hidden = !e;
-  $('#eTxt').textContent = e ? t('editing', { n: editPos() + 1 || '?' }) : '';
+  $('#eTxt').textContent = e ? t('editing', { n: editNo() }) : '';
   renderAddBtn();
 }
 function showPanel() {
@@ -693,6 +704,7 @@ $('#imat').addEventListener('input', e => {
   const el = e.target,
     o = F0.has(el) ? F0.get(el) : S.item.mat;
   S.item.mat = liveIn(el, S.item.mat, el.value.trim().length <= TXT.mat) ? matKey(el.value) : o;
+  renderRead(); // вес — по плотности материала
   persist();
 });
 $('#imat').addEventListener('change', e => {

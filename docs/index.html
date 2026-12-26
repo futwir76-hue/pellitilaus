@@ -492,7 +492,7 @@ body.bsopen{overflow:hidden}
     <details class="blk" id="oTot"><summary><span class="tline" id="totS"></span><span class="tplv" aria-hidden="true">▾</span></summary><div class="tot" id="tot"></div></details>
     <p class="cutwarn" id="cutWarn" role="status" hidden></p>
     <div id="rows"></div>
-    <div class="tools2 oacts"><a class="btn pri" href="#profile" data-t="newItem"></a><button class="btn more" data-act="oMore" data-ta="more">⋯</button></div>
+    <div class="tools2 oacts"><button class="btn pri" data-act="newItem" data-t="newItem"></button><button class="btn more" data-act="oMore" data-ta="more">⋯</button></div>
     <details class="blk" id="oCost"><summary><b data-t="cost"></b><span class="bsub" id="oCostS"></span><span class="tplv" aria-hidden="true">▾</span></summary>
       <div class="blkin">
         <div class="price">
@@ -3032,6 +3032,14 @@ const S = {
   gf: null,
   gShut: {},
 };
+/* Поля «В заказ» после правки позиции (решение 52): длина, количество, примечание и «Частей» — чужие для следующей
+   детали и сбрасываются; толщина, материал и цвет остаются; в простой группе — следующий свободный номер */
+function itemDone(it) {
+  const g = grpById(it.g),
+    r = { ...it, len: '', qty: 1, note: '', parts: '' };
+  if (g && g.kind !== 'open') r.o = grpFree(g.id);
+  return r;
+}
 // позиция в правке — по id, не по номеру (2.1.4): номер сдвигается от «Копии» и удаления. Индекс или −1:
 // такой позиции нет или id повторяется — тогда правка не перезаписывает ничего, а добавляется новой позицией
 function editPos() {
@@ -3893,6 +3901,8 @@ const grpById = id => (id ? (S.order.groups || []).find(g => g.id === id) || nul
 const grpItems = id => S.order.items.filter(it => it.g === id);
 // следующий номер проёма / детали в группе
 const grpNext = id => grpItems(id).reduce((m, it) => Math.max(m, num(it.o)), 0) + 1;
+// то же для подстановки в поле: 99999 занят — следующего нет, поле пустое
+const grpFree = id => (grpNext(id) <= MAXN.o ? grpNext(id) : '');
 // одна сторона проёма из нескольких деталей (например 600 + 2000) — части: PE1Y/1, PE1Y/2 по порядку добавления
 const sameSide = it =>
   it.side ? S.order.items.filter(x => x.g === it.g && num(x.o) === num(it.o) && x.side === it.side) : [];
@@ -3904,6 +3914,9 @@ function itemLabel(it) {
     ss = sameSide(it);
   return ss.length > 1 ? `${base}/${ss.indexOf(it) + 1}` : base;
 }
+// обозначение позиции — одно на экране, в документах, раскрое и сообщениях (решение 52): метка группы или «#N»,
+// N — место позиции i в заказе (S.order.items), а не в листе по группам
+const itemRef = (it, i = S.order.items.indexOf(it)) => itemLabel(it) || '#' + (i + 1);
 // позиции в порядке групп: группы по порядку создания, внутри — по номеру и стороне V O Y A; без группы — в конце
 function orderedItems() {
   const gs = S.order.groups || [],
@@ -3928,7 +3941,7 @@ const sameProf = (a, b) =>
   a.paint < 0 === b.paint < 0;
 function sameAs(prof, skipId) {
   const f = S.order.items.find(it => it.id !== skipId && sameProf(it.prof, prof));
-  return f ? itemLabel(f) || String(S.order.items.indexOf(f) + 1) : '';
+  return f ? itemRef(f) : '';
 }
 function sanitizeGroups(raw) {
   if (!Array.isArray(raw)) return [];
@@ -3961,7 +3974,7 @@ function itemGroupFields(it, raw) {
   return it;
 }
 /* Лист заказа по формам (решение 24): одинаковое сечение + цвет + толщина — один чертёж, под ним все детали этой формы.
-   shapeList() → [{no, prof, items:[{it, i, ref, c}]}] в порядке заказа; ref — метка или «№ позиции» (по orderedItems). */
+   shapeList() → [{no, prof, items:[{it, i, ref, c}]}] в порядке заказа; ref — метка или «#N», как в «Заказе» (itemRef). */
 const shapeKey = it =>
   JSON.stringify([
     it.prof.segs.map(v => num(v)),
@@ -3976,7 +3989,7 @@ const shapeKey = it =>
 function shapeList() {
   const map = new Map(),
     out = [];
-  orderedItems().forEach((e, k) => {
+  orderedItems().forEach(e => {
     const key = shapeKey(e.it);
     let sh = map.get(key);
     if (!sh) {
@@ -3984,7 +3997,7 @@ function shapeList() {
       map.set(key, sh);
       out.push(sh);
     }
-    sh.items.push({ it: e.it, i: e.i, g: e.g, ref: itemLabel(e.it) || '#' + (k + 1), c: itemCalc(e.it) });
+    sh.items.push({ it: e.it, i: e.i, g: e.g, ref: itemRef(e.it, e.i), c: itemCalc(e.it) });
   });
   return out;
 }
@@ -4032,10 +4045,10 @@ function nestPieces() {
     B = Math.min(shW(), shL()),
     fits = (b, l) => (l <= A + E && b <= B + E) || (b <= A + E && l <= B + E);
   let cnt = 0;
-  orderedItems().forEach((e, k) => {
+  orderedItems().forEach(e => {
     const it = e.it,
       c = itemCalc(it),
-      lb = itemLabel(it) || '#' + (k + 1),
+      lb = itemRef(it, e.i),
       q = Math.max(0, Math.round(c.q)),
       r = { it, i: e.i, lb, q: c.q, qr: q, n: c.n, b: c.b, pl: c.pl, total: q * c.n, placed: 0, why: '', pin: [] };
     r.nos = new Set(); // номера листов, где разложены детали позиции
@@ -5237,7 +5250,7 @@ function docIssues() {
     if (!isObj(it)) return;
     let lb = '#' + x.i;
     try {
-      lb = itemLabel(it) || lb;
+      lb = itemRef(it, x.i - 1);
     } catch (e) {}
     if ([...lb].length > 70) lb = [...lb].slice(0, 69).join('') + '…'; // старое название группы сверх пределов
     x.lb = lb;
@@ -5467,6 +5480,8 @@ function storeCheck(d) {
   for (const k of ['item', 'price', 'sheet', 'angFreq']) if (d[k] != null && !isObj(d[k])) return 'bad';
   return '';
 }
+// открыта правка — поля «В заказ» пишутся уже сброшенными (решение 52): editId не хранится, и после перезагрузки поля
+// правленой позиции выглядели бы новой деталью (дубль). Правка при перезагрузке отменяется, позиция — как сохранена
 // over — подстановка (импорт 2.1.5: сначала записать проверенное, потом показать): поля поверх состояния
 const dataObj = (over = {}) => ({
   v: DATA_V,
@@ -5479,7 +5494,7 @@ const dataObj = (over = {}) => ({
   angFreq: S.angFreq,
   sheetLang: S.sheetLang,
   prof: S.prof,
-  item: S.item,
+  item: S.editId ? itemDone(S.item) : S.item,
   order: S.order,
   lib: S.lib,
   sheet: S.sheet,
@@ -5932,13 +5947,19 @@ function renderRead() {
       wt.textContent = '';
     } else {
       const pp = perSheet(b, sp.pl);
-      st.className = '';
+      st.className = pp > 0 ? '' : 'warn';
       st.textContent = t('splitV', { n: sp.n, l: mmL(sp.pl) });
       wt.textContent =
         t('jointV', { o: mmL(sp.ov) }) +
         ' · ' +
-        t('sheetsFor', { q: qtyT(qSum([q * sp.n])), s: pp > 0 ? sheetsWord(Math.ceil((q * sp.n) / pp), S.lang) : '—' });
+        (pp > 0
+          ? t('sheetsFor', { q: qtyT(qSum([q * sp.n])), s: sheetsWord(Math.ceil((q * sp.n) / pp), S.lang) })
+          : t('xNoFit'));
     }
+  } else if (!per) {
+    st.className = 'warn';
+    st.textContent = t('xNoFit');
+    wt.textContent = '';
   } else {
     st.className = '';
     st.textContent = t('perSheetV', { n: per });
@@ -5949,7 +5970,7 @@ function renderRead() {
     .map(m => m.replace(/ /g, '\u00a0'))
     .join('  ·  '); // гиб не рвётся при переносе
   $('#rPiece').textContent =
-    L > 0 ? `${fmt(m2, 2)} ${t('m2')} · ${fmt(m2 * num(S.item.t, T_DEF) * 7.85, 1)} ${t('kg')}` : '—';
+    L > 0 ? `${fmt(m2, 2)} ${t('m2')} · ${fmt(m2 * num(S.item.t, T_DEF) * matDens(S.item.mat), 1)} ${t('kg')}` : '—';
   renderBar();
 }
 /* шаблоны — в нижней панели: встроенные, свои (× удалить; подписи различимы — tplLabels), импорт / экспорт файлом */
@@ -6041,6 +6062,11 @@ function renderCard() {
   } else h += `<p class="hint">${esc(t(b < n ? 'lastSideE' : 'lastSide'))}</p>`;
   c.innerHTML = h;
 }
+// номер правленой позиции в сообщениях: метка группы или место в заказе
+const editNo = () => {
+  const i = editPos();
+  return i < 0 ? '?' : itemLabel(S.order.items[i]) || i + 1;
+};
 function renderEditor() {
   fixProf(S.prof);
   const p = S.prof,
@@ -6058,7 +6084,7 @@ function renderEditor() {
   renderEnds();
   const e = !!S.editId;
   $('#editing').hidden = !e;
-  $('#eTxt').textContent = e ? t('editing', { n: editPos() + 1 || '?' }) : '';
+  $('#eTxt').textContent = e ? t('editing', { n: editNo() }) : '';
   renderAddBtn();
 }
 function showPanel() {
@@ -6534,6 +6560,7 @@ $('#imat').addEventListener('input', e => {
   const el = e.target,
     o = F0.has(el) ? F0.get(el) : S.item.mat;
   S.item.mat = liveIn(el, S.item.mat, el.value.trim().length <= TXT.mat) ? matKey(el.value) : o;
+  renderRead(); // вес — по плотности материала
   persist();
 });
 $('#imat').addEventListener('change', e => {
@@ -6639,10 +6666,11 @@ function rowHtml(x, i) {
     ': <b>' +
     esc(t('perSheetV', { n: c.per })) +
     '</b> → <b>' +
-    esc(sheetsWord(c.sheets, S.lang)) +
+    // не помещается (или развёртка 0) — причина словами, как в раскрое
+    esc(c.per > 0 ? sheetsWord(c.sheets, S.lang) : t(c.b > 0 ? 'xNoFit' : 'xNoBlank')) +
     '</b>';
   const more = op
-    ? `<div class="oex"><div class="tools4"><span class="qty"><button class="btn" data-act="qStep" data-i="${i}" data-d="-1" aria-label="${esc(t('qtyLess'))}">−</button><input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria', { n: i + 1 }))}"><button class="btn" data-act="qStep" data-i="${i}" data-d="1" aria-label="${esc(t('qtyMore'))}">+</button></span>
+    ? `<div class="oex"><div class="tools4"><span class="qty"><button class="btn" data-act="qStep" data-i="${i}" data-d="-1" aria-label="${esc(t('qtyLess'))}">−</button><input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria', { n: lb || i + 1 }))}"><button class="btn" data-act="qStep" data-i="${i}" data-d="1" aria-label="${esc(t('qtyMore'))}">+</button></span>
     <button class="btn" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn" data-act="rm" data-i="${i}" aria-label="${esc(t('del'))}">🗑</button></div>
     <p class="meta">${esc(sidesText(x.prof, S.lang))} ${mm} · ${esc(angText(x.prof, t('hem'), S.lang))}</p>
     <p class="meta">${esc(t('blank'))} <b>${fmtD(blankD(x.prof))} ${mm}</b>${x.mat ? ' · ' + esc(matName(x.mat)) : ''} · ${esc(x.color || t('noColor'))} · ${fmtD(num(x.t, 0.5))} ${mm}${x.note ? ' · ' + esc(x.note) : ''}</p>
@@ -6811,6 +6839,7 @@ $('#rows').addEventListener('input', e => {
     st = F0.has(e.target) ? F0.get(e.target) : it.qty;
   // неверное — в заказе «шт» до правки (промежуточное, например 2 из «2,5», не остаётся)
   it.qty = liveIn(e.target, it.qty, numOk(e.target.value, 1, LIM.qty, true, st)) ? strictNum(e.target.value) : st;
+  editQty(+i);
   renderTotals();
   qtyShow(e.target, it.qty);
   persist();
@@ -6825,6 +6854,7 @@ $('#rows').addEventListener('change', e => {
     v0 = liveOut(e.target, numOk(v, 1, LIM.qty, true, st), hint);
   if (v0 === undefined) return;
   it.qty = v0;
+  editQty(+i);
   renderTotals();
   qtyShow(e.target, v0);
   persist();
@@ -7260,11 +7290,30 @@ document.addEventListener('keydown', e => {
 /* Действия A.* по data-act (один обработчик кликов), края профиля, полоса хранилища, status. */
 const emptyHead = () => ({ site: '', client: '', contact: '', phone: '', date: '', note: '' });
 const newOrder = () => ({ id: uid(), createdAt: now(), head: emptyHead(), groups: [], items: [] });
+/* конец правки позиции — один для всех случаев (решение 52): сохранили, отменили, «+ Новая позиция», новый профиль,
+   «В профиль» из эскиза, удалили позицию, очистили или заменили заказ. true — правка была открыта */
+function editEnd() {
+  if (!S.editId) return false;
+  S.editId = null;
+  S.item = itemDone(S.item);
+  renderItem();
+  renderTarget();
+  renderRead();
+  return true;
+}
+// количество позиции i изменили в «Заказе», а она открыта в правке — в правке то же количество
+function editQty(i) {
+  if (editPos() !== i) return;
+  S.item.qty = S.order.items[i].qty;
+  $('#iqty').value = S.item.qty;
+  liveReset($('#iqty'));
+  renderRead();
+}
 // пример заказа заменяется пустым настоящим: первая своя позиция, созданная группа, ввод в шапку; правка сбрасывается
 const realOrder = () => {
   if (S.order.sample) {
     S.order = newOrder();
-    S.editId = null;
+    editEnd();
     return true;
   }
   return false;
@@ -7524,7 +7573,7 @@ const A = {
   newp() {
     push();
     S.prof = { key: '', name: '', segs: [50, 50], bends: [{ a: 90, d: 1 }], paint: 1, rot: 0 };
-    S.editId = null;
+    editEnd();
     PS.edge = null;
     PS.sel = 0;
     if (PS.panel !== 'sides') {
@@ -7699,8 +7748,8 @@ const A = {
       toast(t('itemBad', { r: issuesText(bad) }));
       return;
     }
-    realOrder();
-    const wasEdit = !!S.editId,
+    const smp = realOrder(), // пример заменён — правки больше нет, позиция новая
+      wasEdit = !smp && !!S.editId,
       ei = editPos();
     let msg;
     if (ei >= 0) {
@@ -7724,7 +7773,7 @@ const A = {
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same = sameAs(it.prof, it.id);
     toast(msg + (same ? ' · ' + t('sameHint', { l: same }) : ''), true);
-    if (g && !open) S.item.o = grpNext(g.id) <= MAXN.o ? grpNext(g.id) : ''; // 99999 сохранена, следующего нет
+    if (g && !open) S.item.o = grpFree(g.id);
     if (open && it.side) S.item.side = SIDES[(SIDES.indexOf(it.side) + 1) % SIDES.length];
     S.item.len = '';
     S.item.qty = 1;
@@ -7745,10 +7794,17 @@ const A = {
     persist();
   },
   cancelEdit() {
-    S.editId = null;
+    editEnd();
     renderEditor();
-    renderTarget();
-    renderBar();
+    persist();
+  },
+  // «+ Новая позиция»: открытая правка завершается, прежняя позиция не меняется
+  newItem() {
+    if (editEnd()) {
+      renderEditor();
+      persist();
+    }
+    location.hash = 'profile';
   },
   edit(i) {
     const it = S.order.items[i];
@@ -7792,13 +7848,22 @@ const A = {
     c.id = uid();
     c.createdAt = now();
     delete c.updatedAt;
+    // простая группа: у копии — следующий свободный номер (в проёме копия — часть той же стороны, как раньше)
+    const g = grpById(c.g);
+    if (g && g.kind !== 'open' && num(c.o) > 0) {
+      c.o = grpNext(g.id);
+      if (c.o > MAXN.o) {
+        toast(t('maxONext', { n: MAXN.o }));
+        return;
+      }
+    }
     S.order.items.splice(i + 1, 0, c);
     renderOrder();
     persist();
   },
   rm(i) {
     const x = S.order.items.splice(i, 1)[0];
-    if (x && x.id === S.editId) S.editId = null;
+    if (x && x.id === S.editId) editEnd();
     renderOrder();
     renderEditor();
     persist();
@@ -7817,7 +7882,7 @@ const A = {
     clearArm = 0;
     closeBs(true);
     S.order = newOrder();
-    S.editId = null;
+    editEnd();
     S.item.g = '';
     S.item.o = '';
     renderTarget();
@@ -7858,6 +7923,7 @@ const A = {
       return;
     }
     x.qty = n;
+    editQty(i);
     renderOrder();
     persist();
   },
@@ -8047,7 +8113,7 @@ function renderAddBtn() {
   const g = grpById(S.item.g),
     b = $('#bAdd');
   if (!b) return;
-  if (S.editId) b.textContent = t('saveItem', { n: editPos() + 1 || '?' });
+  if (S.editId) b.textContent = t('saveItem', { n: editNo() });
   else if (g && g.kind === 'open')
     b.textContent = t('addX', {
       l: (g.code || '') + (Math.max(1, Math.round(num(S.item.o))) || 1) + (S.item.side || ''),
@@ -8207,10 +8273,10 @@ Object.assign(A, {
       toast(t('maxONext', { n: MAXN.o }));
       return;
     }
+    editEnd();
     S.item.g = id;
     S.item.o = b.dataset.o || grpNext(id);
     if (!b.dataset.o) S.item.side = SIDES[0];
-    S.editId = null;
     renderEditor();
     renderTarget();
     persist();
@@ -8350,9 +8416,9 @@ function orderText() {
   // 2) сводка: все детали по группам
   out.push('', `== ${s.summary} ==`);
   let cg = 0;
-  orderedItems().forEach(({ it, g }, k) => {
+  orderedItems().forEach(({ it, i, g }, k) => {
     const c = itemCalc(it),
-      lb = itemLabel(it) || '#' + (k + 1);
+      lb = itemRef(it, i);
     if (g !== cg && (g || k)) {
       cg = g;
       out.push(`== ${g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup} ==`);
@@ -8526,12 +8592,12 @@ function sumDoc(L, shapes) {
     rows = [];
   shapes.forEach(sh => sh.items.forEach(e => SN.set(e.i, sh.no)));
   let cg = 0;
-  orderedItems().forEach(({ it, i, g }, k) => {
+  orderedItems().forEach(({ it, i, g }) => {
     if (g !== cg && (g || rows.length))
       rows.push({ head: g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup });
     cg = g;
     const c = itemCalc(it),
-      lb = itemLabel(it) || '#' + (k + 1),
+      lb = itemRef(it, i),
       r = qRnd(c.q);
     rows.push({
       cells: [
@@ -8925,7 +8991,7 @@ $('#pdfFile').addEventListener('change', async e => {
     });
     sheet = isNone(d.sheet) ? S.sheet : sheetOf(d.sheet);
     sheetLang = LANGS.includes(d.sheetLang) ? d.sheetLang : S.sheetLang;
-    item = { ...S.item, g: '', o: '' };
+    item = { ...(S.editId ? itemDone(S.item) : S.item), g: '', o: '' }; // открытая правка завершается
     n = items.length;
   } catch {
     toast(t('pdfBad'));
@@ -8938,8 +9004,7 @@ $('#pdfFile').addEventListener('change', async e => {
   S.order = order;
   S.sheet = sheet;
   S.sheetLang = sheetLang;
-  S.item.g = '';
-  S.item.o = '';
+  S.item = item;
   S.editId = null;
   renderAll();
   if (location.hash !== '#order') location.hash = 'order';
@@ -10329,7 +10394,7 @@ Object.assign(A, {
     }
     push();
     S.prof = p;
-    S.editId = null;
+    editEnd();
     PS.sel = 0;
     PS.edge = null;
     profChanged(true);

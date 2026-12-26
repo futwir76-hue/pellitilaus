@@ -273,7 +273,7 @@ function docIssues() {
     if (!isObj(it)) return;
     let lb = '#' + x.i;
     try {
-      lb = itemLabel(it) || lb;
+      lb = itemRef(it, x.i - 1);
     } catch (e) {}
     if ([...lb].length > 70) lb = [...lb].slice(0, 69).join('') + '…'; // старое название группы сверх пределов
     x.lb = lb;

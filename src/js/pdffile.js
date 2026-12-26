@@ -81,7 +81,7 @@ $('#pdfFile').addEventListener('change', async e => {
     });
     sheet = isNone(d.sheet) ? S.sheet : sheetOf(d.sheet);
     sheetLang = LANGS.includes(d.sheetLang) ? d.sheetLang : S.sheetLang;
-    item = { ...S.item, g: '', o: '' };
+    item = { ...(S.editId ? itemDone(S.item) : S.item), g: '', o: '' }; // открытая правка завершается
     n = items.length;
   } catch {
     toast(t('pdfBad'));
@@ -94,8 +94,7 @@ $('#pdfFile').addEventListener('change', async e => {
   S.order = order;
   S.sheet = sheet;
   S.sheetLang = sheetLang;
-  S.item.g = '';
-  S.item.o = '';
+  S.item = item;
   S.editId = null;
   renderAll();
   if (location.hash !== '#order') location.hash = 'order';

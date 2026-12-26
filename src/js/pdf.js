@@ -45,9 +45,9 @@ function orderText() {
   // 2) сводка: все детали по группам
   out.push('', `== ${s.summary} ==`);
   let cg = 0;
-  orderedItems().forEach(({ it, g }, k) => {
+  orderedItems().forEach(({ it, i, g }, k) => {
     const c = itemCalc(it),
-      lb = itemLabel(it) || '#' + (k + 1);
+      lb = itemRef(it, i);
     if (g !== cg && (g || k)) {
       cg = g;
       out.push(`== ${g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup} ==`);
@@ -221,12 +221,12 @@ function sumDoc(L, shapes) {
     rows = [];
   shapes.forEach(sh => sh.items.forEach(e => SN.set(e.i, sh.no)));
   let cg = 0;
-  orderedItems().forEach(({ it, i, g }, k) => {
+  orderedItems().forEach(({ it, i, g }) => {
     if (g !== cg && (g || rows.length))
       rows.push({ head: g ? g.name + (g.code ? ' (' + g.code + ')' : '') : s.noGroup });
     cg = g;
     const c = itemCalc(it),
-      lb = itemLabel(it) || '#' + (k + 1),
+      lb = itemRef(it, i),
       r = qRnd(c.q);
     rows.push({
       cells: [

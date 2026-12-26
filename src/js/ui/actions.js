@@ -1,11 +1,30 @@
 /* Действия A.* по data-act (один обработчик кликов), края профиля, полоса хранилища, status. */
 const emptyHead = () => ({ site: '', client: '', contact: '', phone: '', date: '', note: '' });
 const newOrder = () => ({ id: uid(), createdAt: now(), head: emptyHead(), groups: [], items: [] });
+/* конец правки позиции — один для всех случаев (решение 52): сохранили, отменили, «+ Новая позиция», новый профиль,
+   «В профиль» из эскиза, удалили позицию, очистили или заменили заказ. true — правка была открыта */
+function editEnd() {
+  if (!S.editId) return false;
+  S.editId = null;
+  S.item = itemDone(S.item);
+  renderItem();
+  renderTarget();
+  renderRead();
+  return true;
+}
+// количество позиции i изменили в «Заказе», а она открыта в правке — в правке то же количество
+function editQty(i) {
+  if (editPos() !== i) return;
+  S.item.qty = S.order.items[i].qty;
+  $('#iqty').value = S.item.qty;
+  liveReset($('#iqty'));
+  renderRead();
+}
 // пример заказа заменяется пустым настоящим: первая своя позиция, созданная группа, ввод в шапку; правка сбрасывается
 const realOrder = () => {
   if (S.order.sample) {
     S.order = newOrder();
-    S.editId = null;
+    editEnd();
     return true;
   }
   return false;
@@ -265,7 +284,7 @@ const A = {
   newp() {
     push();
     S.prof = { key: '', name: '', segs: [50, 50], bends: [{ a: 90, d: 1 }], paint: 1, rot: 0 };
-    S.editId = null;
+    editEnd();
     PS.edge = null;
     PS.sel = 0;
     if (PS.panel !== 'sides') {
@@ -440,8 +459,8 @@ const A = {
       toast(t('itemBad', { r: issuesText(bad) }));
       return;
     }
-    realOrder();
-    const wasEdit = !!S.editId,
+    const smp = realOrder(), // пример заменён — правки больше нет, позиция новая
+      wasEdit = !smp && !!S.editId,
       ei = editPos();
     let msg;
     if (ei >= 0) {
@@ -465,7 +484,7 @@ const A = {
     // такая же форма уже есть в заказе — подсказать метку (поставщик гнёт одну форму)
     const same = sameAs(it.prof, it.id);
     toast(msg + (same ? ' · ' + t('sameHint', { l: same }) : ''), true);
-    if (g && !open) S.item.o = grpNext(g.id) <= MAXN.o ? grpNext(g.id) : ''; // 99999 сохранена, следующего нет
+    if (g && !open) S.item.o = grpFree(g.id);
     if (open && it.side) S.item.side = SIDES[(SIDES.indexOf(it.side) + 1) % SIDES.length];
     S.item.len = '';
     S.item.qty = 1;
@@ -486,10 +505,17 @@ const A = {
     persist();
   },
   cancelEdit() {
-    S.editId = null;
+    editEnd();
     renderEditor();
-    renderTarget();
-    renderBar();
+    persist();
+  },
+  // «+ Новая позиция»: открытая правка завершается, прежняя позиция не меняется
+  newItem() {
+    if (editEnd()) {
+      renderEditor();
+      persist();
+    }
+    location.hash = 'profile';
   },
   edit(i) {
     const it = S.order.items[i];
@@ -533,13 +559,22 @@ const A = {
     c.id = uid();
     c.createdAt = now();
     delete c.updatedAt;
+    // простая группа: у копии — следующий свободный номер (в проёме копия — часть той же стороны, как раньше)
+    const g = grpById(c.g);
+    if (g && g.kind !== 'open' && num(c.o) > 0) {
+      c.o = grpNext(g.id);
+      if (c.o > MAXN.o) {
+        toast(t('maxONext', { n: MAXN.o }));
+        return;
+      }
+    }
     S.order.items.splice(i + 1, 0, c);
     renderOrder();
     persist();
   },
   rm(i) {
     const x = S.order.items.splice(i, 1)[0];
-    if (x && x.id === S.editId) S.editId = null;
+    if (x && x.id === S.editId) editEnd();
     renderOrder();
     renderEditor();
     persist();
@@ -558,7 +593,7 @@ const A = {
     clearArm = 0;
     closeBs(true);
     S.order = newOrder();
-    S.editId = null;
+    editEnd();
     S.item.g = '';
     S.item.o = '';
     renderTarget();
@@ -599,6 +634,7 @@ const A = {
       return;
     }
     x.qty = n;
+    editQty(i);
     renderOrder();
     persist();
   },

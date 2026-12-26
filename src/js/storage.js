@@ -119,6 +119,8 @@ function storeCheck(d) {
   for (const k of ['item', 'price', 'sheet', 'angFreq']) if (d[k] != null && !isObj(d[k])) return 'bad';
   return '';
 }
+// открыта правка — поля «В заказ» пишутся уже сброшенными (решение 52): editId не хранится, и после перезагрузки поля
+// правленой позиции выглядели бы новой деталью (дубль). Правка при перезагрузке отменяется, позиция — как сохранена
 // over — подстановка (импорт 2.1.5: сначала записать проверенное, потом показать): поля поверх состояния
 const dataObj = (over = {}) => ({
   v: DATA_V,
@@ -131,7 +133,7 @@ const dataObj = (over = {}) => ({
   angFreq: S.angFreq,
   sheetLang: S.sheetLang,
   prof: S.prof,
-  item: S.item,
+  item: S.editId ? itemDone(S.item) : S.item,
   order: S.order,
   lib: S.lib,
   sheet: S.sheet,

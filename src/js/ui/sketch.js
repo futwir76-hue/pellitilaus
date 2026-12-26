@@ -1077,7 +1077,7 @@ Object.assign(A, {
     }
     push();
     S.prof = p;
-    S.editId = null;
+    editEnd();
     PS.sel = 0;
     PS.edge = null;
     profChanged(true);

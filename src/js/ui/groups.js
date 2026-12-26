@@ -46,7 +46,7 @@ function renderAddBtn() {
   const g = grpById(S.item.g),
     b = $('#bAdd');
   if (!b) return;
-  if (S.editId) b.textContent = t('saveItem', { n: editPos() + 1 || '?' });
+  if (S.editId) b.textContent = t('saveItem', { n: editNo() });
   else if (g && g.kind === 'open')
     b.textContent = t('addX', {
       l: (g.code || '') + (Math.max(1, Math.round(num(S.item.o))) || 1) + (S.item.side || ''),
@@ -206,10 +206,10 @@ Object.assign(A, {
       toast(t('maxONext', { n: MAXN.o }));
       return;
     }
+    editEnd();
     S.item.g = id;
     S.item.o = b.dataset.o || grpNext(id);
     if (!b.dataset.o) S.item.side = SIDES[0];
-    S.editId = null;
     renderEditor();
     renderTarget();
     persist();

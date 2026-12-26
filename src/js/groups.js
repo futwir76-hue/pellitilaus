@@ -7,6 +7,8 @@ const grpById = id => (id ? (S.order.groups || []).find(g => g.id === id) || nul
 const grpItems = id => S.order.items.filter(it => it.g === id);
 // следующий номер проёма / детали в группе
 const grpNext = id => grpItems(id).reduce((m, it) => Math.max(m, num(it.o)), 0) + 1;
+// то же для подстановки в поле: 99999 занят — следующего нет, поле пустое
+const grpFree = id => (grpNext(id) <= MAXN.o ? grpNext(id) : '');
 // одна сторона проёма из нескольких деталей (например 600 + 2000) — части: PE1Y/1, PE1Y/2 по порядку добавления
 const sameSide = it =>
   it.side ? S.order.items.filter(x => x.g === it.g && num(x.o) === num(it.o) && x.side === it.side) : [];
@@ -18,6 +20,9 @@ function itemLabel(it) {
     ss = sameSide(it);
   return ss.length > 1 ? `${base}/${ss.indexOf(it) + 1}` : base;
 }
+// обозначение позиции — одно на экране, в документах, раскрое и сообщениях (решение 52): метка группы или «#N»,
+// N — место позиции i в заказе (S.order.items), а не в листе по группам
+const itemRef = (it, i = S.order.items.indexOf(it)) => itemLabel(it) || '#' + (i + 1);
 // позиции в порядке групп: группы по порядку создания, внутри — по номеру и стороне V O Y A; без группы — в конце
 function orderedItems() {
   const gs = S.order.groups || [],
@@ -42,7 +47,7 @@ const sameProf = (a, b) =>
   a.paint < 0 === b.paint < 0;
 function sameAs(prof, skipId) {
   const f = S.order.items.find(it => it.id !== skipId && sameProf(it.prof, prof));
-  return f ? itemLabel(f) || String(S.order.items.indexOf(f) + 1) : '';
+  return f ? itemRef(f) : '';
 }
 function sanitizeGroups(raw) {
   if (!Array.isArray(raw)) return [];
@@ -75,7 +80,7 @@ function itemGroupFields(it, raw) {
   return it;
 }
 /* Лист заказа по формам (решение 24): одинаковое сечение + цвет + толщина — один чертёж, под ним все детали этой формы.
-   shapeList() → [{no, prof, items:[{it, i, ref, c}]}] в порядке заказа; ref — метка или «№ позиции» (по orderedItems). */
+   shapeList() → [{no, prof, items:[{it, i, ref, c}]}] в порядке заказа; ref — метка или «#N», как в «Заказе» (itemRef). */
 const shapeKey = it =>
   JSON.stringify([
     it.prof.segs.map(v => num(v)),
@@ -90,7 +95,7 @@ const shapeKey = it =>
 function shapeList() {
   const map = new Map(),
     out = [];
-  orderedItems().forEach((e, k) => {
+  orderedItems().forEach(e => {
     const key = shapeKey(e.it);
     let sh = map.get(key);
     if (!sh) {
@@ -98,7 +103,7 @@ function shapeList() {
       map.set(key, sh);
       out.push(sh);
     }
-    sh.items.push({ it: e.it, i: e.i, g: e.g, ref: itemLabel(e.it) || '#' + (k + 1), c: itemCalc(e.it) });
+    sh.items.push({ it: e.it, i: e.i, g: e.g, ref: itemRef(e.it, e.i), c: itemCalc(e.it) });
   });
   return out;
 }

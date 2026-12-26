@@ -37,10 +37,10 @@ function nestPieces() {
     B = Math.min(shW(), shL()),
     fits = (b, l) => (l <= A + E && b <= B + E) || (b <= A + E && l <= B + E);
   let cnt = 0;
-  orderedItems().forEach((e, k) => {
+  orderedItems().forEach(e => {
     const it = e.it,
       c = itemCalc(it),
-      lb = itemLabel(it) || '#' + (k + 1),
+      lb = itemRef(it, e.i),
       q = Math.max(0, Math.round(c.q)),
       r = { it, i: e.i, lb, q: c.q, qr: q, n: c.n, b: c.b, pl: c.pl, total: q * c.n, placed: 0, why: '', pin: [] };
     r.nos = new Set(); // номера листов, где разложены детали позиции

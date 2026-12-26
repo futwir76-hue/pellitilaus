@@ -61,10 +61,11 @@ function rowHtml(x, i) {
     ': <b>' +
     esc(t('perSheetV', { n: c.per })) +
     '</b> → <b>' +
-    esc(sheetsWord(c.sheets, S.lang)) +
+    // не помещается (или развёртка 0) — причина словами, как в раскрое
+    esc(c.per > 0 ? sheetsWord(c.sheets, S.lang) : t(c.b > 0 ? 'xNoFit' : 'xNoBlank')) +
     '</b>';
   const more = op
-    ? `<div class="oex"><div class="tools4"><span class="qty"><button class="btn" data-act="qStep" data-i="${i}" data-d="-1" aria-label="${esc(t('qtyLess'))}">−</button><input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria', { n: i + 1 }))}"><button class="btn" data-act="qStep" data-i="${i}" data-d="1" aria-label="${esc(t('qtyMore'))}">+</button></span>
+    ? `<div class="oex"><div class="tools4"><span class="qty"><button class="btn" data-act="qStep" data-i="${i}" data-d="-1" aria-label="${esc(t('qtyLess'))}">−</button><input data-q="${i}" inputmode="numeric" value="${esc(x.qty)}" aria-label="${esc(t('qtyAria', { n: lb || i + 1 }))}"><button class="btn" data-act="qStep" data-i="${i}" data-d="1" aria-label="${esc(t('qtyMore'))}">+</button></span>
     <button class="btn" data-act="edit" data-i="${i}">${esc(t('edit'))}</button><button class="btn" data-act="dup" data-i="${i}">${esc(t('dup'))}</button><button class="btn" data-act="rm" data-i="${i}" aria-label="${esc(t('del'))}">🗑</button></div>
     <p class="meta">${esc(sidesText(x.prof, S.lang))} ${mm} · ${esc(angText(x.prof, t('hem'), S.lang))}</p>
     <p class="meta">${esc(t('blank'))} <b>${fmtD(blankD(x.prof))} ${mm}</b>${x.mat ? ' · ' + esc(matName(x.mat)) : ''} · ${esc(x.color || t('noColor'))} · ${fmtD(num(x.t, 0.5))} ${mm}${x.note ? ' · ' + esc(x.note) : ''}</p>
@@ -233,6 +234,7 @@ $('#rows').addEventListener('input', e => {
     st = F0.has(e.target) ? F0.get(e.target) : it.qty;
   // неверное — в заказе «шт» до правки (промежуточное, например 2 из «2,5», не остаётся)
   it.qty = liveIn(e.target, it.qty, numOk(e.target.value, 1, LIM.qty, true, st)) ? strictNum(e.target.value) : st;
+  editQty(+i);
   renderTotals();
   qtyShow(e.target, it.qty);
   persist();
@@ -247,6 +249,7 @@ $('#rows').addEventListener('change', e => {
     v0 = liveOut(e.target, numOk(v, 1, LIM.qty, true, st), hint);
   if (v0 === undefined) return;
   it.qty = v0;
+  editQty(+i);
   renderTotals();
   qtyShow(e.target, v0);
   persist();
