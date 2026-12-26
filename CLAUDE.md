@@ -87,14 +87,14 @@
 |---|---|
 | `src/index.html` | разметка; метки `/*FONTS*/`, `/*CSS*/`, `/*JS*/` для сборки |
 | `src/css/app.css` | все стили |
-| `src/js/` | скрипт по модулям (порядок — список `JS` в `build.py`): `util`, `i18n/` (ru/en/fi), `presets`, `state`, `geometry`, `dims`, `calc`, `sketch`, `storage` — без DOM; `ui/*`, `pdf`, `files`, `main` — интерфейс |
+| `src/js/` | скрипт по модулям (порядок — список `JS` в `build.py`): `util`, `i18n/` (ru/en/fi), `presets`, `state`, `geometry`, `dims`, `calc`, `groups`, `nest`, `sheetlay`, `sketch`, `rules`, `storage`, `tpl` — без DOM; `ui/*`, `pdf` (содержимое листа), `pdffile` (файл PDF и «Открыть из PDF»), `files`, `main` — интерфейс |
 | `src/sw.js`, `src/manifest.webmanifest`, `src/icons/` | офлайн-режим и установка на телефон |
 | `src/archive/readonly.js` | полоса «только просмотр» в копии «Старого вида (1.x)», вставляет `build.py` (решение 45) |
 | `vendor/` | jsPDF 4.2.1 и шрифты Fira Sans (латиница + кириллица) с лицензиями |
 | `build.py` | сборка в ОДИН `docs/index.html`: склеивает стили и модули, встраивает шрифты и jsPDF, ставит версию из `VERSION` |
 | `archive/` | собранная страница прошлого выпуска для отката (одна) |
 | `docs/` | собранный сайт. Руками не править, только через `python3 build.py` |
-| `dev/` | план, журнал версий, решения, архитектура, баги, автотесты (`test_calc.js`, `smoke_test.py`); `dev/archive/` — выполненный план и журнал 1.x |
+| `dev/` | план, журнал версий, решения, архитектура, баги, отчёт аудита этапа 1.1 (`AUDIT-1.1.md`), автотесты (`test_calc.js`, `smoke_test.py`); `dev/archive/` — выполненный план и журнал 1.x |
 
 ## Сборка и проверка
 
