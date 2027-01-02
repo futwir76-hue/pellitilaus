@@ -226,10 +226,10 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}.toast{transition:none}#bDim.flash{animation:none}}
 </style>
 </head>
-<body><div id="arcBar" role="region" aria-label="v1.19.1" style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 14px/1.35 Arial,sans-serif;padding:8px 12px"><div style="display:flex;gap:12px;justify-content:space-between;align-items:center"><span class="t">v1.19.1 · vain katselu · view only · только просмотр</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.5</a></div><div class="ro" style="font-weight:400"></div><div class="w" hidden style="margin-top:6px;padding:4px 8px;background:#fff;color:#a01800;border-radius:4px"></div></div>
+<body><div id="arcBar" role="region" aria-label="v1.19.1" style="position:sticky;top:0;z-index:99;background:#d2341a;color:#fff;font:600 14px/1.35 Arial,sans-serif;padding:8px 12px"><div style="display:flex;gap:12px;justify-content:space-between;align-items:center"><span class="t">v1.19.1 · vain katselu · view only · только просмотр</span><a href="../../" style="color:#fff;font-weight:700;white-space:nowrap">→ v2.1.6</a></div><div class="ro" style="font-weight:400"></div><div class="w" hidden style="margin-top:6px;padding:4px 8px;background:#fff;color:#a01800;border-radius:4px"></div></div>
 <script>
 /* «Старый вид (1.x)» по ссылке /v/1.x/ — только просмотр (решение 45). build.py вставляет этот скрипт в
-   публикуемую копию последней 1.x сразу после полосы #arcBar, до скриптов самой страницы; 1.19.1 и 2.1.5 —
+   публикуемую копию последней 1.x сразу после полосы #arcBar, до скриптов самой страницы; 1.19.1 и 2.1.6 —
    версии архива и текущего выпуска. Запись в pellitilaus.v1 убирает сам build.py: в копии Store.save() вместо
    localStorage.setItem вызывает window.__arcRO() (отметка «Не сохранено»). Здесь основной ключ только читается.
    Состояние данных при загрузке (по сохранённой строке, до запуска старой страницы):
@@ -245,7 +245,7 @@ label.fl.err input{border-color:var(--paint);outline:2px solid var(--paint);outl
 (function () {
   var KEY = 'pellitilaus.v1',
     ARC = '1.19.1',
-    CUR = '2.1.5';
+    CUR = '2.1.6';
   var T = {
     ru: {
       title: 'Старый вид v{a} — только просмотр',
